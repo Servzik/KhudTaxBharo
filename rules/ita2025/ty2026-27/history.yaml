@@ -2,10 +2,10 @@
   "effective_from": "2026-04-01",
   "effective_to": "2027-03-31",
   "source_url": [
-    "https://incometaxindia.gov.in/w/rule-21a",
-    "https://www.incometaxindia.gov.in/w/what-is-the-tax-treatment-of-agriculture-income-"
+    "https://www.incometaxindia.gov.in/w/rule-164-1",
+    "https://www.incometaxindia.gov.in/w/rule-73-3"
   ],
-  "status": "unverified",
+  "status": "verified",
   "rules": {
     "arrears_history": {
       "value": {
@@ -839,19 +839,19 @@
           }
         }
       },
-      "source_url": "https://incometaxindia.gov.in/w/rule-21a",
-      "status": "unverified",
+      "source_url": "https://www.incometaxindia.gov.in/w/rule-73-3",
+      "status": "verified",
       "legal_1961": "89 / Rule 21A",
-      "legal_2025": "UNVERIFIED crosswalk",
-      "note": "Earlier years’ slab rates, rebate and cess (key = financial-year start). Used only to work out salary-arrears relief; surcharge is not included."
+      "legal_2025": "157 / Rule 73",
+      "note": "Read in the enacted text (as amended by the Finance Act, 2026) on 27 Dec 2026. Earlier years’ slab rates, rebate and cess (key = financial-year start). Used only to work out salary-arrears relief; surcharge is not included."
     },
     "agri_threshold": {
       "value": "5000",
-      "source_url": "https://www.incometaxindia.gov.in/w/what-is-the-tax-treatment-of-agriculture-income-",
-      "status": "unverified",
+      "source_url": "https://www.incometaxindia.gov.in/w/rule-164-1",
+      "status": "verified",
       "legal_1961": "Finance Act, First Schedule (rate purposes)",
-      "legal_2025": "UNVERIFIED crosswalk",
-      "note": "Net agricultural income above this, with other income above the basic exemption, raises the rate on the other income (partial integration)."
+      "legal_2025": "Rule 164(3)(j)",
+      "note": "Read in the enacted text (as amended by the Finance Act, 2026) on 27 Dec 2026. Net agricultural income above this, with other income above the basic exemption, raises the rate on the other income (partial integration)."
     }
   }
 }

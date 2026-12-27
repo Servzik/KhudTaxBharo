@@ -93,6 +93,7 @@ class Sale(Model):
     fmv: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=2)
     stamp_value: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=2)
     stt_paid: bool = True
+    listed: bool = False   # an exchange-traded fund (ETF): long-term after 12 months, not 24
     new_house: Decimal = Field(default=Decimal("0"), ge=0, max_digits=18, decimal_places=2)
     bonds_54ec: Decimal = Field(default=Decimal("0"), ge=0, max_digits=18, decimal_places=2)
     owns_other_houses: bool = False

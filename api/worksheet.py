@@ -7,18 +7,27 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.pagesizes import A4
+from engine.period import info as period_info, law_text
 from .privacy import redact
 
 SCHEDULES={'salary':('S','Income chargeable under salaries'),'business':('BP','Business / professional taxable income'),'hp_allowed':('HP','Income from house property included in total'),'other_sources':('OS','Income from other sources'),'capital_gains':('CG','Capital gains after current-year set-off'),'deductions':('VI-A','Allowed Chapter VI-A deductions'),'total_income':('Part B-TI','Total taxable income'),'normal_tax':('Part B-TTI','Tax on ordinary income'),'special_tax':('SI / Part B-TTI','Tax on special-rate income'),'rebate':('Part B-TTI','Rebate / marginal relief'),'surcharge':('Part B-TTI','Surcharge'),'cess':('Part B-TTI','Health and education cess'),'foreign_credit':('FSI / TR / Form 67','Reviewed foreign-tax credit'),'payments':('TDS / TCS / IT','Indian tax credit total'),'interest_234a':('Part B-TTI','Interest under section 234A'),'interest_234b':('Part B-TTI','Interest under section 234B'),'interest_234c':('Part B-TTI','Interest under section 234C'),'fees':('Part B-TTI','Fees'),'balance':('Part B-TTI','Estimated payable (+) or refund (-)')}
 
 
 def worksheet(data,result,regime):
-    rows=[]
+    rows=[]; law='legal_2025' if period_info(data.profile.period)['act']=='2025' else 'legal_1961'
     for line in result['regimes'][regime]['trace']:
         if line['id'] in SCHEDULES:
             schedule,field=SCHEDULES[line['id']]
-            rows.append({'schedule':schedule,'field':field,'amount':line['amount'],'trace_id':line['id'],'status':'DRAFT / PROVISIONAL','reference':'; '.join(x['legal_1961'] for x in line['rules'])})
+            rows.append({'schedule':schedule,'field':field,'amount':line['amount'],'trace_id':line['id'],'status':'DRAFT / PROVISIONAL','reference':'; '.join(x[law] for x in line['rules'])})
     return {'title':f"{data.profile.name} · {data.profile.period} · {regime} regime",'form':result['form'],'mapping_status':'PROVISIONAL','notice':'Computation worksheet, not a complete ITR form or upload JSON. Names are schedule labels; official field mapping, full disclosures and validation remain to be reviewed.','rows':rows,'blockers':result['blockers'],'warnings':result['warnings'],'foreign_assets':[x.model_dump(mode='json') for x in data.foreign_assets]}
+
+
+def in_law(value,period):
+    """The same result with every text using the section and form names of the year's own Act."""
+    if period_info(period)['act']!='2025': return value
+    if isinstance(value,str): return law_text(value,period)
+    if isinstance(value,dict): return {k:v if k in ('id','key','legal_1961','legal_2025','source_url') else in_law(v,period) for k,v in value.items()}
+    return [in_law(v,period) for v in value] if isinstance(value,(list,tuple)) else value
 
 
 def safe_cell(value):
@@ -27,7 +36,7 @@ def safe_cell(value):
 
 
 def export_xlsx(data,result,regime):
-    sheet=worksheet(data,result,regime)
+    sheet=worksheet(data,result,regime); result=in_law(result,data.profile.period)
     wb=Workbook(); ws=wb.active; ws.title='Draft worksheet'
     ws.append(['TAXORAX — DRAFT COMPUTATION WORKSHEET'])
     ws.append([safe_cell(sheet['title'])]); ws.append([sheet['notice']])
@@ -66,7 +75,7 @@ def export_xlsx(data,result,regime):
                ('Business loss carried forward',(result.get('business_losses') or {}).get('carried_forward'),'Only if the return is filed by the due date'),
                ('Intraday loss carried forward',(result.get('business_losses') or {}).get('speculative_carried_forward'),''),
                ('Due date used',result.get('due_date'),'31 October for audit cases; audit report one month earlier')]
-        for r_ in rows_: ca.append([r_[0],safe_cell(str(r_[1])) if r_[1] is not None else '',safe_cell(r_[2])])
+        for r_ in rows_: ca.append([law_text(r_[0],data.profile.period),safe_cell(str(r_[1])) if r_[1] is not None else '',safe_cell(r_[2])])
     fa=wb.create_sheet('Foreign assets'); fa.append(['Name','Country','Type','Calendar year','Initial INR','Peak INR','Closing INR','Gross income INR','Gross proceeds INR','FX evidence','Confirmed'])
     for a in data.foreign_assets: fa.append([safe_cell(a.name),a.country,a.kind,a.calendar_year,a.initial_value,a.peak_value,a.closing_value,a.gross_income,a.gross_proceeds,safe_cell(a.fx_evidence),a.evidence.confirmed])
     for sh in wb:
@@ -84,7 +93,7 @@ def export_xlsx(data,result,regime):
 
 
 def export_pdf(data,result,regime):
-    sheet=worksheet(data,result,regime); out=BytesIO()
+    sheet=worksheet(data,result,regime); result=in_law(result,data.profile.period); out=BytesIO()
     styles=getSampleStyleSheet()
     styles['BodyText'].fontSize=9; styles['BodyText'].leading=13
     def para(s):
@@ -100,7 +109,7 @@ def export_pdf(data,result,regime):
     story += [Spacer(1,12),Paragraph('Trace and rule references',styles['Heading2'])]
     for line in result['regimes'][regime]['trace']:
         story += [para(f"{line['label']}: INR {line['amount']:,.2f}"),para(line['formula'])]
-        for ref in line['rules']: story.append(para(ref['id']+' · '+ref['legal_1961']+' · '+ref['status']+' · '+ref['source_url']))
+        for ref in line['rules']: story.append(para(ref['id']+' · '+ref['legal_2025' if period_info(data.profile.period)['act']=='2025' else 'legal_1961']+' · '+ref['status']+' · '+ref['source_url']))
         story.append(Spacer(1,7))
     def footer(canvas,doc):
         canvas.setFont('Helvetica',8); canvas.drawString(42,25,'Computation aid. Verify with the portal before filing.'); canvas.drawRightString(A4[0]-42,25,str(doc.page))

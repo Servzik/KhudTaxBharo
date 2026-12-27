@@ -26,6 +26,15 @@ def periods():
     return [{**info(p),'status':load_pack(p)['manifest']['status']} for p in sorted(PACKS,key=lambda p:(info(p)['fy0'],p))]
 
 
+def suggested(today):
+    """The year a new return is most likely for: the oldest one that can still be filed normally
+    or late. After 31 December the finished year needs an updated return, so the next year leads."""
+    order=[p['id'] for p in periods()]
+    for p in order:
+        if today<=date.fromisoformat(load_pack(p)['rules']['belated_end']['value']): return p
+    return order[-1]
+
+
 def load_pack(period):
     if period not in PACKS:
         raise ValueError('Unsupported income period')

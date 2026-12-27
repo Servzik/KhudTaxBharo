@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.2.0
+
+**Tax year 2026–27, the first under the Income-tax Act, 2025**
+- 100 of 102 rules are now confirmed against the new Act and Rules. The other two wait for the ITR forms, so figures stay marked as a draft.
+- "What changed this year" lists the changes that affect you, with the section for each.
+- New section and form numbers are shown with the old ones beside them: 156 (old 87A), Form 130 (old Form 16).
+- Old regime with business income: chosen in the return itself. The app no longer asks for Form 10-IEA for this year.
+- Share buybacks are explained as capital gains instead of dividends.
+- Foreign tax of ₹1,00,000 or more: the app says a chartered accountant must verify Form 44 (old Form 67).
+- Arrears relief: the app says Form 39 (old Form 10E) is due by the return's due date.
+- From 1 January 2027, new returns start with this year. AY 2026–27 stays available for revised and updated returns.
+
+**Both years**
+- Listed ETFs now count as long-term after 12 months. Tick "listed" when you add the sale.
+- The tax breakdown explains when the ₹12 lakh rebate stops because of gains, and why the department's online calculator can show less tax.
+- The note beside a partial rebate now says it is marginal relief.
+
 ## 1.1.0 (20 December 2026)
 
 **Online version**

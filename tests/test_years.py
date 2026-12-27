@@ -23,8 +23,8 @@ def test_period_labels():
     assert ay['fa_year'] == 2025 and ay['portal_year'] == 'Assessment Year 2026–27' and not ay['provisional']
     assert ty['range'] == '1 Apr 2026–31 Mar 2027' and ty['fa_year'] == 2026 and ty['ay_label'] is None
     assert ty['portal_year'] == 'Tax Year 2026–27' and ty['provisional']
-    assert section('ay2026-27', '234F') == '234F' and section('ty2026-27', '234F') == '428'
-    assert section('ty2026-27', '139(4)') == '263(4)' and section('ty2026-27', '111A') == '111A (1961 numbering)'
+    assert section('ay2026-27', '234F') == '234F' and section('ty2026-27', '234F') == '428(a)'
+    assert section('ty2026-27', '139(4)') == '263(4)' and section('ty2026-27', '111A') == '196' and section('ty2026-27', '999Z') == '999Z (1961 Act)'
     assert valid('ty2027-28') and not valid('ty2027-29') and not valid('fy2026-27')
 
 
@@ -90,7 +90,7 @@ def test_tax_year_2026_27_interview_and_plan():
     today = date(2026, 12, 7)
     result = compute(data, pack, today)
     assert result['regimes']['new']['total_income'] == D('1500000')
-    assert any('Income-tax Act 2025' in b for b in result['blockers'])
+    assert any('confirmed in the Income-tax Act, 2025' in b and 'draft until' in b for b in result['cautions'])
     p = plan(data, result, pack, today)
     assert p['period']['portal_year'] == 'Tax Year 2026–27'
     assert p['deadline']['due_date'] == '2027-08-31' and p['deadline']['stage'] == 'on_time'

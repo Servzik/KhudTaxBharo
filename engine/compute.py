@@ -12,9 +12,19 @@ ZERO = D('0')
 
 # Blockers the user cannot resolve by answering or correcting something: limits of
 # this app or of the rules' review status. They still withhold a final figure.
-CAUTIONS = ('A tax audit applies', 'could also be set off against', 'Rules pack is UNVERIFIED', 'Rules have not been reviewed since', 'falls under the Income-tax Act 2025',
+CAUTIONS = ('A tax audit applies', 'could also be set off against', 'Rules pack is UNVERIFIED', 'Rules have not been reviewed since', 'figures stay a draft until',
             'Mixed special-rate/dividend surcharge', '234C timing relief', 'Revised return requires', 'ITR-U figures follow section 140B',
             'Audit return schedules require', 'Tax-treaty (DTAA) rates are not applied', 'Separate verified computation required')
+
+
+def rules_confirmed(pack):
+    """Approved, or every rule is confirmed except those that wait for an official publication
+    (for example the year's ITR forms), which the pack lists as ``waiting_rules``."""
+    m = pack['manifest']
+    if m['status'] == 'verified':
+        return True
+    open_rules = {k for k, v in pack['rules'].items() if v['status'] != 'verified'}
+    return bool(m.get('waiting_for')) and bool(open_rules) and open_rules <= set(m.get('waiting_rules', []))
 
 
 def split_blockers(blockers):
@@ -181,6 +191,8 @@ def arrears_relief_parts(data, pack):
 
 
 def compute(data: ReturnData, pack: dict, today: date, relief: bool = True):
+    from .period import election_form, info as period_info
+    year = period_info(data.profile.period)
     p = data.profile
     rules = pack['rules']
     if pack['manifest']['id'] != p.period:
@@ -289,7 +301,7 @@ def compute(data: ReturnData, pack: dict, today: date, relief: bool = True):
     else:
         audit_yes = audit['required']
     if audit_yes:
-        blockers.append('A tax audit applies' + (': ' + '; '.join(audit['reasons']) if audit['reasons'] else '') + '. A chartered accountant must audit your accounts and file the audit report (Form 3CA/3CB with 3CD) before your return, which is then due by 31 October. Your full computation and a CA hand-off pack are ready under File it.')
+        blockers.append('A tax audit applies' + (': ' + '; '.join(audit['reasons']) if audit['reasons'] else '') + '. A chartered accountant must audit your accounts and file the audit report (Form 3CA/3CB with 3CD) before your return, which is then due by 31 October.' + (' A late report costs a fee of ₹75,000, or ₹1,50,000 after a month (section 428(c)).' if year['act'] == '2025' else '') + ' Your full computation and a CA hand-off pack are ready under File it.')
     if p.filing_required == 'unconfirmed':
         blockers.append('Confirm whether filing is mandatory before calculating a late fee.')
     if p.carry_forward_loss and not (a['bf_stcl'] or a['bf_ltcl']):
@@ -348,10 +360,11 @@ def compute(data: ReturnData, pack: dict, today: date, relief: bool = True):
                 blockers.append('Foreign asset calendar year differs from the selected Schedule FA year: ' + asset.name)
         warnings.append('Schedule FA uses a calendar-year reporting window; taxable income uses the April–March period.')
     if pack['manifest']['status'] != 'verified':
-        blockers.append('Rules pack is UNVERIFIED: source review exists, but approval and independent golden-case checks are incomplete.')
-    if p.period.startswith('ty'):
-        from .period import info as period_info
-        blockers.append(period_info(p.period)['fy_label']+' falls under the Income-tax Act 2025. Its rules pack, section crosswalk and ITR forms are PROVISIONAL and not approved.')
+        if rules_confirmed(pack):
+            m = pack['manifest']
+            blockers.append(f'{m["verified_rule_count"]} of {len(rules)} tax rules for {year["fy_label"]} are confirmed in the Income-tax Act, 2025. Your figures stay a draft until {m["waiting_for"]}.')
+        else:
+            blockers.append('Rules pack is UNVERIFIED: source review exists, but approval and independent golden-case checks are incomplete.')
 
     gains, capital_losses = capital_setoff(a)
     bf_allowed = data.guide.answers.get('bf_on_time') != 'no'
@@ -653,7 +666,7 @@ def compute(data: ReturnData, pack: dict, today: date, relief: bool = True):
         old_available=False
         blockers.append('You chose the old regime, but it can only be used in a return filed by the due date ('+due.strftime('%d %b %Y')+'). A belated return must use the new regime: change the regime in Final checks.')
     if not old_available:
-        warnings.append('Old regime is shown for comparison. It applies only when you choose it in Final checks (with Form 10-IEA if you have business income) and file by the due date.')
+        warnings.append('Old regime is shown for comparison. It applies only when you choose it in Final checks ' + ('(with Form 10-IEA if you have business income) ' if election_form(p.period) else '') + 'and file by the due date.')
     # The person's own choice decides; the comparison only advises.
     chosen='old' if old_available else 'new'
     if chosen=='old' and results['old']['annual_tax']>results['new']['annual_tax']:

@@ -32,7 +32,7 @@ from engine.documents import apply_document
 from parsers.portal import extract_portal
 from parsers.local_llm import configuration, parse_with_local_llm
 from .vault import Vault, MAGIC
-from .rules import load_pack, ROOT, PACKS, staleness, periods as available_periods
+from .rules import load_pack, ROOT, PACKS, staleness, suggested, periods as available_periods
 from .privacy import sanitize_tree
 from .worksheet import worksheet, export_xlsx, export_pdf
 from .demo import demo, SAMPLES
@@ -125,7 +125,7 @@ def create_app(vault_path=None):
 
     @app.get('/api/session')
     def session():
-        return {'build':BUILD,'outdated':code_build()!=BUILD,'token':token,'exists':vault.path.exists(),'unlocked':vault.unlocked,'revision':state['revision'],'periods':[load_pack(p)['manifest'] for p in PACKS],'years':available_periods(),'catalog':catalog(),'today':date.today().isoformat(),'local_ai':configuration(),'comparison_fields':COMPARISON_FIELDS}
+        return {'build':BUILD,'outdated':code_build()!=BUILD,'token':token,'exists':vault.path.exists(),'unlocked':vault.unlocked,'revision':state['revision'],'periods':[load_pack(p)['manifest'] for p in PACKS],'years':available_periods(),'suggested':suggested(date.today()),'catalog':catalog(),'today':date.today().isoformat(),'local_ai':configuration(),'comparison_fields':COMPARISON_FIELDS}
 
     @app.post('/api/unlock')
     def unlock(body:Unlock):

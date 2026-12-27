@@ -11,7 +11,8 @@ from decimal import Decimal, ROUND_DOWN
 from .models import Entry, Evidence, ReturnData
 from .guided import selected_sources
 from .lots import add_months
-from .period import info as period_info, section as sec
+from .compute import rules_confirmed
+from .period import election_form, info as period_info, section as sec
 
 D = Decimal
 ZERO = D('0')
@@ -157,7 +158,7 @@ def _deadline(data, result, pack, today):
     if today <= income_end:
         notes.append(f'{year["fy_label"]} runs until {_fmt(income_end)}. Treat this as a plan: file after the year ends, once AIS and Form 26AS show the whole year.')
     if year['provisional']:
-        notes.append(f'{year["fy_label"]} is under the Income-tax Act 2025. Its rules and ITR forms are provisional; dates and schedule names may change.')
+        notes.append(f'{year["fy_label"]} is the first year under the Income-tax Act, 2025. The department has not published its ITR forms yet, so screen and schedule names may change.')
     if p.return_kind != kind and p.return_kind in ('original', 'belated'):
         notes.append(f'Final checks says “{p.return_kind}”, but filing on {_fmt(today)} makes this a{"n" if kind in ("original","updated") else ""} {kind} return. Update “Type of return” so the fee and interest are right.')
     if p.filing_date < today:
@@ -330,7 +331,18 @@ def statement(data, result, pack, regime):
         add('tax', 'Lower tax from the 20%-with-indexation option on property', -relief)
     if amt('rebate'):
         cap = rules['rebate_' + regime + '_threshold']['value']
-        add('tax', f'Less: rebate u/s {sec(p.period, "87A")}', -amt('rebate'), f'Total income is up to {_inr(cap)}, so slab tax is waived' + ('; tax on crypto, winnings and special-rate gains is not' if regime == 'new' else ''))
+        within = D(line('rebate')['inputs']['total_income']) <= D(cap)
+        add('tax', f'Less: rebate u/s {sec(p.period, "87A")}', -amt('rebate'), (f'Total income is up to {_inr(cap)}, so slab tax is waived' + ('; tax on crypto, winnings and special-rate gains is not' if regime == 'new' else ''))
+            if within else f'Total income is just over {_inr(cap)}. This relief keeps the tax from being more than the income above that limit')
+    # The ₹12 lakh limit counts gains too (the Act says "total income"; so do the department's filing checks,
+    # AY 2026-27: ITR-2 rule 484, ITR-3 rule 988). Its online calculator leaves them out and shows less tax.
+    if regime == 'new' and p.residency != 'NR':
+        cap, slab_income, slab_tax = D(rules['rebate_new_threshold']['value']), D(result['regimes']['new']['ordinary_income']), D(line('rebate')['inputs']['normal_tax'])
+        lenient = min(slab_tax, D(rules['rebate_new_cap']['value']) if slab_income <= cap else max(ZERO, slab_tax - (slab_income - cap)))
+        if D(line('rebate')['inputs']['total_income']) > cap and lenient > amt('rebate'):
+            add('tax', f'Why the {sec(p.period, "87A")} rebate is ' + ('smaller' if amt('rebate') else 'not given'), None,
+                f'Your total income is above {_inr(cap)} once gains, crypto and winnings are counted. The department’s online calculator leaves them out, so it can show about '
+                f'{_inr((lenient - amt("rebate")) * (1 + D(rules["cess"]["value"])))} less tax. The Act says total income, and so do the department’s published checks for AY 2026-27 returns.', 'note')
     if amt('surcharge'):
         add('tax', 'Surcharge', amt('surcharge'))
     if amt('cess'):
@@ -416,7 +428,7 @@ def advance_tax(data, result, pack, today):
     year = period_info(p.period)
     base = {'year': year['fy_label'], 'regime': regime, 'annual_tax': D(res['annual_tax']), 'foreign_credit': D(res['foreign_credit']),
             'tds_tcs': a.get('tds', ZERO) + a.get('tcs', ZERO), 'assessed': assessed, 'threshold': n('advance_threshold'),
-            'provisional': pack['manifest']['status'] != 'verified'}
+            'provisional': not rules_confirmed(pack)}
     if p.age != 'under60' and not business:
         return {**base, 'needed': False, 'reason': 'Resident senior citizens without business or professional income do not pay advance tax. Pay any balance as self-assessment tax before filing.'}
     if assessed < n('advance_threshold'):
@@ -504,12 +516,12 @@ def savings(data, result, pack, today, info=None):
         if late:
             add('regime', 'The old regime would have cost less, but a late return cannot use it',
                 f'With your deductions the old regime is about {_inr(diff)} cheaper. A belated return must use the new regime. For next year, file by the due date'
-                + (' and submit Form 10-IEA before that date (needed with business/professional income).' if p.business_mode != 'none' else '.'),
+                + (' and submit Form 10-IEA before that date (needed with business/professional income).' if p.business_mode != 'none' and election_form(p.period) else '.'),
                 diff, 'next_year')
         else:
             add('regime', f'Choose the old regime and save about {_inr(diff)}',
                 'Choose the old regime in the return.'
-                + (' With business/professional income you must also file Form 10-IEA before the due date.' if p.business_mode != 'none' else ' Salaried taxpayers choose it in the ITR itself, filed by the due date.'),
+                + (' With business/professional income you must also file Form 10-IEA before the due date.' if p.business_mode != 'none' and election_form(p.period) else ' You choose it in the ITR itself, filed by the due date.'),
                 diff, caution='Keep proof of every deduction (80C receipts, 80D premiums, rent receipts).')
     elif compared and new_tax < old_tax:
         add('regime', 'The new regime is already your cheaper option',
@@ -763,12 +775,14 @@ def filing_steps(data, result, pack, today, info=None):
         step('form10e', 'File Form 10E before the return (salary arrears relief)', [
             f'Portal → e-File → Income Tax Forms → File Income Tax Forms → Form 10E, {year["portal_year"]}.',
             'Annexure I: enter, for each earlier year, its total income and the arrears that belong to it (as in “Salary” here).',
-            'Submit and e-verify Form 10E first. Then claim the same relief in the ITR (Relief u/s 89); without Form 10E the department disallows it.'])
+            'Submit and e-verify Form 10E first. Then claim the same relief in the ITR (Relief u/s 89); without Form 10E the department disallows it.'
+            + (f' It must be filed by {_fmt(date.fromisoformat(result["due_date"]))}, the due date of your return (Rule 73).' if year['act'] == '2025' else '')])
     if foreign and data.guide.overseas_withholding:
         step('form67', 'File Form 67 before the return (foreign tax credit)', [
             f'Portal → e-File → Income Tax Forms → File Income Tax Forms → Form 67, {year["portal_year"]}.',
             'Attach the foreign broker’s tax statement / Form 1042-S showing the tax withheld.',
-            'Submit and e-verify Form 67 before you submit the ITR, or the credit can be refused.'])
+            'Submit and e-verify Form 67 before you submit the ITR, or the credit can be refused.']
+            + (['Your foreign tax is ₹1,00,000 or more, so a chartered accountant must verify this form (Rule 76).'] if year['act'] == '2025' and data.guide.overseas_withholding >= 100000 else []))
 
     pay_items = []
     if balance > 0:
@@ -791,9 +805,9 @@ def filing_steps(data, result, pack, today, info=None):
     file_items = [
         f'Log in to {PORTAL} with your PAN and password (or Aadhaar OTP).',
         f'e-File → Income Tax Returns → File Income Tax Return → {year["portal_year"]} → Online → Individual.',
-        f'Choose {form}. Filing section: {section}.' + (' Form names and sections for this year are provisional until the department publishes them.' if year['provisional'] else ''),
+        f'Choose {form}. Filing section: {section}.' + (' The rules keep the same form names for this year, but the department has not published the forms yet.' if year['provisional'] else ''),
         'Check the pre-filled personal details, address and bank accounts.',
-        f'Regime: {"new regime (the default; a belated return cannot use the old regime)" if regime == "new" else "old regime (only valid with a timely return and, with business income, Form 10-IEA)"}.']
+        f'Regime: {"new regime (the default; a belated return cannot use the old regime)" if regime == "new" else "old regime (only valid with a timely return" + (" and, with business income, Form 10-IEA)" if election_form(p.period) else ")")}.']
     if p.business_mode == '44ada':
         file_items.append(f'Nature of business: pick the profession code that matches your work. Gross receipts {_inr(get("freelance_receipts"))} go in the 44ADA row of Part A-P&L (no-accounts case) and Schedule BP; declared profit {_inr(_amount(result, regime, "business"))}.')
     if 'salary' in selected:
@@ -894,6 +908,8 @@ def regime_comparison(data, result, pack, today, info):
     due = _fmt(date.fromisoformat(info['due_date']))
     if late and info['stage'] != 'filed':
         eligible, how = False, 'A belated or updated return must use the new regime. The old regime needs a return filed by the due date.'
+    elif business and not election_form(data.profile.period):
+        eligible, how = True, f'Choose “Old regime” in Final checks, then pick the old regime in the ITR itself and file by {due}. No separate form is needed any more. With business income you can switch back to the new regime only once.'
     elif business:
         eligible, how = True, f'With business or professional income, file Form 10-IEA on the portal before {due}, then file the return by that date. You can switch back from the old regime to the new only once in your lifetime.'
     else:
@@ -940,7 +956,7 @@ def portal_values(data, result, regime):
 
     old = regime == 'old'
     row('general', 'Filing status' if simple else 'Part A · Filing status', 'Opting out of the new tax regime?', None,
-        'Answer Yes only for the old regime' + (' (with business income, quote your Form 10-IEA)' if p.business_mode != 'none' and old else ''),
+        'Answer Yes only for the old regime' + (' (with business income, quote your Form 10-IEA)' if p.business_mode != 'none' and old and election_form(p.period) else ''),
         'type', 'Yes (old regime)' if old else 'No (new regime)')
 
     # salary

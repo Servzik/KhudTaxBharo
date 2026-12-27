@@ -77,7 +77,7 @@ def test_no_double_count_observations_and_no_cross_group_mutation():
 
 
 def test_switch_freelance_example_to_salary_and_restore_without_double_count():
-    original=demo('demo-simple')
+    original=demo('demo-simple',date(2026,7,1))
     switched=step(original,'sources',sources=['salary'],answers={'residency':'ROR'})
     assert describe(switched)['steps']==['sources','salary','payments','finish']
     assert switched.profile.business_mode=='none'
@@ -137,7 +137,7 @@ def test_foreign_records_restore_intact_and_never_count_while_set_aside():
 
 
 def test_changed_money_and_eligibility_reset_final_attestations():
-    d=step(demo('demo-simple'),'freelance',{'freelance_receipts':'1400000'}, {'eligible':'yes','method':'44ada'})
+    d=step(demo('demo-simple',date(2026,7,1)),'freelance',{'freelance_receipts':'1400000'}, {'eligible':'yes','method':'44ada'})
     d=step(d,'finish',answers={'income_complete':'yes','reconciled':'yes','audit':'no','filing_required':'yes'})
     assert 'finish' in d.guide.completed
     changed=step(d,'freelance',{'freelance_receipts':'1500000'})
@@ -148,7 +148,7 @@ def test_changed_money_and_eligibility_reset_final_attestations():
 
 
 def test_actual_method_does_not_apply_the_presumptive_half_or_expense_twice():
-    d=step(demo('demo-simple'),'freelance',{'freelance_receipts':'1400000','freelance_expenses':'300000'},{'method':'actual','expenses_reviewed':'yes'})
+    d=step(demo('demo-simple',date(2026,7,1)),'freelance',{'freelance_receipts':'1400000','freelance_expenses':'300000'},{'method':'actual','expenses_reviewed':'yes'})
     r=compute(d,load_pack('ay2026-27'),date(2026,9,28))
     assert r['regimes']['new']['total_income']==D('1100000')
     d=step(d,'freelance',answers={'method':'44ada','eligible':'yes'})
@@ -220,7 +220,7 @@ def test_manual_interview_endpoint_works_without_network(tmp_path,monkeypatch):
     monkeypatch.setattr(socket,'create_connection',deny)
     with TestClient(create_app(tmp_path/'test.vault'),base_url='http://127.0.0.1') as c:
         headers={'X-ITR-Token':c.get('/api/session').json()['token']}
-        d=demo('demo-simple').model_dump(mode='json')
+        d=demo('demo-simple',date(2026,7,1)).model_dump(mode='json')
         reply=c.post('/api/guided/apply',json={'data':d,'step':'freelance','values':{'freelance_receipts':'1400000.00'},'answers':{'eligible':'yes','method':'44ada'}},headers=headers)
         assert reply.status_code==200
         assert D(reply.json()['result']['regimes']['new']['annual_tax'])==0

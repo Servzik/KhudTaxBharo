@@ -6,7 +6,7 @@ vault endpoint commits it. Annual inputs cannot replace dated or imported rows.
 from decimal import Decimal, InvalidOperation
 from .models import ReturnData, Entry, Evidence, Model, ParkedIncome
 from .catalog import SIGNED
-from .period import info as period_info, valid as period_valid
+from .period import info as period_info, valid as period_valid, election_form
 from .where import guides as where_guides
 from .amounts import AmountError, parse_amount
 from pydantic import Field
@@ -182,11 +182,21 @@ def guide_blockers(data):
     if data.guide.answers.get('extra_payments') in ('yes','unknown') and not any(e.category in ('advance_tax','self_assessment') for e in data.entries): result.append('Enter dated advance-tax / self-assessment challans before comparing the balance.')
     return result
 
+# What a question needs to say only for one of the two Acts.
+EXTRA_HELP={
+ '1961':{
+  'dividends':' If a company bought back your shares (a “buyback”), the whole amount you received also counts as a dividend. What you paid for those shares is a capital loss, so add it to your share loss.'},
+ '2025':{
+  'dividends':' Money from a share buyback is no longer a dividend: enter the profit under share gains instead. Interest on a loan taken to buy shares or funds can no longer be deducted.',
+  'stcg_111a':' Include your profit from a share buyback here if you held the shares up to 12 months. If you are a promoter, or own more than 10% of the company, extra tax applies that this app does not calculate.',
+  'ltcg_112a':' Include your profit from a share buyback here if you held the shares over 12 months. If you are a promoter, or own more than 10% of the company, extra tax applies that this app does not calculate.'},
+}
+
 def describe(data):
     fields={}
     year=period_info(data.profile.period)
     for key,(label,help_text,destination) in FIELDS.items():
-        help_text=help_text.replace('{range}',year['range'])
+        help_text=help_text.replace('{range}',year['range'])+EXTRA_HELP[year['act']].get(key,'')
         rows=records(data,key)
         fields[key]={'label':label,'help':help_text,'destination':destination,'value':str(sum((e.amount for e in rows),Decimal(0))) if rows else '', 'locked':not editable(rows),'count':len(rows),'confirmed':all(e.evidence.confirmed for e in rows),'signed':key in SIGNED}
     fields['foreign_tax_withheld']['value'] = str(data.guide.overseas_withholding) if data.guide.overseas_withholding is not None else ''
@@ -324,10 +334,11 @@ def apply(update: GuidedUpdate):
         if update.answers.get('regime')=='old':
             business=p.business_mode!='none' or any(e.amount for e in data.entries if e.category in ('fno_profit','intraday_profit','business_turnover'))
             ack=update.answers.get('form10iea','').strip()
-            if business and not ack:
+            form=election_form(p.period)   # none from Tax year 2026-27: the return itself carries the choice
+            if business and form and not ack:
                 raise ValueError('With business or professional income, the old regime needs Form 10-IEA filed before the due date. Enter its acknowledgement number, or choose the new regime.')
             p.old_election_confirmed=True
-            p.old_election_reference=ack[:120] if ack else 'Chosen in the return (no business income)'
+            p.old_election_reference=ack[:120] if ack and form else 'Chosen in the return (Rule 136)' if business else 'Chosen in the return (no business income)'
         elif update.answers.get('regime')=='new':
             p.old_election_confirmed=False; p.old_election_reference=''
         from datetime import date

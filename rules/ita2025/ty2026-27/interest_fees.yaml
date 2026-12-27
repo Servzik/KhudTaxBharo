@@ -2,45 +2,47 @@
   "effective_from": "2026-04-01",
   "effective_to": "2027-03-31",
   "source_url": [
-    "https://incometaxindia.gov.in/Booklets%20%20Pamphlets/12-interest-payable-receivable.pdf",
-    "https://wmstatic-prd.incometaxindia.gov.in/web/guest/w/rule-119a",
-    "https://www.incometaxindia.gov.in/w/when-interest-under-section-234c-shall-be-levied-",
-    "https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/%20income%20tax%20returns-faq",
-    "https://www.incometaxindia.gov.in/documents/d/guest/finance-act-2026-pdf-1"
+    "https://www.incometaxindia.gov.in/w/rule-269-1",
+    "https://www.incometaxindia.gov.in/w/section-267-74",
+    "https://www.incometaxindia.gov.in/w/section-404-6",
+    "https://www.incometaxindia.gov.in/w/section-408-6",
+    "https://www.incometaxindia.gov.in/w/section-423-6",
+    "https://www.incometaxindia.gov.in/w/section-424-6",
+    "https://www.incometaxindia.gov.in/w/section-428-6"
   ],
-  "status": "unverified",
+  "status": "verified",
   "rules": {
     "interest_rate": {
       "value": "0.01",
-      "source_url": "https://incometaxindia.gov.in/Booklets%20%20Pamphlets/12-interest-payable-receivable.pdf",
-      "status": "unverified",
+      "source_url": "https://www.incometaxindia.gov.in/w/section-423-6",
+      "status": "verified",
       "legal_1961": "234A / 234B / 234C",
       "legal_2025": "423 / 424 / 425",
-      "note": "TY planning only: crosswalk and current-year implementation await approval."
+      "note": "Read in the enacted text (as amended by the Finance Act, 2026) on 27 Dec 2026. TY planning only: crosswalk and current-year implementation await approval."
     },
     "interest_round_base": {
       "value": "100",
-      "source_url": "https://wmstatic-prd.incometaxindia.gov.in/web/guest/w/rule-119a",
-      "status": "unverified",
+      "source_url": "https://www.incometaxindia.gov.in/w/rule-269-1",
+      "status": "verified",
       "legal_1961": "Rule 119A",
-      "legal_2025": "UNVERIFIED crosswalk",
-      "note": "TY planning only: crosswalk and current-year implementation await approval."
+      "legal_2025": "Rule 269(c)",
+      "note": "Read in the enacted text (as amended by the Finance Act, 2026) on 27 Dec 2026. TY planning only: crosswalk and current-year implementation await approval."
     },
     "advance_threshold": {
       "value": "10000",
-      "source_url": "https://incometaxindia.gov.in/Booklets%20%20Pamphlets/12-interest-payable-receivable.pdf",
-      "status": "unverified",
+      "source_url": "https://www.incometaxindia.gov.in/w/section-404-6",
+      "status": "verified",
       "legal_1961": "208",
-      "legal_2025": "UNVERIFIED crosswalk",
-      "note": "TY planning only: crosswalk and current-year implementation await approval."
+      "legal_2025": "404",
+      "note": "Read in the enacted text (as amended by the Finance Act, 2026) on 27 Dec 2026. TY planning only: crosswalk and current-year implementation await approval."
     },
     "advance_paid_tolerance": {
       "value": "0.90",
-      "source_url": "https://incometaxindia.gov.in/Booklets%20%20Pamphlets/12-interest-payable-receivable.pdf",
-      "status": "unverified",
+      "source_url": "https://www.incometaxindia.gov.in/w/section-424-6",
+      "status": "verified",
       "legal_1961": "234B",
-      "legal_2025": "424",
-      "note": "TY planning only: crosswalk and current-year implementation await approval."
+      "legal_2025": "424(1)(b)",
+      "note": "Read in the enacted text (as amended by the Finance Act, 2026) on 27 Dec 2026. TY planning only: crosswalk and current-year implementation await approval."
     },
     "advance_schedule": {
       "value": [
@@ -69,51 +71,51 @@
           "1"
         ]
       ],
-      "source_url": "https://www.incometaxindia.gov.in/w/when-interest-under-section-234c-shall-be-levied-",
-      "status": "unverified",
+      "source_url": "https://www.incometaxindia.gov.in/w/section-408-6",
+      "status": "verified",
       "legal_1961": "211 / 234C",
-      "legal_2025": "408 / 425",
-      "note": "TY planning only: crosswalk and current-year implementation await approval."
+      "legal_2025": "408(1) / 425(1)",
+      "note": "Read in the enacted text (as amended by the Finance Act, 2026) on 27 Dec 2026. TY planning only: crosswalk and current-year implementation await approval."
     },
     "late_fee_low_income": {
       "value": "500000",
-      "source_url": "https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/%20income%20tax%20returns-faq",
-      "status": "unverified",
+      "source_url": "https://www.incometaxindia.gov.in/w/section-428-6",
+      "status": "verified",
       "legal_1961": "234F",
-      "legal_2025": "428",
-      "note": "TY planning only: crosswalk and current-year implementation await approval."
+      "legal_2025": "428(a)(i)",
+      "note": "Read in the enacted text (as amended by the Finance Act, 2026) on 27 Dec 2026. TY planning only: crosswalk and current-year implementation await approval."
     },
     "late_fee_low": {
       "value": "1000",
-      "source_url": "https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/%20income%20tax%20returns-faq",
-      "status": "unverified",
+      "source_url": "https://www.incometaxindia.gov.in/w/section-428-6",
+      "status": "verified",
       "legal_1961": "234F",
-      "legal_2025": "428",
-      "note": "TY planning only: crosswalk and current-year implementation await approval."
+      "legal_2025": "428(a)(i)",
+      "note": "Read in the enacted text (as amended by the Finance Act, 2026) on 27 Dec 2026. TY planning only: crosswalk and current-year implementation await approval."
     },
     "late_fee_high": {
       "value": "5000",
-      "source_url": "https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/%20income%20tax%20returns-faq",
-      "status": "unverified",
+      "source_url": "https://www.incometaxindia.gov.in/w/section-428-6",
+      "status": "verified",
       "legal_1961": "234F",
-      "legal_2025": "428",
-      "note": "TY planning only: crosswalk and current-year implementation await approval."
+      "legal_2025": "428(a)(ii)",
+      "note": "Read in the enacted text (as amended by the Finance Act, 2026) on 27 Dec 2026. TY planning only: crosswalk and current-year implementation await approval."
     },
     "revised_fee_low": {
       "value": "1000",
-      "source_url": "https://www.incometaxindia.gov.in/documents/d/guest/finance-act-2026-pdf-1",
-      "status": "unverified",
+      "source_url": "https://www.incometaxindia.gov.in/w/section-428-6",
+      "status": "verified",
       "legal_1961": "234-I",
-      "legal_2025": "UNVERIFIED crosswalk",
-      "note": "TY planning only: crosswalk and current-year implementation await approval."
+      "legal_2025": "428(b)(i)",
+      "note": "Read in the enacted text (as amended by the Finance Act, 2026) on 27 Dec 2026. TY planning only: crosswalk and current-year implementation await approval."
     },
     "revised_fee_high": {
       "value": "5000",
-      "source_url": "https://www.incometaxindia.gov.in/documents/d/guest/finance-act-2026-pdf-1",
-      "status": "unverified",
+      "source_url": "https://www.incometaxindia.gov.in/w/section-428-6",
+      "status": "verified",
       "legal_1961": "234-I",
-      "legal_2025": "UNVERIFIED crosswalk",
-      "note": "TY planning only: crosswalk and current-year implementation await approval."
+      "legal_2025": "428(b)(ii)",
+      "note": "Read in the enacted text (as amended by the Finance Act, 2026) on 27 Dec 2026. TY planning only: crosswalk and current-year implementation await approval."
     },
     "updated_tiers": {
       "value": [
@@ -134,11 +136,11 @@
           "0.70"
         ]
       ],
-      "source_url": "https://www.incometaxindia.gov.in/documents/d/guest/finance-act-2026-pdf-1",
-      "status": "unverified",
+      "source_url": "https://www.incometaxindia.gov.in/w/section-267-74",
+      "status": "verified",
       "legal_1961": "140B",
-      "legal_2025": "UNVERIFIED crosswalk",
-      "note": "TY planning only: crosswalk and current-year implementation await approval. Eligibility and additional-tax base require separate reviewed computation."
+      "legal_2025": "267(5)(i)",
+      "note": "Read in the enacted text (as amended by the Finance Act, 2026) on 27 Dec 2026. TY planning only: crosswalk and current-year implementation await approval. Eligibility and additional-tax base require separate reviewed computation."
     }
   }
 }

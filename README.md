@@ -104,7 +104,7 @@ The desktop version needs the internet only for the first setup. After that it w
 | Year | Status |
 |---|---|
 | **FY 2025–26 (AY 2026–27)** | Supported. Rules approved by the developer. |
-| **Tax year 2026–27** (Income-tax Act 2025) | **Provisional.** Estimates only: the rules are not approved yet. |
+| **Tax year 2026–27** (Income-tax Act 2025) | Ready for estimates, planning and advance tax. 100 of 102 rules are confirmed against the new Act; the other two wait for the department to publish the ITR forms. Figures are marked as a draft until then. |
 
 ### Known limits
 
@@ -112,6 +112,8 @@ The desktop version needs the internet only for the first setup. After that it w
 - Lower tax-treaty (DTAA) rates for non-residents are not applied.
 - ITR-U interest is an estimate when an earlier return exists.
 - The Zerodha reader follows Zerodha's published layout and has not been tried on a real file.
+- The extra tax on share buybacks for promoters and holders of more than 10% is not calculated.
+- Unlisted bonds and market-linked debentures are not a separate choice. Their gains are always short-term.
 - HUFs, firms and companies are not supported.
 
 ## Your privacy

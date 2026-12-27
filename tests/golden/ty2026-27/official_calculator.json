@@ -100,8 +100,109 @@
     "surcharge": "265000",
     "cess": "113920"
    }
+  },
+  {
+   "id": "gains_18_25L",
+   "calculator": "advance",
+   "checked": "2026-12-27",
+   "income": {
+    "other_interest": "1425000",
+    "stcg_111a": "100000",
+    "ltcg_112a": "300000"
+   },
+   "age": "under60",
+   "new": "141050",
+   "detail": {
+    "normal_tax": "93750",
+    "special_tax": "41875",
+    "rebate": "0",
+    "cess": "5425"
+   }
+  },
+  {
+   "id": "gains_use_basic_exemption",
+   "calculator": "advance",
+   "checked": "2026-12-27",
+   "income": {
+    "other_interest": "200000",
+    "stcg_111a": "500000",
+    "ltcg_112a": "400000"
+   },
+   "age": "under60",
+   "new": "98150",
+   "detail": {
+    "normal_tax": "0",
+    "special_tax": "94375",
+    "rebate": "0",
+    "cess": "3775"
+   }
+  },
+  {
+   "id": "gains_12L_rebate_on_slab_tax_only",
+   "calculator": "advance",
+   "checked": "2026-12-27",
+   "income": {
+    "other_interest": "900000",
+    "stcg_111a": "100000",
+    "ltcg_112a": "200000"
+   },
+   "age": "under60",
+   "new": "30550",
+   "detail": {
+    "normal_tax": "30000",
+    "special_tax": "29375",
+    "rebate": "30000",
+    "cess": "1175"
+   }
+  },
+  {
+   "id": "gains_12_1L_rebate_relief",
+   "calculator": "advance",
+   "checked": "2026-12-27",
+   "income": {
+    "other_interest": "1100000",
+    "ltcg_other": "110000"
+   },
+   "age": "under60",
+   "new": "14300",
+   "detail": {
+    "normal_tax": "50000",
+    "special_tax": "13750",
+    "rebate": "50000",
+    "cess": "550"
+   }
   }
  ],
  "not_comparable": "The basic calculator shows 30,89,268 / 33,67,338 at 1,00,10,000 because it skips surcharge marginal relief there (its note says to use the advance calculator for marginal relief). The advance calculator gives 29,61,920, matching this app.",
- "due_date_shown": "31-Jul-2027 u/s 263(1)"
+ "due_date_shown": "31-Jul-2027 u/s 263(1)",
+ "rebate_limit_differs": {
+  "checked": "2026-12-27",
+  "what": "The Advance calculator tests the 12,00,000 rebate limit against slab income only. The Act (87A; section 156(2)(b) of the 2025 Act) and the department’s validation rules for AY 2026-27 (ITR-2 rule 484, ITR-3 rule 988) say total income, so this app does too and shows more tax in these cases.",
+  "cases": [
+   {
+    "income": {
+     "other_interest": "1000000",
+     "ltcg_other": "500000"
+    },
+    "calculator": "65000",
+    "app": "106600"
+   },
+   {
+    "income": {
+     "other_interest": "1200000",
+     "ltcg_other": "10000"
+    },
+    "calculator": "1300",
+    "app": "10400"
+   },
+   {
+    "income": {
+     "other_interest": "1210000",
+     "ltcg_other": "50000"
+    },
+    "calculator": "16900",
+    "app": "62400"
+   }
+  ]
+ }
 }

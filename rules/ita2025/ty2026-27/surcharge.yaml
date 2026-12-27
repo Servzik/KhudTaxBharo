@@ -2,9 +2,9 @@
   "effective_from": "2026-04-01",
   "effective_to": "2027-03-31",
   "source_url": [
-    "https://www.incometaxindia.gov.in/documents/d/guest/finance-act-2026-pdf-1"
+    "https://wm.incometaxindia.gov.in/w/%E2%80%8Btax-rates-2"
   ],
-  "status": "unverified",
+  "status": "verified",
   "rules": {
     "surcharge_old": {
       "value": [
@@ -25,11 +25,11 @@
           "0.37"
         ]
       ],
-      "source_url": "https://www.incometaxindia.gov.in/documents/d/guest/finance-act-2026-pdf-1",
-      "status": "unverified",
+      "source_url": "https://wm.incometaxindia.gov.in/w/%E2%80%8Btax-rates-2",
+      "status": "verified",
       "legal_1961": "Finance Act 2026, First Schedule",
       "legal_2025": "Finance Act 2026, First Schedule",
-      "note": "TY planning only: crosswalk and current-year implementation await approval."
+      "note": "Read in the enacted text (as amended by the Finance Act, 2026) on 27 Dec 2026. TY planning only: crosswalk and current-year implementation await approval."
     },
     "surcharge_new": {
       "value": [
@@ -46,19 +46,19 @@
           "0.25"
         ]
       ],
-      "source_url": "https://www.incometaxindia.gov.in/documents/d/guest/finance-act-2026-pdf-1",
-      "status": "unverified",
+      "source_url": "https://wm.incometaxindia.gov.in/w/%E2%80%8Btax-rates-2",
+      "status": "verified",
       "legal_1961": "Finance Act 2026, First Schedule",
       "legal_2025": "Finance Act 2026, First Schedule",
-      "note": "TY planning only: crosswalk and current-year implementation await approval."
+      "note": "Read in the enacted text (as amended by the Finance Act, 2026) on 27 Dec 2026. TY planning only: crosswalk and current-year implementation await approval."
     },
     "surcharge_special_cap": {
       "value": "0.15",
-      "source_url": "https://www.incometaxindia.gov.in/documents/d/guest/finance-act-2026-pdf-1",
-      "status": "unverified",
+      "source_url": "https://wm.incometaxindia.gov.in/w/%E2%80%8Btax-rates-2",
+      "status": "verified",
       "legal_1961": "Finance Act 2026, First Schedule",
       "legal_2025": "Finance Act 2026, First Schedule",
-      "note": "TY planning only: crosswalk and current-year implementation await approval."
+      "note": "Read in the enacted text (as amended by the Finance Act, 2026) on 27 Dec 2026. TY planning only: crosswalk and current-year implementation await approval."
     }
   }
 }

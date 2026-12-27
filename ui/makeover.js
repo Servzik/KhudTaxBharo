@@ -251,7 +251,7 @@ render = function () {
   <div class="tx-layout">${rail()}
    <main id="main" class="guided-main" tabindex="-1">
     ${screen === 'home' ? '' : `<div class="year-line">${esc(yr().year_line).replace(' · ', ' <span>·</span> ')} <span>·</span> ${(state.result?.comparison_choice || 'new') === 'old' ? 'Old' : 'New'} regime</div>`}
-    ${yr().provisional ? `<div class="gentle-note provisional-year"><strong>${esc(yr().fy_label)} is under the new Income-tax Act 2025.</strong> The rules for this year are copied from the previous year and not yet verified, and the department has not published final forms. Help text still uses 1961 section numbers (87A is now 156, 44ADA is 58, 139 is 263, 234F is 428).</div>` : ''}
+    ${screen === 'questions' && question !== 'sources' ? '' : yearNote()}
     ${sample && screen !== 'home' ? `<div class="sample-strip"><span><strong>Try the example.</strong> Your changes here are temporary.</span><button type="button" data-guide="start">Start my return →</button></div>` : ''}
     <nav class="guided-tabs" aria-label="Workspace">${tabs.map(([k, l], i) => `<button data-guide="${k}" class="${screen === k ? 'active' : ''}" ${screen === k ? 'aria-current="page"' : ''}>${k === 'home' ? ic('home') : `<span class="tab-num" aria-hidden="true">${i}</span>`}<span class="${k === 'home' ? 'sr-only' : ''}">${l}</span>${k === 'result' && (state.result?.actions || []).length && screen !== 'result' ? `<span class="tab-badge" aria-label="${state.result.actions.length} to do">${state.result.actions.length}</span>` : ''}</button>`).join('')}</nav>
     <div class="tx-view">${view}</div>
