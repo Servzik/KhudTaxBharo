@@ -45,7 +45,7 @@ def test_scanned_form16_is_recognised_and_left_unticked():
 
 @pytest.mark.parametrize('missing', ['numpy', 'rapidocr_onnxruntime'])
 def test_a_computer_without_text_recognition_gets_a_plain_answer(monkeypatch, missing):
-    """Some computers cannot install it (Intel Macs, for one). The app still runs, and says what it cannot do."""
+    """The app still runs where it cannot be installed, and says what it cannot do."""
     from parsers import ocr
     from tools.make_sample_documents import pdf
     monkeypatch.setitem(sys.modules, missing, None)          # importing it now fails, as if it were not installed

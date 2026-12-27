@@ -27,7 +27,7 @@ permissions:
 
 jobs:
   start:
-    name: ${{ matrix.name || matrix.system }}
+    name: ${{ matrix.system }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
@@ -36,7 +36,6 @@ jobs:
         include:
           - { system: Windows, os: windows-latest }
           - { system: Mac, os: macos-latest }
-          - { system: Mac, os: macos-15-intel, name: Mac (Intel) }
           - { system: Linux, os: ubuntu-latest }
     defaults:
       run:
@@ -73,13 +72,7 @@ jobs:
         run: |
           cd try/TaxoraX-0.0.0
           if [ "$SYSTEM" = Windows ]; then PY=.venv/Scripts/python.exe; else PY=.venv/bin/python; fi
-          if "$PY" -c "import rapidocr_onnxruntime" 2>/dev/null; then
-            "$PY" -c "from parsers.ocr import ocr_lines; n = len(ocr_lines(open('tests/fixtures/form16-scanned.pdf', 'rb').read())); print(n, 'lines read'); assert n > 10"
-          else
-            echo "::warning::This computer cannot read scanned PDFs. What pip says:"
-            "$PY" -m pip install -r requirements.txt 2>&1 | grep -i -E "error|conflict|no matching|requires" | cut -c1-280 | head -6 | sed 's/^/::warning::/' || true
-            test "${{ matrix.name }}" = "Mac (Intel)"      # known to be the case only there
-          fi
+          "$PY" -c "from parsers.ocr import ocr_lines; n = len(ocr_lines(open('tests/fixtures/form16-scanned.pdf', 'rb').read())); print(n, 'lines read'); assert n > 10"
       - name: Run the tests that come with it
         run: |
           cd try/TaxoraX-0.0.0
