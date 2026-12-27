@@ -26,6 +26,11 @@ def safe_cell(value):
     return "'"+s if s.startswith(('=','+','-','@')) else s
 
 
+def rebate_risk(result):
+    note=(result.get('plan') or {}).get('rebate_note')
+    return [f"{note['title']}. {note['text']}"] if note else []
+
+
 def export_xlsx(data,result,regime):
     sheet=worksheet(data,result,regime)
     wb=Workbook(); ws=wb.active; ws.title='Draft worksheet'
@@ -41,7 +46,7 @@ def export_xlsx(data,result,regime):
     for e in data.entries: raw.append([e.category,e.amount,e.role,e.evidence.confirmed,safe_cell(e.evidence.source),safe_cell(e.evidence.location),safe_cell(e.fx_source)])
     gaps=wb.create_sheet('Review gaps'); gaps.append(['Severity','Issue'])
     for x in result['blockers']: gaps.append(['BLOCKER',safe_cell(x)])
-    for x in result['warnings']: gaps.append(['REVIEW',safe_cell(x)])
+    for x in result['warnings']+rebate_risk(result): gaps.append(['REVIEW',safe_cell(x)])
     plan=result.get('plan') or {}
     if plan.get('statement'):
         st=wb.create_sheet('Computation'); st.append(['Part','Line','INR','How it was worked out'])
@@ -96,7 +101,7 @@ def export_pdf(data,result,regime):
     table=Table(rows,colWidths=[82,285,120],repeatRows=1,hAlign='LEFT')
     table.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),colors.HexColor('#dbe9f4')),('VALIGN',(0,0),(-1,-1),'TOP'),('BOTTOMPADDING',(0,0),(-1,-1),8),('TOPPADDING',(0,0),(-1,-1),8),('LINEBELOW',(0,0),(-1,-1),.3,colors.HexColor('#ccd5df'))]))
     story+=[table,Spacer(1,16),Paragraph('Unresolved items',styles['Heading2'])]
-    for x in result['blockers']+result['warnings']: story += [para('• '+x),Spacer(1,5)]
+    for x in result['blockers']+result['warnings']+rebate_risk(result): story += [para('• '+x),Spacer(1,5)]
     story += [Spacer(1,12),Paragraph('Trace and rule references',styles['Heading2'])]
     for line in result['regimes'][regime]['trace']:
         story += [para(f"{line['label']}: INR {line['amount']:,.2f}"),para(line['formula'])]

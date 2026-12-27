@@ -20,6 +20,15 @@
 
 The Basic calculator skips surcharge marginal relief at ₹1 crore, as its own note says: it shows ₹30,89,268. The Advance calculator applies it and gives ₹29,61,920, the same as this app.
 
+## The ₹12 lakh rebate limit with gains
+
+The new-regime limit can be read two ways when a return has gains, crypto or winnings.
+
+- **Leaving them out** gives less tax. The department's Advance calculator does this for both years (read 27 December 2026). Its AY 2026-27 checks for ITR-1 (rule 191) and ITR-4 (rule 227) say "excluding LTCG".
+- **Counting them** gives more tax. Section 87A says "total income", and so do ITR-2 rule 484 and ITR-3 rule 988.
+
+The app uses the department's figure and shows the higher one as a risk. `tests/test_rebate_limit.py` holds the calculator's results. The calculator has no crypto field, so crypto follows the same rule without a direct check. No processed return with this mix has been checked yet. Versions before 1.1.1 showed only the higher figure.
+
 ## Not yet independently checked
 
 - 111A / 112 / 112A positive gains, including the ₹1.25 lakh exemption and use of the basic exemption against gains.

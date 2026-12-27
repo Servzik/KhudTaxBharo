@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.1 (27 December 2026)
+
+**Tax was shown too high for some people with gains.** It affects new-regime returns where total income is above ₹12 lakh only because of capital gains, crypto or winnings. Other income was between ₹4 lakh and about ₹12.7 lakh. The tax shown could be about ₹62,400 too high, or more with surcharge.
+
+- The ₹12 lakh rebate limit is now tested the way the department's own calculator does it: gains, crypto and winnings are left out.
+- The law can also be read the stricter way. When that matters, the app says how much more you could be asked for later.
+- If you already used TaxoraX for such a return, open it again and compare the tax with the portal.
+
 ## 1.1.0 (20 December 2026)
 
 **Online version**
