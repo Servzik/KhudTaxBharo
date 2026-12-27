@@ -530,6 +530,44 @@ async function showCombinedReview(st,box,form){
   notice(`${Object.keys(values).length} amount${Object.keys(values).length===1?'':'s'}${useH?` and ${holdings.length} holdings`:''} added from ${labels.join(', ')}. Check them in each question.`);
  }));
 }
+// ------------------------------------------------ Check my return
+function checkView(){
+ const c=state.check,r=c?.review,own=!isSample(state.data.profile.id)&&state.result.confirmed_count>0;
+ const picker=`<form id="check-form" class="check-pick"><div class="field"><label for="check-file">${r?'Check another file':'Choose the file'}</label><input id="check-file" name="file" type="file" accept=".pdf,.json,application/pdf,application/json"><small>PDF or JSON. Read here on your device and not kept.</small></div>
+  <div class="field" id="check-password-field" ${c?.locked?'':'hidden'}><label for="check-password">Password for this PDF</label><input id="check-password" name="password" type="password" autocomplete="off" spellcheck="false"><small>For a tax notice: your PAN in small letters, then your birth date. For example abcde1234f01011990.</small></div>
+  <div class="form-actions"><button class="btn primary" ${c?.busy?'disabled':''}>${c?.busy?'Reading…':'Check it'}</button><button type="button" class="text-button" data-guide="check-sample">Try a made-up notice</button></div>
+  <p class="check-status" role="status">${c?.busy?'Reading the tax pages. A long return can take up to a minute.':''}</p>${c?.error?`<p class="dialog-error" role="alert">${esc(c.error)}</p>`:''}</form>`;
+ if(!r)return `<h1>Check my return</h1><p class="question-subtitle">Already filed, or got a tax notice? See what changed and why, in plain words. It works for AY 2026-27.</p>
+ <div class="check-files"><div><strong>The return you filed</strong><p>On the portal: e-File → Income Tax Returns → View Filed Returns → Download Form (or Download JSON).</p></div><div><strong>The notice after processing</strong><p>“Intimation u/s 143(1)”, the PDF emailed to you. It is also on the same portal page. It shows what you filed next to what the department worked out.</p></div></div>
+ ${picker}<p class="field-note">${own?'Your figures here are compared too.':'Add your income here as well, and the app’s own figures are compared too.'} No file? <button type="button" class="text-button" data-guide="portal">Type the totals instead</button></p>`;
+ const money=v=>v===null?'':Number(v)<0?'− '+inr(String(v).slice(1)):inr(v),two=r.kind==='notice',mine=r.compared>0;
+ const off=x=>x.status==='differs'||two&&Math.abs(Number(x.filed)-Number(x.computed))>10,shown=r.rows.filter(x=>off(x)||['total_income','annual_tax','payments','balance'].includes(x.key)),used=r.rows.filter(x=>[x.filed,x.computed,x.app].some(v=>Number(v)));
+ const table=rows=>`<div class="table-wrap"><table class="check-table"><thead><tr><th>Line</th><th class="numeric">You filed</th>${two?'<th class="numeric">Department</th>':''}${mine?'<th class="numeric">This app</th>':''}</tr></thead><tbody>${rows.map(x=>`<tr class="${off(x)?'off':''}"><td>${esc(x.label)}${off(x)?'<span class="sr-only"> (differs)</span>':''}</td><td class="numeric">${money(x.filed)}</td>${two?`<td class="numeric">${money(x.computed)}</td>`:''}${mine?`<td class="numeric">${money(x.app)}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
+ const step=k=>state.guide.steps.includes(k)?k:'sources',clean=!r.findings.length;
+ return `<h1>Check my return</h1><section class="check-head ${clean?'good':'look'}"><h2>${esc(r.headline)}</h2><p>${esc(r.summary)}</p>${mine?`<p class="muted small">${r.matched} of ${r.compared} lines match this app${r.filed_on?`, worked out as of the day you filed`:''}.</p>`:''}</section>
+ ${r.findings.length?`<ol class="check-findings">${r.findings.map(f=>`<li class="${f.from}"><div><span class="check-from">${f.from==='department'?'Changed by the department':'Different in this app'}</span><strong>${esc(f.title)}</strong><p>${esc(f.text)}</p></div>${f.jump?`<button class="btn compact" data-guide="jump" data-key="${step(f.jump)}">Check it here</button>`:''}</li>`).join('')}</ol>`:''}
+ ${r.next.length?`<section class="check-next"><h3>What to do</h3><ul>${r.next.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`:''}
+ ${table(shown)}<details class="quiet-details"><summary>Every line (${used.length})</summary>${table(used)}</details>
+ ${mine?'':`<p class="field-note">${own?'':'Add your income in this app and open the file again to compare a third, independent set of figures.'}</p>`}
+ <p class="field-note">A match means the tax was worked out the same way. It does not prove that every income was reported.</p>${picker}`;
+}
+async function runCheck(blob,password){
+ const c=state.check={...(state.check||{}),blob,busy:true,error:'',review:null};render();
+ try{
+  c.doc=await json('/api/filed-return',{method:'POST',body:await blob.arrayBuffer(),headers:{'X-PDF-Password':password||'','Content-Type':'application/octet-stream'}});
+  await compareCheck();c.locked=false;c.blob=null;
+ }catch(e){c.error=e.code==='password_required'?'':e.message;c.locked=e.code==='password_required'||e.code==='password_wrong';}
+ c.busy=false;if(screen==='check'){render();(c.locked?document.querySelector('#check-password'):document.querySelector('.check-head,.dialog-error'))?.focus?.();}
+}
+async function compareCheck(){
+ const c=state.check,compare=!isSample(state.data.profile.id)&&state.result.confirmed_count>0&&state.data.profile.period===c.doc.period;
+ c.for=state.data.profile.id+':'+state.revision;c.review=await json('/api/check-return',{method:'POST',body:JSON.stringify({data:compare?state.data:{...state.data,profile:{...state.data.profile,period:c.doc.period}},filed:c.doc,compare_app:compare})});
+}
+document.addEventListener('submit',e=>{
+ if(e.target.id!=='check-form')return;e.preventDefault();
+ const file=e.target.elements.file.files[0]||state.check?.blob;if(!file){state.check={...(state.check||{}),error:'Choose a file first.'};render();return;}
+ runCheck(file,e.target.elements.password.value);
+});
 function filingView(){
  const plan=state.result?.plan;
  if(!plan)return '<h1>File your return</h1><p>The filing guide is not available for this return’s year.</p>';
@@ -567,6 +605,7 @@ function resultView(){
  <details class="quiet-details"><summary>Line by line: new regime next to old</summary><div class="calculation-story">${story}</div>${table}</details>
  ${savingsView()}
  ${extra.length?`<div class="gentle-note">${extra.length} detailed income / deduction record(s) are also included where confirmed. <button class="text-button" data-guide="records">Review these records</button></div>`:''}
+ <div class="gentle-note">Filed already, or got a tax notice? <button class="text-button" data-guide="check">Check my return</button></div>
  <details class="quiet-details portal-next"><summary>Optional: compare with the portal’s computation</summary><p>Copy totals from <strong>Part B-TI / Part B-TTI</strong> of the portal’s draft or a filed return. This is a cross-check only.</p><button class="btn" data-guide="portal">Enter portal totals</button>${portalComparison()}</details>
  <div class="question-actions"><button class="btn" data-guide="questions">← Edit my answers</button><span class="action-group">${!isSample(state.data.profile.id)?'<button class="btn" data-action="export" data-format="xlsx">Download worksheet</button>':''}<button class="btn primary" data-guide="file">How to file →</button></span></div>`;
 }
@@ -671,6 +710,7 @@ document.addEventListener('click',async event=>{
  if(action==='compare'){await runQuestionAction(async()=>{await saveQuestion();const data=structuredClone(state.data);data.guide.answers.compare_old='yes';await persistData(data);question='deductions';screen='questions';});return;}
  if(action==='doc'){await runQuestionAction(async()=>{await saveQuestion();});openDocumentReader(target.dataset.kind);return;}
  if(action==='portal'){openManualPortal();return;}
+ if(action==='check-sample'){const res=await api('/api/examples/notice-sample.pdf');await runCheck(await res.blob(),'');return;}
  if(action==='draft-file'){openDraftFile();return;}
  if(action==='advance'){await runQuestionAction(async()=>{await saveQuestion();screen='result';});document.querySelector('#advance-plan')?.scrollIntoView({block:'start'});return;}
  if(action==='credit'){await runQuestionAction(async()=>{await saveQuestion();manualCredit(target.dataset.id);});return;}
@@ -694,6 +734,7 @@ document.addEventListener('click',async event=>{
   if(action==='questions')screen='questions';
   if(action==='result')screen='result';
   if(action==='file')screen='file';
+  if(action==='check'){screen='check';if(state.check?.doc&&state.check.for!==state.data.profile.id+':'+state.revision)await compareCheck();}
   if(action==='home')screen='home';
   if(action==='jump'){question=target.dataset.key;screen='questions';focusTodo=target.dataset.todo||null;}else focusTodo=null;
   if(action==='back'){const steps=state.guide.steps;question=steps[Math.max(steps.indexOf(question)-1,0)];}

@@ -21,6 +21,7 @@ from engine.draft_file import Filer, build as build_draft
 from engine.planner import plan as build_plan
 from api import rules_update
 from engine.comparison import compare_portal, COMPARISON_FIELDS
+from engine.check import FiledReturn, review as review_filed
 from engine.residency import ResidencyFacts, decide as decide_residency
 from engine.guided import GuidedUpdate, apply as apply_guided, describe as describe_guided
 from engine.lots import match_fifo
@@ -31,6 +32,7 @@ from api.build import code_build
 BUILD = code_build()  # the code this server process is running
 from engine.documents import apply_document
 from parsers.portal import extract_portal
+from parsers.filed_return import read as read_filed_return
 from parsers.local_llm import configuration, parse_with_local_llm
 from .vault import Vault, MAGIC
 from .rules import load_pack, ROOT, PACKS, staleness, suggested, periods as available_periods
@@ -270,9 +272,37 @@ def create_app(vault_path=None):
         try: return extract_portal(bytes(body))
         except ParseFailure as exc: raise HTTPException(422,str(exc)) from None
 
+    @app.post('/api/filed-return')
+    async def filed_return(request:Request):
+        # Totals of a filed return or a 143(1) notice. Read in memory; nothing personal is returned and nothing is stored.
+        body=bytearray()
+        async for chunk in request.stream():
+            body.extend(chunk)
+            if len(body)>MAX_BYTES: raise HTTPException(413,'File exceeds 15 MB.')
+        password=request.headers.get('x-pdf-password','')
+        try: found=await asyncio.to_thread(read_filed_return,'',bytes(body),password)
+        except ParseFailure as exc: return JSONResponse({'detail':str(exc),'code':getattr(exc,'code',None)},status_code=422)
+        finally: password=''; body=bytearray()
+        return json.loads(json.dumps(found,default=str))
+
+    class CheckReturn(BaseModel):
+        data: ReturnData
+        filed: FiledReturn
+        compare_app: bool = True
+
+    @app.post('/api/check-return')
+    def check_return(body:CheckReturn):
+        data,pack=body.data.model_copy(deep=True),load_pack(body.data.profile.period)
+        if body.filed.filed_on and data.profile.period==body.filed.period and data.profile.return_kind in ('original','belated'):
+            # Compare as of the day the return was filed, so today's date adds no late fee or interest of its own.
+            due=date.fromisoformat(compute(data,pack,date.today())['due_date'])
+            data.profile.filing_date=body.filed.filed_on; data.profile.return_kind='original' if body.filed.filed_on<=due else 'belated'
+        result=compute(data,pack,data.profile.filing_date)
+        return json.loads(json.dumps(review_filed(data,result,pack,body.filed,date.today(),body.compare_app),default=str))
+
     @app.get('/api/examples/{name}')
     def example(name:str):
-        allowed={'freelance-14-lakh.csv','broker-gains.csv','dividends.csv','salary-and-interest.txt','portal-comparison-sample.json','README.md','form16-sample.pdf','ais-sample.pdf','ais-locked-sample.pdf','groww-sample.xlsx','lemonn-sample.xlsx','zerodha-sample.xlsx','indmoney-sample.xlsx','coinswitch-sample.xlsx'}
+        allowed={'freelance-14-lakh.csv','broker-gains.csv','dividends.csv','salary-and-interest.txt','portal-comparison-sample.json','README.md','form16-sample.pdf','ais-sample.pdf','itr3-sample.pdf','notice-sample.pdf','ais-locked-sample.pdf','groww-sample.xlsx','lemonn-sample.xlsx','zerodha-sample.xlsx','indmoney-sample.xlsx','coinswitch-sample.xlsx'}
         if name not in allowed: raise HTTPException(404,'Unknown example.')
         return FileResponse(ROOT/'examples'/name,filename=name)
 

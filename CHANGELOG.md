@@ -12,6 +12,12 @@
 - Arrears relief: the app says Form 39 (old Form 10E) is due by the return's due date.
 - From 1 January 2027, new returns start with this year. AY 2026–27 stays available for revised and updated returns.
 
+**Check my return (AY 2026–27)**
+- Open the return you filed, or the tax notice you got after it was processed (143(1)). The app shows what you filed, what the department worked out and its own figures side by side.
+- Each difference is explained by its cause, with what to do next and the dates that matter.
+- Reads the portal's "Download Form" PDF, the filed JSON and the emailed notice, including its password. The file is read on your device and not kept.
+- The app now accepts PDFs straight from the income-tax portal, which start with a few stray bytes. It used to refuse them.
+
 **Return file for the department's tool (ITR-1, AY 2026–27)**
 - "Make my return file" on the filing page creates a draft that opens in the Income Tax Department's own free filing tool, so you skip most of the typing. The tool checks it and files it.
 - It asks for your name, PAN and date of birth, uses them for that file only, and never saves them.

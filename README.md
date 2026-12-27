@@ -97,6 +97,8 @@ The desktop version needs the internet only for the first setup. After that it w
 - Form 16 and AIS PDFs, including password-protected and scanned ones
 - Tax reports from Groww, INDmoney, Lemonn, CoinSwitch and Zerodha
 
+**Check my return:** open your filed ITR or a 143(1) tax notice (AY 2026–27) to see what changed and why, next to the app's own figures.
+
 **Also:** advance-tax planner, Schedule AL, tax-audit check with a hand-off file for your CA, and residency tests for NRI and RNOR.
 
 ### Years
@@ -114,6 +116,7 @@ The desktop version needs the internet only for the first setup. After that it w
 - The Zerodha reader follows Zerodha's published layout and has not been tried on a real file.
 - The extra tax on share buybacks for promoters and holders of more than 10% is not calculated.
 - Unlisted bonds and market-linked debentures are not a separate choice. Their gains are always short-term.
+- Check my return has been tried on one real ITR-3 and its notice. ITR-1 was tried on an older year's form. ITR-2 and ITR-4 files have not been tried on real ones.
 - HUFs, firms and companies are not supported.
 
 ## Your privacy

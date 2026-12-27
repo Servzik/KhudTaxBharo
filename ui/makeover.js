@@ -201,6 +201,7 @@ function homeView() {
   <h2 class="home-h2">Handy tools</h2>
   <div class="tools">
    <button class="tool" data-guide="doc" data-kind="any">${ic('doc')}<strong>Read documents & broker reports</strong><span>Form 16, AIS, and Groww / INDmoney / CoinSwitch reports, added up for you to check.</span></button>
+   <button class="tool" data-guide="check">${ic('check')}<strong>Check my return</strong><span>Filed already, or got a tax notice? See what changed and why.</span></button>
    <button class="tool" data-guide="rules">${ic('rules')}<strong>Tax rules & updates</strong><span>Apply a due-date extension or a new rate.</span></button>
    <button class="tool" data-guide="manage">${ic('returns')}<strong>My returns</strong><span>Switch returns, start a new year, back up.</span></button>
    <button class="tool" data-guide="file">${ic('file')}<strong>What to type on the portal</strong><span>Schedule-by-schedule values and steps.</span></button>
@@ -229,6 +230,7 @@ function rail() {
    </nav>
    <div class="rail-tools">
     <button class="rail-tool" data-guide="doc" data-kind="any">${ic('doc')}<span>Read documents</span></button>
+    <button class="rail-tool ${screen === 'check' ? 'current' : ''}" data-guide="check" ${screen === 'check' ? 'aria-current="page"' : ''}>${ic('check')}<span>Check my return</span></button>
     <button class="rail-tool" data-guide="rules">${ic('rules')}<span>Tax rules & updates</span></button>
    </div>
    ${d && d.days_left !== null ? `<div class="rail-deadline ${d.stage}">${ic('calendar')}<span><strong>${d.days_left} days</strong> to ${d.stage === 'belated' ? 'the belated deadline' : 'the due date'}</span></div>` : ''}
@@ -244,7 +246,7 @@ render = function () {
   const tabs = [['home', 'Home'], ['questions', 'Your details'], ['result', 'Your estimate'], ['file', 'File it']];
   const questions = `<div class="question-progress"><div class="progress-wrap"><span>Step ${steps.indexOf(question) + 1} of ${steps.length} · <strong>${esc(names[question])}</strong></span><div class="progress-track" role="progressbar" aria-label="Questions answered" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${doneCount}"><i style="width:${Math.round(doneCount / steps.length * 100)}%"></i></div></div><details class="jump-menu"><summary>All steps ▾</summary><div>${steps.map((k, i) => `<button type="button" data-guide="jump" data-key="${k}" class="${k === question ? 'current' : ''}" ${k === question ? 'aria-current="step"' : ''}><span class="step-mark ${state.data.guide.completed.includes(k) ? 'done' : ''}" aria-hidden="true">${state.data.guide.completed.includes(k) ? '✓' : i + 1}</span>${esc(names[k])}</button>`).join('')}</div></details></div>
    <form id="guide-form" class="question-card"><input type="hidden" name="step" value="${question}">${focusTodo&&todoKey(focusTodo)===question?`<div class="todo-banner" role="status"><strong>What to fix here</strong><span>${esc(focusTodo)}</span><small>The highlighted question below is the one. Change it and press Continue.</small></div>`:''}${stepBody()}<div class="question-error" role="alert" id="question-error"></div><p class="save-note">Continue saves the amounts you reviewed. Blank required amounts remain unanswered.</p><div class="question-actions">${steps.indexOf(question) ? '<button type="button" class="btn" data-guide="back">← Back</button>' : '<span></span>'}<button class="btn primary" type="submit">${question === 'finish' ? 'See my estimate' : 'Continue →'}</button></div></form>`;
-  const view = screen === 'home' ? homeView() : screen === 'questions' ? questions : screen === 'file' ? filingView() : resultView();
+  const view = screen === 'home' ? homeView() : screen === 'questions' ? questions : screen === 'file' ? filingView() : screen === 'check' ? checkView() : resultView();
   document.body.dataset.screen = screen;
   document.querySelector('#app').innerHTML = `${WATERMARKS}<div class="guided-shell tx-shell">
   <header class="guided-header"><a class="simple-brand" href="#" data-guide="home">TaxoraX<span class="brand-dot"></span></a><span class="year-pill">${esc(yr().short || '')}</span><span class="offline-label">${ic('lock')} On this computer</span><button class="btn compact" data-guide="manage">${sample ? 'My returns' : esc(p.name)}</button>${state.session.unlocked ? '<button class="text-button" data-guide="lock">Lock</button>' : ''}</header>

@@ -32,6 +32,13 @@ The new-regime limit can be read two ways when a return has gains, crypto or win
 
 The app uses the department's figure and shows the higher one as a risk. `tests/test_rebate_limit.py` holds the calculator's results. The calculator has no crypto field, so crypto follows the same rule without a direct check. No processed return with this mix has been checked yet. Versions before 1.1.1 showed only the higher figure.
 
+## Check my return
+
+- One real AY 2026-27 ITR-3 (84 pages) was read on 27 December 2026. 21 of its 22 totals equalled the "as provided by taxpayer" column of the department's notice for the same return. The other was a ₹10 refund that the notice shows as zero.
+- The real notice was read from its text, not from the PDF file itself. The files are private and are not in this repository.
+- An older ITR-3 and an older ITR-1 were also read and added up. Those years are refused in the app because their rules are not included.
+- ITR-2, ITR-4 and filed JSON files follow the same labels or official field names, and have not been tried on real ones. A file whose figures do not add up is refused.
+
 ## The ITR-1 draft file
 
 Two made-up returns were loaded into the department's own tool (ITDe-Filing 2026, version 1.2.6) on 27 December 2026 and checked screen by screen. The tool worked out the tax itself.
