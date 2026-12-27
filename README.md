@@ -6,7 +6,7 @@
 
 ### [Open TaxoraX in your browser →](https://servzik.github.io/TaxoraX/)
 
-or [download the desktop version](https://github.com/Servzik/TaxoraX/releases/latest)
+or download it for [Windows](https://github.com/Servzik/TaxoraX/releases/latest/download/TaxoraX-Windows.zip) · [Mac](https://github.com/Servzik/TaxoraX/releases/latest/download/TaxoraX-Mac.zip) · [Linux](https://github.com/Servzik/TaxoraX/releases/latest/download/TaxoraX-Linux.tar.gz)
 
 Developed by [Servzik](https://github.com/Servzik)
 
@@ -18,9 +18,14 @@ Developed by [Servzik](https://github.com/Servzik)
 
 </div>
 
-TaxoraX asks about your income in everyday language, reads your Form 16, AIS and broker reports, works out the tax under both regimes, and shows exactly what to type on the Income Tax portal.
+With TaxoraX you can:
 
-It runs on your own device, either in your browser or as a desktop app. There is no account, no cloud and no tracking.
+- **Work out your tax.** Answer questions in everyday language, or let it read your Form 16, AIS and broker reports. It compares the old and new regimes and shows every step of the working.
+- **File your return.** It shows exactly what to type on the Income Tax portal, in the portal's own order.
+- **Check a return you already filed.** Open your ITR or the department's tax notice to see what changed, why, and what to do.
+- **Plan ahead.** See your advance-tax dates and amounts, and legal ways to save tax.
+
+It runs on your own device, in your browser or as a desktop app. There is no account, no cloud and no tracking.
 
 > **Please read:** TaxoraX is a free helper, not a tax adviser, and it is not connected to or approved by the Income Tax Department. No tax professional has reviewed its rules. Check its figures against the portal before you file, and ask a chartered accountant about anything unusual.
 
@@ -80,11 +85,16 @@ Your returns are in the `data` folder inside the TaxoraX folder, so a new downlo
 |---|---|
 | **1. Your details** | One kind of income at a time. Every amount has **Where do I find this?**, with steps for Groww, Zerodha, INDmoney, Upstox, Angel One, CAMS / KFintech, crypto exchanges, AIS and Form 26AS. |
 | **2. Your estimate** | What you owe or get back, old vs new regime, a line-by-line working, what is left to do, and ways to save tax. |
-| **3. File it** | Every value in the order the portal asks for it, with copy buttons, and a checklist through to e-verification. |
+| **3. File it** | Every value in the order the portal asks for it, with copy buttons, and a checklist through to e-verification. For a simple ITR-1 it can also make a file that opens in the department's own filing tool, which saves most of the typing. |
+| **4. Check my return** | After you file, open your ITR or the 143(1) notice. You see what you filed, what the department worked out and the app's own figures side by side, with each difference explained. |
 
 ![The tax estimate](docs/images/estimate.jpg)
 
 ![Fill the portal](docs/images/file-it.jpg)
+
+![Check my return, explaining a made-up tax notice](docs/images/check.jpg)
+
+The pictures use made-up figures.
 
 ## What it covers
 
@@ -102,8 +112,7 @@ Your returns are in the `data` folder inside the TaxoraX folder, so a new downlo
 **Reads these files on your computer**
 - Form 16 and AIS PDFs, including password-protected and scanned ones
 - Tax reports from Groww, INDmoney, Lemonn, CoinSwitch and Zerodha
-
-**Check my return:** open your filed ITR or a 143(1) tax notice (AY 2026–27) to see what changed and why, next to the app's own figures.
+- Filed ITRs (PDF or JSON) and 143(1) tax notices, for **Check my return**
 
 **Also:** advance-tax planner, Schedule AL, tax-audit check with a hand-off file for your CA, and residency tests for NRI and RNOR.
 
@@ -116,13 +125,15 @@ Your returns are in the `data` folder inside the TaxoraX folder, so a new downlo
 
 ### Known limits
 
-- It does not file for you. For a simple ITR-1 (AY 2026–27) it makes a draft that you open in the department's own filing tool. For other returns you type the values into the portal. A file for direct upload needs a software ID issued by the department.
+- It does not file for you. You type the values into the portal, or open its ITR-1 file in the department's filing tool. Uploading a file directly needs a software ID that only the department can issue.
+- The ITR-1 file covers AY 2026–27, the new regime, and returns without rent or dividends.
+- Check my return covers AY 2026–27.
 - Lower tax-treaty (DTAA) rates for non-residents are not applied.
 - ITR-U interest is an estimate when an earlier return exists.
 - The Zerodha reader follows Zerodha's published layout and has not been tried on a real file.
 - The extra tax on share buybacks for promoters and holders of more than 10% is not calculated.
 - Unlisted bonds and market-linked debentures are not a separate choice. Their gains are always short-term.
-- Check my return has been tried on one real ITR-3 and its notice. ITR-1 was tried on an older year's form. ITR-2 and ITR-4 files have not been tried on real ones.
+- Some readers have been tried on few real files. Check my return has seen one real ITR-3 and the text of its notice, but no real ITR-2, ITR-4 or JSON file.
 - HUFs, firms and companies are not supported.
 
 ## Your privacy
@@ -131,29 +142,36 @@ Your returns are in the `data` folder inside the TaxoraX folder, so a new downlo
 - The online page is blocked from connecting to any site but its own, so it can't send your details elsewhere in the background.
 - **If you forget the passphrase, nobody can recover the file.** Keep a copy from **My returns → Encrypted backup**.
 - The desktop version only answers to your own computer (`127.0.0.1`).
-- Document passwords are used once and never saved.
-- Exported worksheets are normal, readable files. Store them carefully.
+- Document passwords, and the name, PAN and birth date for the ITR-1 file, are used once and never saved.
+- Exported worksheets and the ITR-1 file are normal, readable files. Store them carefully.
 
 More in [SECURITY.md](SECURITY.md).
 
 ## How the numbers are checked
 
-The test suite includes results from the department's own calculator, hand-worked cases and randomly generated returns. One real ITR-3 was also matched to its 143(1) intimation, to the rupee. [docs/VERIFICATION.md](docs/VERIFICATION.md) lists what has been checked independently and what has not.
+The test suite includes results from the department's own calculator, hand-worked cases and randomly generated returns. One real ITR-3 was also matched to its 143(1) intimation, to the rupee, and two made-up ITR-1 files were checked screen by screen in the department's own filing tool. GitHub runs the tests on Windows, Mac and Linux. [docs/VERIFICATION.md](docs/VERIFICATION.md) lists what has been checked independently and what has not.
 
 ## For developers
 
+Start it once with the starter for your system, or `python tools/bootstrap.py`. Then run the tests:
+
 ```powershell
-.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m pytest -q     # Windows
+```
+
+```bash
+.venv/bin/python -m pytest -q         # Mac and Linux
 ```
 
 | Folder | What it holds |
 |---|---|
 | `engine/` | Tax calculation and planning, using exact decimals |
 | `rules/` | Rates, limits and dates for each year, each with its source |
-| `parsers/` | Form 16, AIS and broker-report readers |
+| `parsers/` | Readers for Form 16, AIS, broker reports, filed returns and tax notices |
 | `api/` | Local FastAPI server and the encrypted vault |
 | `ui/` | The interface: plain JavaScript and CSS, no build step |
 | `web/` | What the online version adds. `tools/build_web.py` builds it |
+| `tools/` | The starter's setup script, and the scripts that pack each release |
 | `tests/` | Automated tests |
 
 - [User guide](docs/MANUAL_GUIDE.md)
