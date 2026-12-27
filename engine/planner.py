@@ -12,6 +12,7 @@ from .models import Entry, Evidence, ReturnData
 from .guided import selected_sources
 from .lots import add_months
 from .compute import rules_confirmed
+from .draft_file import offer as draft_file_offer
 from .period import election_form, info as period_info, section as sec
 
 D = Decimal
@@ -1144,5 +1145,6 @@ def plan(data: ReturnData, result: dict, pack: dict, today: date):
             'regimes': regime_comparison(data, current, pack, today, info),
             'advance': advance_tax(data, current, pack, today),
             'statement': statement(data, result, pack, _regime_for_filing(data, result)),  # same figures as the headline
+            'draft_file': draft_file_offer(data, result),
             'rebate_note': rebate_note(data, result, pack, _regime_for_filing(data, result)),
             'ftc': ftc_value(data, current, pack, today)}

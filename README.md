@@ -108,7 +108,7 @@ The desktop version needs the internet only for the first setup. After that it w
 
 ### Known limits
 
-- It does not file for you or create an upload file. That needs a software ID issued by the department, so you type the values into the portal.
+- It does not file for you. For a simple ITR-1 (AY 2026–27) it makes a draft that you open in the department's own filing tool. For other returns you type the values into the portal. A file for direct upload needs a software ID issued by the department.
 - Lower tax-treaty (DTAA) rates for non-residents are not applied.
 - ITR-U interest is an estimate when an earlier return exists.
 - The Zerodha reader follows Zerodha's published layout and has not been tried on a real file.

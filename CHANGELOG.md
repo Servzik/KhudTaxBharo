@@ -12,6 +12,11 @@
 - Arrears relief: the app says Form 39 (old Form 10E) is due by the return's due date.
 - From 1 January 2027, new returns start with this year. AY 2026–27 stays available for revised and updated returns.
 
+**Return file for the department's tool (ITR-1, AY 2026–27)**
+- "Make my return file" on the filing page creates a draft that opens in the Income Tax Department's own free filing tool, so you skip most of the typing. The tool checks it and files it.
+- It asks for your name, PAN and date of birth, uses them for that file only, and never saves them.
+- It covers salary, interest, family pension, other income and long-term share gains in the new regime. If any income doesn't fit yet, the app says so and makes no file.
+
 **Both years**
 - Listed ETFs now count as long-term after 12 months. Tick "listed" when you add the sale.
 

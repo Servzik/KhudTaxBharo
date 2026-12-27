@@ -32,6 +32,14 @@ The new-regime limit can be read two ways when a return has gains, crypto or win
 
 The app uses the department's figure and shows the higher one as a risk. `tests/test_rebate_limit.py` holds the calculator's results. The calculator has no crypto field, so crypto follows the same rule without a direct check. No processed return with this mix has been checked yet. Versions before 1.1.1 showed only the higher figure.
 
+## The ITR-1 draft file
+
+Two made-up returns were loaded into the department's own tool (ITDe-Filing 2026, version 1.2.6) on 27 December 2026 and checked screen by screen. The tool worked out the tax itself.
+
+- Both imported, every section was confirmed, and income, deductions, tax, cess and late fee matched to the rupee.
+- Late-filing interest was ₹248 in the tool and ₹245 in this app in one case. The tool uses the exact unpaid tax; this app first rounds it down to ₹100. The amount to pay was the same, ₹10,210.
+- Not checked: the tool's final validation, which comes after a signed declaration, and filing. No real return has been filed this way yet.
+
 ## Not yet independently checked
 
 - 44ADA limits and the cash-receipts test.

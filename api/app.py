@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field, ConfigDict
 from engine.catalog import catalog, FIELDS, SIGNED
 from engine.models import ReturnData, Profile, Entry, Evidence, ForeignAsset, ForeignTax
 from engine.compute import compute
+from engine.draft_file import Filer, build as build_draft
 from engine.planner import plan as build_plan
 from api import rules_update
 from engine.comparison import compare_portal, COMPARISON_FIELDS
@@ -187,6 +188,16 @@ def create_app(vault_path=None):
     def preview(data:ReturnData):
         # Pure what-if computation. Never writes profile, entries or vault.
         return summary(data)
+
+    class DraftFile(BaseModel):
+        data: ReturnData
+        filer: Filer
+
+    @app.post('/api/draft-file')
+    def draft_file(body:DraftFile):
+        # A draft for the department's own filing tool. The personal details are used for this answer only.
+        today=date.today(); result=compute(body.data,load_pack(body.data.profile.period),today)
+        return json.loads(json.dumps(build_draft(body.data,result,body.filer,today),default=str))
 
     @app.post('/api/residency')
     def residency(facts:ResidencyFacts):
