@@ -191,7 +191,12 @@ def test_on_time_and_late_returns_use_the_right_section():
     assert form(make({'salary': 900000}, filing_date=date(2026, 7, 20), return_kind='original'))['FilingStatus']['ReturnFileSec'] == 11
 
 
-def test_the_app_returns_the_file_and_keeps_no_personal_details(tmp_path):
+def test_the_app_returns_the_file_and_keeps_no_personal_details(tmp_path, monkeypatch):
+    class Today(date):                                     # the app asks for a new filing date once the old one has passed
+        @classmethod
+        def today(cls):
+            return LATE
+    monkeypatch.setattr('api.app.date', Today)
     client = TestClient(create_app(tmp_path / 'x.vault'), base_url='http://127.0.0.1')
     head = {'X-ITR-Token': client.get('/api/session').json()['token']}
     data = case({'salary': 900000}, filing_date=LATE, return_kind='belated').model_dump(mode='json')

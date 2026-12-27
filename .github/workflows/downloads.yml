@@ -1,0 +1,74 @@
+name: Downloads
+
+# Packs the three downloads, then unpacks each one on its own system, starts it with its own starter, and runs its tests.
+on:
+  push:
+    paths:
+      - 'start-taxorax.sh'
+      - 'Start TaxoraX.*'
+      - 'run.ps1'
+      - 'requirements.txt'
+      - 'tools/bootstrap.py'
+      - 'tools/package_release.py'
+      - '.github/workflows/downloads.yml'
+  pull_request:
+    paths:
+      - 'start-taxorax.sh'
+      - 'Start TaxoraX.*'
+      - 'run.ps1'
+      - 'requirements.txt'
+      - 'tools/bootstrap.py'
+      - 'tools/package_release.py'
+      - '.github/workflows/downloads.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    name: ${{ matrix.system }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: Windows, os: windows-latest }
+          - { system: Mac, os: macos-latest }
+          - { system: Linux, os: ubuntu-latest }
+    defaults:
+      run:
+        shell: bash
+    env:
+      SYSTEM: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Pack and unpack
+        run: |
+          python tools/package_release.py 0.0.0 dist
+          mkdir try
+          case "$SYSTEM" in
+            Windows) powershell -NoProfile -Command "Expand-Archive dist/TaxoraX-Windows.zip try" ;;
+            Mac) ditto -x -k dist/TaxoraX-Mac.zip try ;;
+            Linux) tar -xzf dist/TaxoraX-Linux.tar.gz -C try ;;
+          esac
+      - name: Start it
+        run: |
+          cd try/TaxoraX-0.0.0
+          case "$SYSTEM" in
+            Windows) powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1 -Port 8791 & ;;
+            Mac) "./Start TaxoraX.command" --port 8791 --no-browser & ;;
+            Linux) ./start-taxorax.sh --port 8791 --no-browser & ;;
+          esac
+          for i in $(seq 1 400); do curl -sf http://127.0.0.1:8791/api/session > session.json && break; sleep 2; done
+          grep -q '"token"' session.json
+          curl -sf http://127.0.0.1:8791/ | grep -q TaxoraX
+          echo "TaxoraX answered on $SYSTEM"
+      - name: Run the tests that come with it
+        run: |
+          cd try/TaxoraX-0.0.0
+          if [ "$SYSTEM" = Windows ]; then PY=.venv/Scripts/python.exe; else PY=.venv/bin/python; fi
+          "$PY" -m pytest -q

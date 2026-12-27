@@ -46,27 +46,33 @@ With either one, download an **Encrypted backup** and keep it somewhere safe. A 
 
 ### Desktop
 
-**You need** [Python 3.12 or newer](https://www.python.org/downloads/). On Windows, tick **Add python.exe to PATH** while installing.
+First get [Python 3.12 or newer](https://www.python.org/downloads/). On Windows, tick **Add python.exe to PATH** while installing. Then choose your computer:
 
-**Windows**
+| [**Windows**](https://github.com/Servzik/TaxoraX/releases/latest/download/TaxoraX-Windows.zip) | [**Mac**](https://github.com/Servzik/TaxoraX/releases/latest/download/TaxoraX-Mac.zip) | [**Linux**](https://github.com/Servzik/TaxoraX/releases/latest/download/TaxoraX-Linux.tar.gz) |
+|---|---|---|
+| Unzip it and double-click **`Start TaxoraX.cmd`** | Unzip it and double-click **`Start TaxoraX.command`** | Unpack it and run **`./start-taxorax.sh`** |
 
-1. Download the ZIP from the [latest release](https://github.com/Servzik/TaxoraX/releases/latest) and unzip it.
-2. Double-click **`Start TaxoraX.cmd`**. If Windows shows a blue "protected your PC" box, choose **More info → Run anyway**.
-3. The first start installs what it needs, which takes a few minutes. TaxoraX then opens in your browser.
+The first start installs what it needs, which takes a few minutes. TaxoraX then opens in your browser. Keep the window that appeared open while you use it, and close it to stop TaxoraX. After the first start it works without the internet.
 
-Keep the black window open while you use it. Close it to stop TaxoraX.
+#### Windows
 
-**macOS and Linux**
+If a blue "protected your PC" box appears, choose **More info → Run anyway**.
+
+#### Mac
+
+macOS blocks the first start, because TaxoraX is not registered with Apple. Close that message, open **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**. You do this once. On older versions of macOS, right-click the file and choose **Open** instead.
+
+#### Linux
 
 ```bash
-git clone https://github.com/Servzik/TaxoraX.git
-cd TaxoraX
-python3 tools/bootstrap.py
+tar -xzf TaxoraX-Linux.tar.gz
+cd TaxoraX-*/
+./start-taxorax.sh
 ```
 
-Then open <http://127.0.0.1:8765>.
+#### Updating
 
-The desktop version needs the internet only for the first setup. After that it works offline.
+Your returns are in the `data` folder inside the TaxoraX folder, so a new download starts empty. Before you switch, save **My returns → Encrypted backup** in the old version, then restore it in the new one.
 
 ## How it works
 

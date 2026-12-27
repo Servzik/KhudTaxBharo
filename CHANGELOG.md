@@ -12,6 +12,12 @@
 - Arrears relief: the app says Form 39 (old Form 10E) is due by the return's due date.
 - From 1 January 2027, new returns start with this year. AY 2026–27 stays available for revised and updated returns.
 
+**Mac and Linux downloads**
+- There is now a download for each system: Windows, Mac and Linux. On a Mac you double-click `Start TaxoraX.command`; on Linux you run `./start-taxorax.sh`.
+- Both set everything up the first time, install new parts after an update, and open the browser. Closing the window stops TaxoraX.
+- On Ubuntu and Debian it works even when the `python3-venv` package is missing.
+- If scanned-PDF reading can't be installed on a computer, everything else still works.
+
 **Check my return (AY 2026–27)**
 - Open the return you filed, or the tax notice you got after it was processed (143(1)). The app shows what you filed, what the department worked out and its own figures side by side.
 - Each difference is explained by its cause, with what to do next and the dates that matter.
