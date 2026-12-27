@@ -182,10 +182,11 @@ def test_nothing_keeps_running_after_it_is_closed(tmp_path, how):
     import signal
     import socket
     import time
-    (tmp_path / 'cli.py').write_text("import http.server,json\nclass H(http.server.BaseHTTPRequestHandler):\n    def do_GET(self):\n        self.send_response(200); self.end_headers(); self.wfile.write(json.dumps({'token':'x','build':'b'}).encode())\n    def log_message(self,*a): pass\nimport sys\nhttp.server.HTTPServer(('127.0.0.1',int(sys.argv[-1])),H).serve_forever()\n")
+    (tmp_path / 'cli.py').write_text("import http.server,json,socketserver\nclass H(http.server.BaseHTTPRequestHandler):\n    def do_GET(self):\n        self.send_response(200); self.end_headers(); self.wfile.write(json.dumps({'token':'x','build':'b'}).encode())\n    def log_message(self,*a): pass\nimport sys\nsocketserver.TCPServer(('127.0.0.1',int(sys.argv[-1])),H).serve_forever()\n")
     with socket.socket() as s:
         s.bind(('127.0.0.1', 0))
         port = s.getsockname()[1]
+    # A plain TCPServer above: HTTPServer looks up this computer's name first, which can take half a minute on a Mac.
     code = f"import sys; sys.path.insert(0, {str(ROOT)!r}); from pathlib import Path; from tools import bootstrap as b; b.ROOT = Path({str(tmp_path)!r}); b.prepare = lambda offline=False: None; b.venv_python = lambda: sys.executable; raise SystemExit(b.main(['--port', '{port}', '--no-browser']))"
     if how == 'terminate':                                   # no terminal at all, as when a system tool stops it
         started = subprocess.Popen([sys.executable, '-c', code], start_new_session=True)
