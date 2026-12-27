@@ -520,40 +520,53 @@ def compute(data: ReturnData, pack: dict, today: date, relief: bool = True):
         special_taxes={key:round_step(value,1) for key,value in special_taxes.items()}
         special_tax=sum(special_taxes.values(),ZERO)
         line('special_tax','Tax on special-rate income',special_tax,{'after_basic_exemption':adjusted,'tax_by_category':special_taxes,'indexation_relief':indexation_relief},['stcg_111a_rate','ltcg_rate','ltcg_112a_exemption','vda_rate','winnings_rate'],'Use unabsorbed resident basic exemption on gains; apply 112A annual exemption once; tax VDA/winnings separately')
-        rebate=ZERO
+        rebate=strict_rebate=ZERO
         if not resident:
             pass   # section 87A: resident individuals only
-        elif total <= n('rebate_'+regime+'_threshold'):
-            eligible=normal_tax if regime=='new' else normal_tax+special_tax-special_taxes['112A']
-            rebate=min(eligible,n('rebate_'+regime+'_cap'))
-        elif regime=='new':
-            rebate=min(normal_tax,max(ZERO,normal_tax+special_tax-(total-n('rebate_new_threshold'))))
-        line('rebate','Rebate / rebate marginal relief',rebate,{'normal_tax':normal_tax,'special_tax':special_tax,'total_income':total},['rebate_'+regime+'_threshold','rebate_'+regime+'_cap'],'New rebate cannot exceed slab tax; above threshold, relief limited by income exceeding threshold. Old 112A tax excluded.')
-        base=max(ZERO,normal_tax+special_tax-rebate)
+        elif regime=='old':
+            if total<=n('rebate_old_threshold'):
+                rebate=strict_rebate=min(normal_tax+special_tax-special_taxes['112A'],n('rebate_old_cap'))
+        else:
+            # The 12 lakh limit: the department's calculator tests slab income only, and ITR-1 rule 191 / ITR-4 rule 227
+            # say "excluding LTCG". The Act, ITR-2 rule 484 and ITR-3 rule 988 say "total income". The department's
+            # figure is used; the stricter one is kept as a risk (rebate_risk).
+            limit=n('rebate_new_threshold')
+            rebate=min(normal_tax,n('rebate_new_cap') if ordinary<=limit else max(ZERO,normal_tax-(ordinary-limit)))
+            strict_rebate=min(normal_tax,n('rebate_new_cap') if total<=limit else max(ZERO,normal_tax+special_tax-(total-limit)))
+        line('rebate','Rebate / rebate marginal relief',rebate,{'normal_tax':normal_tax,'special_tax':special_tax,'total_income':total,'slab_income':ordinary,'rebate_if_total_income_counts':strict_rebate},['rebate_'+regime+'_threshold','rebate_'+regime+'_cap'],'New rebate cannot exceed slab tax; its limit is tested on slab income, as the department’s calculator does, and above it relief is limited by the income over the limit. Old regime: limit tested on total income; 112A tax excluded.')
         tiers=r('surcharge_'+regime)
         rate, threshold=ZERO,None
         for t,s in tiers:
             if total>D(t): rate,threshold=D(s),D(t)
         dividend_tax=max(ZERO,normal_tax-slab_tax(max(ZERO,ordinary-a['dividends']-a['foreign_dividends']),slabs))
         capped=special_taxes['111A']+special_taxes['112']+special_taxes['112A']+dividend_tax
-        surcharge=max(ZERO,base-capped)*rate+capped*min(rate,n('surcharge_special_cap'))
-        marginal=ZERO
-        if threshold is not None:
-            if special_tax or a['dividends'] or a['foreign_dividends']:
-                msg='Mixed special-rate/dividend surcharge marginal relief needs review; the displayed surcharge is before marginal relief.'
-                if msg not in blockers: blockers.append(msg)
-            else:
+        mixed=special_tax or a['dividends'] or a['foreign_dividends']
+        if threshold is not None and mixed:
+            msg='Mixed special-rate/dividend surcharge marginal relief needs review; the displayed surcharge is before marginal relief.'
+            if msg not in blockers: blockers.append(msg)
+        def after_rebate(amount):
+            """Tax after a rebate, with its surcharge and cess: (base, surcharge, marginal relief, cess)."""
+            base=max(ZERO,normal_tax+special_tax-amount)
+            surcharge=max(ZERO,base-capped)*rate+capped*min(rate,n('surcharge_special_cap'))
+            marginal=ZERO
+            if threshold is not None and not mixed:
                 previous_rate=ZERO
                 for t,s in tiers:
                     if threshold>D(t): previous_rate=D(s)
                 ceiling=slab_tax(threshold,slabs)*(D('1')+previous_rate)+(total-threshold)
                 marginal=max(ZERO,base+surcharge-ceiling)
                 surcharge-=marginal
-        surcharge=round_step(surcharge,1)
+            surcharge=round_step(surcharge,1)
+            return base,surcharge,marginal,round_step((base+surcharge)*n('cess'),1)
+        base,surcharge,marginal,cess=after_rebate(rebate)
         line('surcharge','Surcharge after marginal relief',surcharge,{'base_tax':base,'rate':rate,'capped_tax':capped,'marginal_relief':marginal},['surcharge_'+regime,'surcharge_special_cap'],'Apply tier and special-income cap; ordinary-income marginal relief caps tax+surcharge to threshold tax plus excess income')
-        cess=round_step((base+surcharge)*n('cess'),1)
         line('cess','Health and education cess',cess,{'income_tax_after_rebate':base,'surcharge':surcharge},['cess'],'Round (income tax after rebate + surcharge) × 4% to whole rupees for the ITR cess field')
         liability=base+surcharge+cess
+        rebate_risk=None
+        if strict_rebate<rebate:
+            strict_base,strict_surcharge,_,strict_cess=after_rebate(strict_rebate)
+            strict_tax=strict_base+strict_surcharge+strict_cess
+            rebate_risk={'annual_tax':strict_tax,'more':strict_tax-liability}
         line('annual_tax','Annual tax before foreign-tax credit',liability,{'base_tax':base,'surcharge':surcharge,'cess':cess},['cess'],'Tax + surcharge + cess, before payment credits and interest')
         ftc=ZERO
         for claim in data.foreign_taxes:
@@ -640,7 +653,7 @@ def compute(data: ReturnData, pack: dict, today: date, relief: bool = True):
             line('additional_tax_140b','Additional income-tax on the updated return (140B)',additional,{'tax_payable':tax_part,'interest':interest_u,'rate':upd_rate,'fee':fee_u},['updated_tiers','updated_148_extra'],'Rate (25% / 50% / 60% / 70% by months after the assessment year, +10% after a 148 notice) × (tax + interest payable)')
             balance=payable
             line('balance_updated','Amount to pay before filing the updated return',payable,upd,['round_tax'],'Tax + interest + fee + additional tax − self-assessment tax already paid for it')
-        results[regime]={'updated':upd,'relief_89':relief89,'relief_89_computed':computed89,'business_loss_cf':business_loss_cf+bf_b-bf_b_used,'speculative_loss_cf':speculative_loss+bf_s-bf_s_used,'total_income':total,'annual_tax':liability,'foreign_credit':ftc,'payments':credit,'interest':i_a+i_b+i_c,'fees':late_fee+revised_fee,'estimated_balance':balance,'trace':trace,'instalments':instalments,'house_loss_unabsorbed':max(ZERO,hp_for_total-hp)+hp_not_absorbed,'house_loss_not_absorbed':hp_not_absorbed,'ordinary_income':ordinary}
+        results[regime]={'updated':upd,'rebate_risk':rebate_risk,'relief_89':relief89,'relief_89_computed':computed89,'business_loss_cf':business_loss_cf+bf_b-bf_b_used,'speculative_loss_cf':speculative_loss+bf_s-bf_s_used,'total_income':total,'annual_tax':liability,'foreign_credit':ftc,'payments':credit,'interest':i_a+i_b+i_c,'fees':late_fee+revised_fee,'estimated_balance':balance,'trace':trace,'instalments':instalments,'house_loss_unabsorbed':max(ZERO,hp_for_total-hp)+hp_not_absorbed,'house_loss_not_absorbed':hp_not_absorbed,'ordinary_income':ordinary}
 
     if data.arrears and arrears_inner is not None:
         best=max(D(results[r_]['relief_89_computed']) for r_ in results)
@@ -658,6 +671,9 @@ def compute(data: ReturnData, pack: dict, today: date, relief: bool = True):
     chosen='old' if old_available else 'new'
     if chosen=='old' and results['old']['annual_tax']>results['new']['annual_tax']:
         warnings.append('You chose the old regime, which costs more on these figures than the new regime.')
+    risk=results['new']['rebate_risk']
+    if risk and results['new']['annual_tax']<results['old']['annual_tax']<risk['annual_tax']:
+        warnings.append(f'If gains are later counted towards the ₹12 lakh rebate limit, the new regime would cost {rupees(risk["annual_tax"])} and the old regime would be cheaper. Ask a CA before choosing.')
     if a['self_assessment'] and results[chosen]['interest']+results[chosen]['fees']>0:
         blockers.append('Existing self-assessment payments must be split between tax, interest and fee. Shown as gross credit; payable remains incomplete.')
     up=results[chosen]['updated']

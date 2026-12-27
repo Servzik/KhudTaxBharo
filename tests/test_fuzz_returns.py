@@ -8,6 +8,8 @@ import random
 from datetime import date, timedelta
 from decimal import Decimal as D
 
+import pytest
+
 from api.rules import load_pack
 from engine.compute import compute
 from engine.models import AlProperty, AssetsLiabilities, Arrear, Entry, Evidence, ReturnData, Sale, UpdatedReturn, Vehicle
@@ -142,9 +144,12 @@ def check(d, today):
 
 
 
-def test_random_returns_keep_every_invariant():
+@pytest.mark.parametrize('part', range(4))          # the same 40 returns, in parts that can run side by side
+def test_random_returns_keep_every_invariant(part):
     rng = random.Random(20261207)
     for i in range(40):
         d = make(rng)
+        if i % 4 != part:
+            continue
         today = max(d.profile.filing_date, date(2026, 7, 1))
         assert check(d, today) == [], f'random return #{i}'

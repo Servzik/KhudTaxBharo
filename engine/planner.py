@@ -329,8 +329,14 @@ def statement(data, result, pack, regime):
     if relief:
         add('tax', 'Lower tax from the 20%-with-indexation option on property', -relief)
     if amt('rebate'):
-        cap = rules['rebate_' + regime + '_threshold']['value']
-        add('tax', f'Less: rebate u/s {sec(p.period, "87A")}', -amt('rebate'), f'Total income is up to {_inr(cap)}, so slab tax is waived' + ('; tax on crypto, winnings and special-rate gains is not' if regime == 'new' else ''))
+        cap, tested = rules['rebate_' + regime + '_threshold']['value'], D(line('rebate')['inputs']['slab_income' if regime == 'new' else 'total_income'])
+        if regime == 'old':
+            why = f'Total income is up to {_inr(cap)}, so slab tax is waived'
+        elif tested <= D(cap):
+            why = f'Income at slab rates is up to {_inr(cap)}, so slab tax is waived; tax on crypto, winnings and special-rate gains is not'
+        else:
+            why = f'Income at slab rates is just over {_inr(cap)}. This relief keeps the slab tax from being more than the income above that limit'
+        add('tax', f'Less: rebate u/s {sec(p.period, "87A")}', -amt('rebate'), why)
     if amt('surcharge'):
         add('tax', 'Surcharge', amt('surcharge'))
     if amt('cess'):
@@ -1111,6 +1117,19 @@ def portal_values(data, result, regime):
     return rows
 
 
+def rebate_note(data, result, pack, regime):
+    """The ₹12 lakh rebate limit can be read two ways; say what the stricter one would cost."""
+    risk = result['regimes'][regime]['rebate_risk']
+    if not risk:
+        return None
+    more, cap, year = _inr(risk['more']), _inr(pack['rules']['rebate_new_threshold']['value']), period_info(data.profile.period)
+    return {'title': f'You could be asked for about {more} more later',
+            'text': f'The law gives a rebate when income is up to {cap}, but it is read in two ways. The department’s own calculator leaves out gains, crypto and winnings, '
+                    f'and so does this estimate. The section itself says “total income”, which would count them and add about {more} to your tax, plus interest. This is not settled. '
+                    'If the portal works out a higher tax, pay what the portal shows. Otherwise keep the money aside, or ask a CA before you file.'
+                    + (' For advance tax, paying on the higher figure is safer: any extra comes back as a refund.' if year['provisional'] else '')}
+
+
 def plan(data: ReturnData, result: dict, pack: dict, today: date):
     info, current = _deadline(data, result, pack, today)
     return {'period': period_info(data.profile.period), 'deadline': info,
@@ -1120,4 +1139,5 @@ def plan(data: ReturnData, result: dict, pack: dict, today: date):
             'regimes': regime_comparison(data, current, pack, today, info),
             'advance': advance_tax(data, current, pack, today),
             'statement': statement(data, result, pack, _regime_for_filing(data, result)),  # same figures as the headline
+            'rebate_note': rebate_note(data, result, pack, _regime_for_filing(data, result)),
             'ftc': ftc_value(data, current, pack, today)}
