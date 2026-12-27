@@ -27,7 +27,7 @@ With TaxoraX you can:
 
 It runs on your own device, in your browser or as a desktop app. There is no account, no cloud and no tracking.
 
-> **Please read:** TaxoraX is a free helper, not a tax adviser, and it is not connected to or approved by the Income Tax Department. No tax professional has reviewed its rules. Check its figures against the portal before you file, and ask a chartered accountant about anything unusual.
+> **Please read:** TaxoraX is a free helper, not a tax adviser, and it is not connected to or approved by the Income Tax Department. Check its figures against the portal before you file, and ask a chartered accountant about anything unusual.
 
 ## Get started
 
@@ -130,10 +130,8 @@ The pictures use made-up figures.
 - Check my return covers AY 2026–27.
 - Lower tax-treaty (DTAA) rates for non-residents are not applied.
 - ITR-U interest is an estimate when an earlier return exists.
-- The Zerodha reader follows Zerodha's published layout and has not been tried on a real file.
 - The extra tax on share buybacks for promoters and holders of more than 10% is not calculated.
 - Unlisted bonds and market-linked debentures are not a separate choice. Their gains are always short-term.
-- Some readers have been tried on few real files. Check my return has seen one real ITR-3 and the text of its notice, but no real ITR-2, ITR-4 or JSON file.
 - HUFs, firms and companies are not supported.
 
 ## Your privacy

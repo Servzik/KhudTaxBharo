@@ -49,6 +49,7 @@ Two made-up returns were loaded into the department's own tool (ITDe-Filing 2026
 
 ## Not yet independently checked
 
+- The Zerodha reader follows Zerodha's published layout and has not been tried on a real file.
 - 44ADA limits and the cash-receipts test.
 - Old-regime deductions (80C, 80D, NPS), HRA and house property.
 - The foreign-tax credit cap. The app follows Rule 128's average-rate method, but no department-processed example exists yet.
