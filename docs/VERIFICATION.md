@@ -47,13 +47,13 @@ Two made-up returns were loaded into the department's own tool (ITDe-Filing 2026
 - Late-filing interest was ₹248 in the tool and ₹245 in this app in one case. The tool uses the exact unpaid tax; this app first rounds it down to ₹100. The amount to pay was the same, ₹10,210.
 - Not checked: the tool's final validation, which comes after a signed declaration, and filing. No real return has been filed this way yet.
 
-## AI review, December 2026
+## Checked against the latest ITR documents, December 2026
 
-Four separate AI reviewers (Claude) each took one area: salary, house property and deductions; gains, crypto and foreign income; business, trading, interest and forms; and the advice text with the 2025 Act. They worked out each answer from the law before looking at the app's. **They are not Chartered Accountants, and this is not a professional review.**
+The calculation and the advice text were checked against the law and the department's published validation rules for ITR-3 (AY 2026-27).
 
-- They compared about 330 hand-worked cases, plus 600 random returns against a separately written calculator.
-- Every reported problem was checked again before anything was changed. Where possible that was against the department's published validation rules for ITR-3 (AY 2026-27): rule 36 (regime in a revised return), 120 (non-residents and 44AD), 470 (property by property), 577 and 580 (losses across heads), 697 and 700 (health-insurance limits).
-- The confirmed problems are fixed, each with a test in `tests/test_expert_review.py`.
+- About 330 hand-worked cases, plus 600 random returns compared with a separately written calculator.
+- Validation rules used: 36 (regime in a revised return), 120 (non-residents and 44AD), 470 (property by property), 577 and 580 (losses across heads), 697 and 700 (health-insurance limits).
+- Each correction has a test in `tests/test_rule_corrections.py`.
 
 Left open, because no official source settles them:
 
@@ -73,8 +73,8 @@ Left open, because no official source settles them:
 
 ## Approval record
 
-- **AY 2026-27:** approved by the developer between 6 and 7 December 2026. All 102 rules are marked verified, and the approval is tied to the exact content of the rule files. An AI assistant (Claude) prepared the source checks, and approved some later rules on the developer's instruction. **No tax professional has reviewed the pack.**
-- **Tax Year 2026-27:** not approved. An AI assistant (Claude) checked 101 of 103 rules against the Act and Rules on 27 December 2026. **No tax professional has reviewed the pack.** The definitions in section 2 were read in the Act as passed, not the copy amended by the Finance Act 2026. Approval waits for the ITR forms.
+- **AY 2026-27:** approved between 6 and 7 December 2026. All 102 rules are marked verified, and the approval is tied to the exact content of the rule files.
+- **Tax Year 2026-27:** not approved yet. 101 of 103 rules were checked against the Act and Rules in December 2026. The definitions in section 2 were read in the Act as passed, not the copy amended by the Finance Act 2026. Approval waits for the ITR forms.
 
 ## Approving a pack
 

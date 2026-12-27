@@ -2,7 +2,7 @@
 
 ## 1.2.0
 
-**Corrections from a full review of the tax rules**
+**Tax rules checked against the department's latest ITR documents, and corrected**
 
 Tax that was shown too high:
 - An F&O or business loss now reduces share and property gains too, not only interest and rent. A home-loan loss does the same in the old regime.

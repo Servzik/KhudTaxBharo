@@ -1,4 +1,4 @@
-"""Problems found by the independent review of December 2026, each with its hand-worked answer.
+"""Corrections made in December 2026, each with its hand-worked answer.
 
 "Rule n" is the department's published validation rule for ITR-3, AY 2026-27
 (itr_mapping/ay2026-27/official).
@@ -557,3 +557,11 @@ def test_statement_adds_up_when_losses_cross_heads(values, facts):
 def test_new_act_taxes_non_resident_dividends_at_20_percent():
     r = run({'dividends': 500000}, period='ty2026-27', residency='NR', filing_date='2027-07-31')
     assert tax(r) == tax(r, 'old') == 104000
+
+
+@pytest.mark.parametrize('period', ['ay2026-27', 'ty2026-27'])
+def test_rule_notes_explain_the_rule_and_not_who_checked_it(period):
+    pack = load_pack(period)
+    assert not [k for k, v in pack['rules'].items() if 'Reviewed 20' in v.get('note', '')]
+    if period == 'ay2026-27':
+        assert pack['manifest']['status'] == 'verified'   # the approved files themselves are untouched

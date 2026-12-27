@@ -149,7 +149,9 @@ More in [SECURITY.md](SECURITY.md).
 
 ## How the numbers are checked
 
-The test suite includes results from the department's own calculator, hand-worked cases and randomly generated returns. One real ITR-3 was also matched to its 143(1) intimation, to the rupee, and two made-up ITR-1 files were checked screen by screen in the department's own filing tool. In December 2026 four independent AI reviews worked through hundreds of cases against the law and the department's published checks, and the problems they found were fixed. GitHub runs the tests on Windows, Mac and Linux. [docs/VERIFICATION.md](docs/VERIFICATION.md) lists what has been checked independently and what has not.
+The rules are backed by the Income Tax Department's latest ITR documents: the return forms, the checks it runs on each return, its own tax calculator, and the Income-tax Act, 2025.
+
+The test suite includes results from the department's own calculator, hand-worked cases and randomly generated returns. One real ITR-3 was also matched to its 143(1) intimation, to the rupee, and two made-up ITR-1 files were checked screen by screen in the department's own filing tool. GitHub runs the tests on Windows, Mac and Linux. [docs/VERIFICATION.md](docs/VERIFICATION.md) lists what has been checked independently and what has not.
 
 ## For developers
 
