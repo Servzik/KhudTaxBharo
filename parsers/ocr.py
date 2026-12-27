@@ -18,16 +18,17 @@ class OcrUnavailable(RuntimeError):
 @lru_cache(maxsize=1)
 def _engine():
     try:
+        import numpy  # noqa: F401  (comes with the recogniser; without one, the other is missing too)
         from rapidocr_onnxruntime import RapidOCR
     except ImportError:
-        raise OcrUnavailable('Text recognition for scanned PDFs is not installed. Run Start TaxoraX again to install it, or type the amounts.') from None
+        raise OcrUnavailable('Reading scanned (photo) PDFs is not available on this computer. Type the amounts, or use the digital PDF from the portal or your employer.') from None
     return RapidOCR()
 
 
 def ocr_lines(body: bytes, password: str = '', max_pages: int = MAX_PAGES):
+    engine = _engine()                    # first, so a computer without it gets a plain answer
     import numpy as np
     import pypdfium2 as pdfium
-    engine = _engine()
     doc = pdfium.PdfDocument(body, password=password or None)
     lines = []
     try:

@@ -73,8 +73,13 @@ jobs:
         run: |
           cd try/TaxoraX-0.0.0
           if [ "$SYSTEM" = Windows ]; then PY=.venv/Scripts/python.exe; else PY=.venv/bin/python; fi
-          "$PY" -m pip list 2>/dev/null | grep -i -E "^(onnxruntime|numpy|opencv|rapidocr)" | tr -s ' ' | tr '\n' ';' | sed 's/^/::notice::/'; echo
-          "$PY" -c "from parsers.ocr import ocr_lines; print(len(ocr_lines(open('tests/fixtures/form16-scanned.pdf','rb').read())), 'lines read')" > ../ocr.log 2>&1 && cat ../ocr.log || { tail -4 ../ocr.log | cut -c1-280 | sed 's/^/::error::/'; exit 1; }
+          if "$PY" -c "import rapidocr_onnxruntime" 2>/dev/null; then
+            "$PY" -c "from parsers.ocr import ocr_lines; n = len(ocr_lines(open('tests/fixtures/form16-scanned.pdf', 'rb').read())); print(n, 'lines read'); assert n > 10"
+          else
+            echo "::warning::This computer cannot read scanned PDFs. What pip says:"
+            "$PY" -m pip install -r requirements.txt 2>&1 | grep -i -E "error|conflict|no matching|requires" | cut -c1-280 | head -6 | sed 's/^/::warning::/' || true
+            test "${{ matrix.name }}" = "Mac (Intel)"      # known to be the case only there
+          fi
       - name: Run the tests that come with it
         run: |
           cd try/TaxoraX-0.0.0

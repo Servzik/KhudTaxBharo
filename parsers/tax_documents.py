@@ -76,6 +76,8 @@ def read_lines(body: bytes, password: str = ''):
         try:
             scanned = OcrLines(ocr_lines(body, password))
         except OcrUnavailable as exc:
+            if lines:                      # a few printed words: a short digital PDF, not a scan
+                return lines
             raise ParseFailure(str(exc)) from None
         except Exception:
             raise ParseFailure('This scanned PDF could not be read. Type the amounts from it instead.') from None
