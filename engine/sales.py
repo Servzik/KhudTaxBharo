@@ -61,13 +61,16 @@ def evaluate(sale, pack, resident=True):
     # Term
     deemed_short = sale.asset == 'debt_fund' and sale.bought >= date.fromisoformat(r('specified_fund_date'))
     etf = sale.asset == 'other_fund' and sale.listed
-    months = int(r('listed_months')) if sale.asset == 'listed_equity' or etf else int(r('unlisted_months'))
+    bond = sale.asset == 'other' and sale.listed
+    months = int(r('listed_months')) if sale.asset == 'listed_equity' or etf or bond else int(r('unlisted_months'))
     long_after = add_months(sale.bought, months)
     term = 'short' if deemed_short or sale.sold <= long_after else 'long'
     if deemed_short:
         notes.append('Debt-fund units bought on or after 1 April 2023 are always short-term (section 50AA), however long you held them.')
     if etf:
         notes.append('An exchange-traded fund (ETF) counts as long-term after 12 months, like any security listed on a stock exchange.')
+    elif bond:
+        notes.append('A bond or other security listed on a stock exchange counts as long-term after 12 months.')
     elif sale.asset == 'other_fund':
         notes.append('Fund units bought from the fund house count as long-term after 24 months. If you bought this on a stock exchange (an ETF), edit the sale and tick that box: the period is then 12 months.')
 
@@ -81,7 +84,7 @@ def evaluate(sale, pack, resident=True):
     cost = sale.cost
     grandfather = date.fromisoformat(r('grandfather_date'))
     base_2001 = date.fromisoformat(r('cii_base_date'))
-    if sale.asset == 'listed_equity' and term == 'long' and sale.bought <= grandfather:
+    if sale.asset == 'listed_equity' and term == 'long' and sale.bought <= grandfather and sale.stt_paid:   # 55(2)(ac) covers section 112A assets only
         if sale.fmv is None:
             issues.append(f'“{name}” was bought on or before 31 Jan 2018: enter its value on 31 Jan 2018 (highest price that day × units). It usually lowers the gain.')
         else:
@@ -178,7 +181,6 @@ def summarise(sales, pack, resident=True):
     bonds = sum((s.bonds_54ec for s in sales if s.asset in PROPERTY), ZERO)
     if bonds > D(pack['rules']['s54ec_cap']['value']):
         issues.append('54EC bonds are limited to ₹50 lakh in a financial year across all sales. Reduce the amounts entered.')
-    eligible = [r for r in rows if r['option']]
-    indexation = {'eligible_taxable': sum((max(ZERO, r['taxable']) for r in eligible), ZERO),
-                  'indexed_taxable': sum((r['option']['taxable_indexed'] for r in eligible), ZERO)}
+    # (gain, indexed gain) of each property with the choice; the lower tax is picked property by property.
+    indexation = [(max(ZERO, r['taxable']), r['option']['taxable_indexed']) for r in rows if r['option']]
     return {'rows': rows, 'totals': totals, 'issues': issues, 'indexation': indexation}

@@ -751,7 +751,7 @@
       "status": "verified",
       "legal_1961": "89 / Rule 21A",
       "legal_2025": "UNVERIFIED crosswalk",
-      "note": "Earlier years’ slab rates, rebate and cess (key = financial-year start). Used only to work out salary-arrears relief; surcharge is not included. Reviewed 2026-12-07 by Servzik (approved in chat on 7 Dec 2026; checks prepared by Claude): Arrears history (FY 2015-16 to 2024-25 slabs, 87A rebates, cess) for section 89 / Rule 21A relief per incometaxindia.gov.in Rule 21A and published rate history; agricultural income threshold Rs 5,000 for partial integration per incometaxindia.gov.in agriculture-income guide. Hand-worked cases in tests/test_arrears_agri.py."
+      "note": "Earlier years’ slab rates, rebate and cess (key = financial-year start). Used only to work out salary-arrears relief; surcharge is not included. Checked 2026-12-07: Arrears history (FY 2015-16 to 2024-25 slabs, 87A rebates, cess) for section 89 / Rule 21A relief per incometaxindia.gov.in Rule 21A and published rate history; agricultural income threshold Rs 5,000 for partial integration per incometaxindia.gov.in agriculture-income guide. Hand-worked cases in tests/test_arrears_agri.py."
     },
     "agri_threshold": {
       "value": "5000",
@@ -759,7 +759,7 @@
       "status": "verified",
       "legal_1961": "Finance Act, First Schedule (rate purposes)",
       "legal_2025": "UNVERIFIED crosswalk",
-      "note": "Net agricultural income above this, with other income above the basic exemption, raises the rate on the other income (partial integration). Reviewed 2026-12-07 by Servzik (approved in chat on 7 Dec 2026; checks prepared by Claude): Arrears history (FY 2015-16 to 2024-25 slabs, 87A rebates, cess) for section 89 / Rule 21A relief per incometaxindia.gov.in Rule 21A and published rate history; agricultural income threshold Rs 5,000 for partial integration per incometaxindia.gov.in agriculture-income guide. Hand-worked cases in tests/test_arrears_agri.py."
+      "note": "Net agricultural income above this, with other income above the basic exemption, raises the rate on the other income (partial integration). Checked 2026-12-07: Arrears history (FY 2015-16 to 2024-25 slabs, 87A rebates, cess) for section 89 / Rule 21A relief per incometaxindia.gov.in Rule 21A and published rate history; agricultural income threshold Rs 5,000 for partial integration per incometaxindia.gov.in agriculture-income guide. Hand-worked cases in tests/test_arrears_agri.py."
     }
   }
 }

@@ -15,8 +15,40 @@
 - **Final checks** could stay unfinished after every question was answered.
 - Choosing nine or more kinds of income gave an "Invalid input" error.
 
+**Tax rules checked against the department's latest ITR documents, and corrected**
+
+Tax that was shown too high:
+- An F&O or business loss now reduces share and property gains too, not only interest and rent. A home-loan loss does the same in the old regime.
+- Short-term losses go where they save the most, instead of always against slab-rate gains first.
+- Surcharge no longer jumps to 25% or 37% because of share gains or dividends alone.
+- With two or more properties sold, each one gets the cheaper of 12.5% and 20% with indexation.
+- Health insurance: the ₹50,000 limit applies when someone in the family is 60 or older.
+- Listed bonds are long-term after 12 months.
+- Tax you paid before filing now stops the interest from that month on.
+
+Tax that was shown too low:
+- Surcharge with farm income just above ₹50 lakh, ₹1 crore or ₹2 crore.
+- Credit for US tax when you also had foreign share gains.
+- Salary-arrears relief when one year was entered in two rows.
+- Shares sold outside the stock exchange no longer use their 31 January 2018 value.
+- Non-residents' Indian dividends are taxed at a flat 20%. The slab rates used before could be too low or too high.
+
+Advice that was wrong or missing:
+- Audit cases have until 21 November 2026 to file, and the audit report until 21 October. The department extended both dates.
+- Revising a filed return: the app now shows the 31 March 2027 date. It used to say only an updated return was left. Choosing "Already filed" with "Revised" no longer fails.
+- A revised or updated return keeps the regime of the first return, and an earlier Form 10-IEA still counts.
+- Anyone with a shop, trucks, F&O or intraday trades is told to file Form 10-IEA for the old regime.
+- A listed professional who declares less than half of receipts as profit is told an audit is needed.
+- Seniors with a shop or trucks, and non-resident seniors, are told to pay advance tax.
+- After 31 December, a refund is no longer promised. The app explains how to ask for the delay to be excused.
+- Late filers are no longer told to use losses they cannot carry forward.
+- Check my return says so when the app agrees with you and not with the department, and points to a rectification.
+- Form 67 can still be filed after the return, until 31 March 2027.
+- Non-residents cannot use 44AD or 44ADA, and the app now says so.
+- House-property losses from earlier years can be entered.
+
 **Tax year 2026–27, the first under the Income-tax Act, 2025**
-- 100 of 102 rules are now confirmed against the new Act and Rules. The other two wait for the ITR forms, so figures stay marked as a draft.
+- 101 of 103 rules are now confirmed against the new Act and Rules. The other two wait for the ITR forms, so figures stay marked as a draft.
 - "What changed this year" lists the changes that affect you, with the section for each.
 - New section and form numbers are shown with the old ones beside them: 156 (old 87A), Form 130 (old Form 16).
 - Old regime with business income: chosen in the return itself. The app no longer asks for Form 10-IEA for this year.

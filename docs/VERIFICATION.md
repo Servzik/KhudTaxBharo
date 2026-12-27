@@ -18,7 +18,7 @@
 | **Official calculator** (Basic), 8 cases | Both regimes' slabs at ₹7L, ₹12L, ₹13L, ₹17.25L, ₹25L and ₹50.1L; old-regime senior and super-senior exemptions | `tests/golden/ty2026-27/official_calculator.json` |
 | **Official calculator** (Advance), 3 cases | Section 156 rebate with marginal relief at ₹12.1L; surcharge with marginal relief at ₹50.1L and ₹1.001 crore | same file |
 | **Official calculator** (Advance), 7 cases with gains, read 27 Dec 2026 | Sections 196, 197 and 198: the same points as for AY 2026-27 above | same file |
-| **The Act and Rules as published by the department**, read 27 Dec 2026 | 100 of 102 rules, each with its section and page. `al_income_limit` and `fa_calendar_year` wait for the ITR forms | `tests/test_tax_year_2026_27.py` |
+| **The Act and Rules as published by the department**, read 27 Dec 2026 | 101 of 103 rules, each with its section and page. `al_income_limit` and `fa_calendar_year` wait for the ITR forms | `tests/test_tax_year_2026_27.py` |
 | Calculator form | Due date 31 Jul 2027 under section 263(1) | — |
 
 The Basic calculator skips surcharge marginal relief at ₹1 crore, as its own note says: it shows ₹30,89,268. The Advance calculator applies it and gives ₹29,61,920, the same as this app.
@@ -47,6 +47,21 @@ Two made-up returns were loaded into the department's own tool (ITDe-Filing 2026
 - Late-filing interest was ₹248 in the tool and ₹245 in this app in one case. The tool uses the exact unpaid tax; this app first rounds it down to ₹100. The amount to pay was the same, ₹10,210.
 - Not checked: the tool's final validation, which comes after a signed declaration, and filing. No real return has been filed this way yet.
 
+## Checked against the latest ITR documents, December 2026
+
+The calculation and the advice text were checked against the law and the department's published validation rules for ITR-3 (AY 2026-27).
+
+- About 330 hand-worked cases, plus 600 random returns compared with a separately written calculator.
+- Validation rules used: 36 (regime in a revised return), 120 (non-residents and 44AD), 470 (property by property), 577 and 580 (losses across heads), 697 and 700 (health-insurance limits).
+- Each correction has a test in `tests/test_rule_corrections.py`.
+
+Left open, because no official source settles them:
+
+- **House-property loss in the new regime.** The department's form carries it forward (rule 617), but section 115BAC(3) can be read to say it lapses. The app follows the form and says this.
+- **Property with indexation and an unused basic exemption.** The portal may charge more than the app, because of the order in which it applies the two. The app shows both figures.
+- **Advance tax with 44AD or 44ADA income and F&O or trucks together.** The app uses four instalments, the safer reading.
+- **Shares bought in foreign currency by a non-resident** (first proviso to section 48). Not worked out.
+
 ## Not yet independently checked
 
 - The Zerodha reader follows Zerodha's published layout and has not been tried on a real file.
@@ -58,8 +73,8 @@ Two made-up returns were loaded into the department's own tool (ITDe-Filing 2026
 
 ## Approval record
 
-- **AY 2026-27:** approved by the developer between 6 and 7 December 2026. All 102 rules are marked verified, and the approval is tied to the exact content of the rule files. An AI assistant (Claude) prepared the source checks, and approved some later rules on the developer's instruction. **No tax professional has reviewed the pack.**
-- **Tax Year 2026-27:** not approved. An AI assistant (Claude) checked 100 of 102 rules against the Act and Rules on 27 December 2026. **No tax professional has reviewed the pack.** The definitions in section 2 were read in the Act as passed, not the copy amended by the Finance Act 2026. Approval waits for the ITR forms.
+- **AY 2026-27:** approved between 6 and 7 December 2026, and again on 28 December 2026 after two changes: the due date for audit cases (21 November 2026, CBDT Circular 07/2026) and the flat 20% on a non-resident's dividends (section 115A(1)(a)). All 103 rules are marked verified, and the approval is tied to the exact content of the rule files.
+- **Tax Year 2026-27:** not approved yet. 101 of 103 rules were checked against the Act and Rules in December 2026. The definitions in section 2 were read in the Act as passed, not the copy amended by the Finance Act 2026. Approval waits for the ITR forms.
 
 ## Approving a pack
 

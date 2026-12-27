@@ -65,11 +65,25 @@ def _simulate(data, pack, today, mutate, regime):
 
 
 def _entry(category, amount):
-    return Entry(category=category, amount=D(amount), label='What-if (not saved)',
+    return Entry(category=category, amount=D(amount).quantize(D('0.01')), label='What-if (not saved)',
                  evidence=Evidence(source='planner simulation', confirmed=True))
 
 
 # ---------------------------------------------------------------- deadlines
+
+def _this_years_losses(result, regime):
+    """Losses of this year that only an on-time return can carry forward (section 80). House-property losses are not among them."""
+    cap = result['capital_losses']
+    trade = (_line(result, regime, 'business_losses') or {'inputs': {}})['inputs']
+    return sum((D(v) for v in (cap['short_term_unabsorbed'], cap['long_term_unabsorbed'], trade.get('this_year_business_loss', 0), trade.get('this_year_speculative_loss', 0))), ZERO)
+
+
+def _loses_carry_forward(data, result):
+    """A first return filed late cannot carry this year's losses forward."""
+    p = data.profile
+    first = p.return_kind in ('original', 'belated') or (p.return_kind == 'updated' and data.updated.earlier_return != 'yes')
+    return first and p.filing_date > date.fromisoformat(result['due_date'])
+
 
 def deadline(data, result, pack, today):
     return _deadline(data, result, pack, today)[0]
@@ -98,7 +112,16 @@ def _deadline(data, result, pack, today):
             'headline': f'Filed on {_fmt(filed_on)}' + (' — before the due date.' if filed_on <= due else f' — after the {_fmt(due)} due date.'),
             'consequences': [], 'notes': notes, 'interest_per_month': ZERO, 'regime': regime, 'if_filed_today': None,
         }, result
-    if today <= due:
+    revising = p.return_kind == 'revised'
+    if revising and today <= revised_end:
+        free_until = date.fromisoformat(rules['revised_fee_after']['value'])
+        fee = _inr(rules['revised_fee_low' if D(res['total_income']) <= D(rules['late_fee_low_income']['value']) else 'revised_fee_high']['value'])
+        stage, kind, last_day = 'revised', 'revised', revised_end
+        headline = f'You can correct your filed return until {_fmt(revised_end)}' + (f', with no fee until {_fmt(free_until)}.' if today <= free_until else f'. A fee of {fee} now applies.')
+    elif revising:
+        stage, kind, last_day = 'updated_only', 'updated', None
+        headline = f'The time to revise your return ended on {_fmt(revised_end)}. Only an updated return (ITR-U) remains.'
+    elif today <= due:
         stage, kind, last_day = 'on_time', 'original', due
         headline = f'Your return is due by {_fmt(due)}.'
     elif today <= belated_end:
@@ -132,13 +155,17 @@ def _deadline(data, result, pack, today):
     # Cost of each additional (part) month before filing, using 234A's base.
     interest_line = _line(filed_today, regime, 'interest_234a')
     base = ZERO
-    if interest_line and stage != 'on_time':
-        unpaid = max(ZERO, D(interest_line['inputs']['assessed_tax']) - D(interest_line['inputs']['advance_tax']))
+    if interest_line and stage not in ('on_time', 'revised'):
+        unpaid = D(interest_line['inputs']['unpaid_on_due_date'])
         base = (unpaid / 100).quantize(D('1'), rounding=ROUND_DOWN) * 100
     per_month = base * D(rules['interest_rate']['value'])
 
     consequences = []
-    if stage != 'on_time':
+    if stage == 'revised':
+        consequences.append('A revised return replaces the first one completely, so fill in every schedule again.')
+        if today > due:
+            consequences.append('It must use the same tax regime as your first return.')
+    elif stage != 'on_time':
         fee_line = _line(filed_today, regime, 'fees')
         late_fee = D(fee_line['inputs']['late_fee']) if fee_line else ZERO
         if late_fee:
@@ -148,10 +175,11 @@ def _deadline(data, result, pack, today):
             consequences.append('No 234F fee is shown because filing may not be mandatory for you. If it is, the fee is ₹1,000 (income up to ₹5 lakh) or ₹5,000.')
         if per_month:
             consequences.append(f'Interest under section {sec(p.period, "234A")}: about {_inr(per_month)} for every month or part-month until you file.')
-        consequences.append('The old tax regime cannot be chosen in a belated return. The new regime applies.')
-        unabsorbed = D(result['capital_losses']['short_term_unabsorbed']) + D(result['capital_losses']['long_term_unabsorbed'])
-        if unabsorbed:
-            consequences.append(f'Capital losses of {_inr(unabsorbed)} cannot be carried forward from a belated return (section 80).')
+        if regime == 'new':
+            consequences.append('The old tax regime cannot be chosen in a belated return. The new regime applies.')
+        lost = _this_years_losses(result, regime)
+        if lost:
+            consequences.append(f'This year’s losses of {_inr(lost)} (capital, business or trading) cannot be carried forward from a belated return (section {sec(p.period, "80")}).')
         if stage == 'belated':
             consequences.append(f'After {_fmt(belated_end)} only ITR-U is possible. ITR-U adds 25–70% extra tax and cannot claim a refund.')
     notes = []
@@ -166,6 +194,8 @@ def _deadline(data, result, pack, today):
         notes.append(f'Your calculation date is {_fmt(p.filing_date)}, which has passed. Set it to the day you will actually file so interest and fees are current.')
     if projected:
         balance = D(projected['estimated_balance'])
+    if stage == 'updated_only' and balance < 0:
+        notes.append('An updated return cannot bring a refund. The steps below show how to ask the department to excuse the delay.')
     if stage == 'belated' and balance < 0:
         notes.append(f'You are due a refund of about {_inr(-balance)}. File by {_fmt(belated_end)}: an updated return (ITR-U) cannot claim a refund.')
     return {
@@ -264,14 +294,14 @@ def statement(data, result, pack, regime):
             + (f'; earlier years’ business losses used {_inr(bf_used)}' if bf_used else '')
             + '. Losses reduce other business profit first; an intraday loss only reduces intraday profit.', head='business')
     if losses_b and D(losses_b['amount']):
-        add('income', 'Less: business loss set off against interest, rent and slab-rate gains', -D(losses_b['amount']), 'A business loss never reduces salary', head='business')
+        add('income', 'Less: business loss set off against your other income', -D(losses_b['amount']), 'It reduces interest, rent and gains, never salary or crypto', head='business')
     if cf or scf:
         add('income', 'Business losses carried forward', ZERO, ' and '.join(x for x in (f'{_inr(cf)} business loss (8 years)' if cf else '', f'{_inr(scf)} intraday loss (4 years)' if scf else '') if x)
             + '. Only if you file by the due date; they reduce business income in later years.', head='business')
     if amt('hp_allowed'):
         left = D(result['regimes'][regime].get('house_loss_not_absorbed', 0))
         add('income', 'House property', amt('hp_allowed') + left, 'rent − municipal tax − 30% − loan interest'
-            + (f'. Loss of {_inr(-amt("hp_allowed"))}: {_inr(left)} had no other income to absorb it this year, so it carries forward 8 years (section 71B), if you file by the due date' if left else ''), head='house')
+            + (f'. Loss of {_inr(-amt("hp_allowed"))}: {_inr(left)} had no other income to absorb it this year, so it carries forward 8 years (section 71B)' if left else ''), head='house')
     gains = line('capital_gains')['inputs']
     losses = result['capital_losses']
     for k, v in gains['categories'].items():
@@ -295,7 +325,10 @@ def statement(data, result, pack, regime):
         nt = line('normal_tax')['inputs']
         add('income', 'Agricultural income (not taxed)', ZERO,
             f'{_inr(get("agri_income"))} net. ' + ('It is above ₹5,000, so it raises the rate on your other income (see the tax lines).' if nt.get('partial_integration') else 'At ₹5,000 or less, or with other income under the basic exemption, it changes nothing.'))
-    other = line('other_sources')['inputs']
+    flat = D(result['regimes'][regime].get('flat_dividends', 0))
+    if flat:
+        add('income', 'Indian dividends (non-resident)', flat, 'Taxed separately at a flat 20%, with no exemption or deductions', head='special')
+    other = {**line('other_sources')['inputs'], **({'dividends': 0} if flat else {})}
     if amt('other_sources'):
         bits = [(lbl, D(other.get(k, 0))) for k, lbl in (('dividends', 'Indian dividends'), ('foreign_dividends', 'foreign dividends'), ('savings_interest', 'savings interest'),
                                                         ('deposit_interest', 'deposit interest'), ('other_interest', 'other interest'), ('family_pension', 'family pension'), ('other_income', 'other income'))]
@@ -308,7 +341,7 @@ def statement(data, result, pack, regime):
     # Tax
     nt = line('normal_tax')['inputs']
     ordinary = D(nt['ordinary_taxable_income'])
-    slabs = rules['new_slabs']['value'] if regime == 'new' else rules['old_slabs_' + p.age]['value']
+    slabs = rules['new_slabs']['value'] if regime == 'new' else rules['old_slabs_' + (p.age if p.residency != 'NR' else 'under60')]['value']
     agri = D(nt.get('agricultural_income', 0)) if nt.get('partial_integration') else ZERO
     for b in _bands(ordinary + agri, slabs):
         span = f'{_inr(b["from"])} – {_inr(b["to"])}' if b['from'] else f'Up to {_inr(b["to"])}'
@@ -320,14 +353,14 @@ def statement(data, result, pack, regime):
         'Agricultural income is not taxed, but it pushes your other income into higher slabs (partial integration)' if agri else 'Your income other than special-rate gains, crypto and winnings', 'subtotal')
     special = line('special_tax')['inputs']
     after = special['after_basic_exemption']
-    rate_note = {'111A': ('stcg_111a', '20%'), '112A': ('ltcg_112a', '12.5% on the part above ₹1.25 lakh'), '112': (None, '12.5%'), 'VDA': ('vda_profit', '30%'), 'winnings': ('winnings', '30%')}
+    rate_note = {'111A': ('stcg_111a', '20%'), '112A': ('ltcg_112a', '12.5% on the part above ₹1.25 lakh'), '112': (None, '12.5%'), 'VDA': ('vda_profit', '30%'), 'winnings': ('winnings', '30%'), '115A': ('dividends', '20%')}
     relief = D(special.get('indexation_relief', 0)).quantize(D('1'))
     for k, v in special['tax_by_category'].items():
         v = D(v) + (relief if k == '112' else ZERO)   # show 12.5% before the indexation relief, which follows as its own line
         if v:
             src, rate = rate_note[k]
             base = after.get(src) if src in after else (get(src) if src else D(after.get('foreign_ltcg', 0)) + D(after.get('ltcg_other', 0)))
-            add('tax', {'111A': 'Short-term equity gains', '112A': 'Long-term equity gains', '112': 'Other long-term gains', 'VDA': 'Crypto', 'winnings': 'Winnings'}[k] + f' {_inr(base)} at {rate}', v)
+            add('tax', {'111A': 'Short-term equity gains', '112A': 'Long-term equity gains', '112': 'Other long-term gains', 'VDA': 'Crypto', 'winnings': 'Winnings', '115A': 'Indian dividends of a non-resident'}[k] + f' {_inr(base)} at {rate}', v)
     if relief:
         add('tax', 'Lower tax from the 20%-with-indexation option on property', -relief)
     if amt('rebate'):
@@ -395,6 +428,11 @@ def ftc_value(data, result, pack, today):
 
 # ------------------------------------------------------------ advance tax
 
+def _senior_exempt(data):
+    """Section 207(2): residents aged 60 or more with no business or professional income."""
+    return data.profile.age != 'under60' and data.profile.residency != 'NR' and not data.has_business
+
+
 def _floor100(value):
     return (max(ZERO, D(value)) / 100).quantize(D('1'), rounding=ROUND_DOWN) * 100
 
@@ -412,6 +450,7 @@ def advance_tax(data, result, pack, today):
     a = {k: D(v) for k, v in result['input_totals'].items()}
     trading = a.get('fno_profit', ZERO) or a.get('intraday_profit', ZERO)
     presumptive = (p.business_mode == '44ada' or (bool(a.get('business_turnover')) and p.business_mode != 'actual')) and not trading
+    presumptive = presumptive and not data.vehicles
     schedule = rules['advance_schedule']['value']
     schedule = schedule[-1:] if presumptive else schedule
     days = [date(start.year + 1 if md.startswith('03') else start.year, int(md[:2]), int(md[3:])) for md, *_ in schedule]
@@ -420,12 +459,11 @@ def advance_tax(data, result, pack, today):
     regime = _regime_for_filing(data, result)
     res = result['regimes'][regime]
     assessed = D(_line(result, regime, 'interest_234b')['inputs']['assessed_tax'])
-    business = p.business_mode != 'none' or bool(trading)
     year = period_info(p.period)
     base = {'year': year['fy_label'], 'regime': regime, 'annual_tax': D(res['annual_tax']), 'foreign_credit': D(res['foreign_credit']),
             'tds_tcs': a.get('tds', ZERO) + a.get('tcs', ZERO), 'assessed': assessed, 'threshold': n('advance_threshold'),
             'provisional': not rules_confirmed(pack)}
-    if p.age != 'under60' and not business:
+    if _senior_exempt(data):
         return {**base, 'needed': False, 'reason': 'Resident senior citizens without business or professional income do not pay advance tax. Pay any balance as self-assessment tax before filing.'}
     if assessed < n('advance_threshold'):
         return {**base, 'needed': False, 'reason': f'Your tax after TDS and TCS is about {_inr(assessed)}, below {_inr(n("advance_threshold"))}, so no advance tax is due. Pay any balance before filing.'}
@@ -512,12 +550,12 @@ def savings(data, result, pack, today, info=None):
         if late:
             add('regime', 'The old regime would have cost less, but a late return cannot use it',
                 f'With your deductions the old regime is about {_inr(diff)} cheaper. A belated return must use the new regime. For next year, file by the due date'
-                + (' and submit Form 10-IEA before that date (needed with business/professional income).' if p.business_mode != 'none' and election_form(p.period) else '.'),
+                + (' and submit Form 10-IEA before that date (needed with business/professional income).' if data.has_business and election_form(p.period) else '.'),
                 diff, 'next_year')
         else:
             add('regime', f'Choose the old regime and save about {_inr(diff)}',
                 'Choose the old regime in the return.'
-                + (' With business/professional income you must also file Form 10-IEA before the due date.' if p.business_mode != 'none' and election_form(p.period) else ' You choose it in the ITR itself, filed by the due date.'),
+                + (' With business/professional income you must also file Form 10-IEA before the due date.' if data.has_business and election_form(p.period) else ' You choose it in the ITR itself, filed by the due date.'),
                 diff, caution='Keep proof of every deduction (80C receipts, 80D premiums, rent receipts).')
     elif compared and new_tax < old_tax:
         add('regime', 'The new regime is already your cheaper option',
@@ -541,7 +579,7 @@ def savings(data, result, pack, today, info=None):
             if tax - after > 0:
                 add('actual_method', f'Your real expenses exceed 50%; the actual-profit method could save about {_inr(tax - after)}',
                     f'Your expenses of {_inr(expenses)} are more than half of your receipts. Declaring actual profit below 50% is allowed.',
-                    tax - after, caution='Declaring less than 50% requires books of account and a tax audit (section 44AB(e)) once income exceeds the basic exemption. The due date then moves to 31 October. Compare the audit fee with the saving.')
+                    tax - after, caution=f'Declaring less than 50% requires books of account and a tax audit (section 44AB(d)) once income exceeds the basic exemption. The due date then moves to {_fmt(date.fromisoformat(rules["audit_due"]["value"]))}. Compare the audit fee with the saving.')
     if p.business_mode == 'actual' and receipts and get('freelance_expenses') < receipts * n('ada_profit_rate'):
         limit = n('ada_digital_limit') if get('cash_receipts') <= receipts * n('ada_cash_limit') else n('ada_base_limit')
         if receipts <= limit:
@@ -571,8 +609,8 @@ def savings(data, result, pack, today, info=None):
     # 3. Advance tax: for this year if it is still running, otherwise for the current year.
     i_b, i_c = _amount(result, regime, 'interest_234b'), _amount(result, regime, 'interest_234c')
     assessed = D(_line(result, regime, 'interest_234b')['inputs']['assessed_tax'])
-    presumptive = (p.business_mode == '44ada' or (get('business_turnover') and p.business_mode != 'actual')) and not get('fno_profit') and not get('intraday_profit')
-    advance_exempt = p.age != 'under60' and p.business_mode == 'none'
+    presumptive = (p.business_mode == '44ada' or (get('business_turnover') and p.business_mode != 'actual')) and not get('fno_profit') and not get('intraday_profit') and not data.vehicles
+    advance_exempt = _senior_exempt(data)
     in_year = date.fromisoformat(pack['manifest']['income_start']) <= today <= date.fromisoformat(pack['manifest']['income_end'])
     b_sec, c_sec = sec(p.period, '234B'), sec(p.period, '234C')
     if assessed >= n('advance_threshold') and not advance_exempt:
@@ -604,15 +642,19 @@ def savings(data, result, pack, today, info=None):
         add('ltcg_harvest', f'Use your {_inr(exemption)} tax-free long-term gain every year',
             (f'In {period_info(p.period)["fy_label"]} you used {_inr(used)} of the {_inr(exemption)} exemption under section 112A. ' if used else f'You did not use the section 112A exemption in {period_info(p.period)["fy_label"]}. ')
             + f'Before 31 March {fy + 1}, you can sell equity shares or equity funds held over 12 months with gains up to {_inr(exemption)} and buy them back. The gain is tax-free and your cost base rises, so future tax is lower.',
-            exemption * n('ltcg_rate') * (1 + n('cess')), 'next_year',
+            # nothing to save without tax to pay, or while an earlier long-term loss absorbs the gain first
+            exemption * n('ltcg_rate') * (1 + n('cess')) if tax and not D(result['capital_losses'].get('carry_forward_long', 0)) else None, 'next_year',
             caution='The saving is the most you could save. Brokerage, STT, exit loads and the 12-month holding clock restarting on repurchase all apply. This is not a recommendation to buy or sell any security.')
-    left = D(result['capital_losses'].get('carry_forward_short', 0)) + D(result['capital_losses'].get('carry_forward_long', 0))
+    cap = result['capital_losses']
+    gone = _loses_carry_forward(data, result)
+    short, long_ = (D(cap.get('carry_forward_' + k, 0)) - (D(cap[k + '_term_unabsorbed']) if gone else ZERO) for k in ('short', 'long'))
+    left = short + long_
     if left:
         fy = today.year if today.month >= 4 else today.year - 1
         add('use_losses', f'You have {_inr(left)} of capital losses to use against future gains',
-            f'After this year, {_inr(result["capital_losses"]["carry_forward_short"])} short-term and {_inr(result["capital_losses"]["carry_forward_long"])} long-term loss carry forward. '
+            f'After this year, {_inr(short)} short-term and {_inr(long_)} long-term loss carry forward. '
             f'Gains you book in FY {fy}–{str(fy + 1)[2:]} are reduced by these losses first, so that much gain is effectively tax-free. Long-term losses only reduce long-term gains. '
-            'Each year’s loss expires 8 years after it arose, and the carry-forward only survives if every return is filed by its due date.',
+            'Each year’s loss expires 8 years after it arose, and it counts only if the return for the year of the loss was filed by its due date.',
             None, 'next_year')
     special = _line(result, regime, 'special_tax')
     taxed_gains = sum((D(special['inputs']['tax_by_category'][k]) for k in ('111A', '112', '112A')), ZERO) if special else ZERO
@@ -677,23 +719,24 @@ def savings(data, result, pack, today, info=None):
         if credit >= 100:
             add('ftc', f'Claim credit for tax withheld abroad: up to about {_inr(credit)}',
                 f'Overseas tax of {_inr(withheld)} was withheld on your dividends. Under Rule 128, India gives credit up to the Indian tax on that income (about {_inr(indian_on_it)} at your average rate). File Form 67 with your broker tax statement before the ITR, then claim the credit in Schedule TR / FSI.',
-                credit, caution='Form 67 must be filed before you file the return. US brokers usually withhold 25% from Indian residents who have a W-8BEN on file (the India–US treaty rate). The credit can never be more than the Indian tax on that income.')
+                credit, caution=form67_when(p, pack) + ' US brokers usually withhold 25% from Indian residents who have a W-8BEN on file (the India–US treaty rate). The credit can never be more than the Indian tax on that income.')
     if 'foreign' in selected and not get('tcs') and data.guide.answers.get('collected') == 'unknown':
         add('tcs', 'Check Form 26AS for TCS on money you sent abroad',
             'Banks collect TCS on overseas remittances above ₹10 lakh a year (for example, funding a US broker account). That TCS is your tax credit. Enter it under Taxes already paid so it is not lost.', None, 'this_return')
 
     # 7. Salaried: employer NPS under the new regime (80CCD(2), 14%).
     salary = get('salary')
-    if salary and not get('employer_nps') and D(result['regimes']['new']['ordinary_income']) > n('rebate_new_threshold'):
+    if salary and not get('employer_nps') and p.age == 'under60' and (regime == 'old' or D(result['regimes']['new']['ordinary_income']) > n('rebate_new_threshold')):
         contribution = (salary * D('0.10')).quantize(D('1000'), rounding=ROUND_DOWN)
         if contribution:
             def nps(d):
                 d.entries = d.entries + [_entry('employer_nps', contribution), _entry('nps_salary', salary)]
-            after = _simulate(data, pack, today, nps, 'new')
-            gain = new_tax - after
+            after = _simulate(data, pack, today, nps, regime)
+            gain = tax - after
             if gain > 0:
                 add('employer_nps', f'Ask your employer for NPS under 80CCD(2): about {_inr(gain)} a year saved',
-                    f'The employer’s NPS contribution (up to 14% of basic + DA) is deductible even in the new regime. As an example, restructuring {_inr(contribution)} of your salary this way would cut your tax by about {_inr(gain)}.',
+                    ('The employer’s NPS contribution is deductible in the old regime too, up to 10% of basic + DA (14% for government employees).' if regime == 'old' else 'The employer’s NPS contribution is deductible even in the new regime, up to 14% of basic + DA.')
+                    + f' As an example, restructuring {_inr(contribution)} of your salary this way would cut your tax by about {_inr(gain)}.',
                     gain, 'next_year', caution='The money is locked in NPS until retirement. The example assumes your basic + DA is high enough for this contribution.')
 
     order = {'this_return': 0, 'next_year': 1, 'info': 2}
@@ -702,6 +745,14 @@ def savings(data, result, pack, today, info=None):
 
 
 # --------------------------------------------------------- filing checklist
+
+def form67_when(p, pack):
+    """When the foreign-tax form can be filed. Rule 128(9), as amended by Notification 100/2022, for the 1961 Act."""
+    if period_info(p.period)['act'] == '2025':
+        return 'File Form 67 before the return.'
+    end = date.fromisoformat(pack['manifest']['income_end'])
+    return f'File Form 67 before the return if you can. The last date is {_fmt(date(end.year + 1, 3, 31))}, as long as the return itself was filed by {_fmt(date.fromisoformat(pack["rules"]["belated_end"]["value"]))}.'
+
 
 def filing_steps(data, result, pack, today, info=None):
     p = data.profile
@@ -716,7 +767,7 @@ def filing_steps(data, result, pack, today, info=None):
     foreign = ('foreign' in selected or bool(data.foreign_assets) or p.foreign_assets) and p.residency not in ('NR', 'RNOR')
     year = period_info(p.period)
     section = {'original': sec(p.period, '139(1)') + ' – On or before due date', 'belated': sec(p.period, '139(4)') + ' – Belated',
-               'updated': 'Updated return'}[info['return_kind']]
+               'revised': sec(p.period, '139(5)') + ' – Revised', 'updated': 'Updated return'}[info['return_kind']]
     steps = []
 
     def step(key, title, items, when=''):
@@ -742,7 +793,7 @@ def filing_steps(data, result, pack, today, info=None):
     if data.vehicles:
         docs.append('Goods vehicles: each registration certificate (RC) for the gross vehicle weight and registration number, and the purchase or sale dates (or the hire-purchase, lease or hire agreement) for the months you had each one.')
     if (result.get('audit') or {}).get('applies'):
-        docs.append('Tax audit: your books of account (cash book, bank book, ledger), the broker contract notes and P&L, and the expense bills. Give them, with the CA hand-off pack from this app, to a chartered accountant early: the audit report is due a month before the 31 October return date.')
+        docs.append('Tax audit: your books of account (cash book, bank book, ledger), the broker contract notes and P&L, and the expense bills. Give them, with the CA hand-off pack from this app, to a chartered accountant early: the audit report is due by ' + _fmt(date.fromisoformat(result['audit']['report_due'])) + ' and the return by ' + _fmt(date.fromisoformat(result['audit']['return_due'])) + '.')
     if 'freelance' in selected or p.business_mode != 'none':
         docs.append(f'Invoices and bank credits for {year["range"]}, plus your 31 Mar {year["fy1"]} bank balance, cash in hand, unpaid invoices (sundry debtors) and unpaid bills (creditors). 44ADA filers must report these balances.')
     if 'salary' in selected or get('salary'):
@@ -767,6 +818,19 @@ def filing_steps(data, result, pack, today, info=None):
         'TDS and TCS you claim must match Form 26AS. A missing credit means the deductor has not filed; ask them to correct it.',
         'Tick “I checked the amounts against my bank / broker reports and AIS / 26AS” in Final checks once done.'])
 
+    if info['stage'] == 'updated_only' and p.return_kind != 'revised' and (balance < 0 or (result.get('updated_return') and D(result['updated_return']['payable']) < 0)):
+        step('condone', 'Ask for the delay to be excused, to get your refund', [
+            'An updated return (ITR-U) is the only one open now, and it cannot bring a refund or lower your tax.',
+            f'Instead, log in to {PORTAL} → Services → Condonation Request, choose the late return for this year, and give the reason you could not file on time' + (' (section 119(2)(b)).' if year['act'] == '1961' else '.'),
+            'Ask within 5 years of the end of the assessment year. Once the request is accepted, the portal lets you file the return and claim the refund.'])
+        return steps
+
+    if regime == 'old' and data.has_business and election_form(p.period) and info['stage'] in ('on_time', 'filed'):
+        step('form10iea', 'File Form 10-IEA before the return (old regime with business income)', [
+            f'Portal → e-File → Income Tax Forms → File Income Tax Forms → Form 10-IEA, {year["portal_year"]}.',
+            f'Choose the old regime, submit and e-verify it by {_fmt(date.fromisoformat(result["due_date"]))}. After that date the old regime is no longer available for this year.',
+            'Note the acknowledgement number and date: the return asks for both. If you filed this form in an earlier year and never went back to the new regime, it still counts; quote that one.'])
+
     if data.arrears:
         step('form10e', 'File Form 10E before the return (salary arrears relief)', [
             f'Portal → e-File → Income Tax Forms → File Income Tax Forms → Form 10E, {year["portal_year"]}.',
@@ -777,7 +841,7 @@ def filing_steps(data, result, pack, today, info=None):
         step('form67', 'File Form 67 before the return (foreign tax credit)', [
             f'Portal → e-File → Income Tax Forms → File Income Tax Forms → Form 67, {year["portal_year"]}.',
             'Attach the foreign broker’s tax statement / Form 1042-S showing the tax withheld.',
-            'Submit and e-verify Form 67 before you submit the ITR, or the credit can be refused.']
+            'Submit and e-verify it. ' + form67_when(p, pack)]
             + (['Your foreign tax is ₹1,00,000 or more, so a chartered accountant must verify this form (Rule 76).'] if year['act'] == '2025' and data.guide.overseas_withholding >= 100000 else []))
 
     pay_items = []
@@ -790,7 +854,7 @@ def filing_steps(data, result, pack, today, info=None):
             f'Portal → e-File → e-Pay Tax → New Payment → Income Tax → {year["portal_year"]} → Type of payment: Self-Assessment Tax (300).',
             'Enter the tax, interest and fee amounts in their separate boxes on the challan. Pay by net banking, UPI or debit card.',
             'Save the challan receipt (BSR code, date, challan number). The return pre-fills it in Schedule IT after a day or two; otherwise enter it yourself.',
-            'Pay before you submit the return. A return with tax still unpaid is treated as defective.']
+            'Pay before you submit the return. If you cannot pay it all, still file on time: the portal has a Pay Later option. Interest runs until you pay, and the department can treat you as in default.']
     elif balance < 0:
         pay_items = [f'No tax to pay. You should get a refund of about {_inr(-balance)}.',
                      'Portal → Profile → My Bank Account: make sure the refund account is pre-validated and has PAN linked.']
@@ -899,15 +963,19 @@ def regime_comparison(data, result, pack, today, info):
                     break
             break_even = (hi / 1000).quantize(D('1'), rounding='ROUND_CEILING') * 1000
 
-    business = p.business_mode != 'none' or bool(get('fno_profit')) or bool(get('intraday_profit'))
-    late = info['stage'] in ('belated', 'updated_only') or p.return_kind != 'original'
+    business = data.has_business
+    late = info['stage'] in ('belated', 'updated_only') or (p.return_kind != 'original' and p.filing_date > date.fromisoformat(result['due_date']))
     due = _fmt(date.fromisoformat(info['due_date']))
-    if late and info['stage'] != 'filed':
+    if late and info['stage'] != 'filed' and p.return_kind in ('revised', 'updated'):
+        eligible, how = data.guide.answers.get('first_return') == 'old', 'A correction filed after the due date keeps the regime of your first return.'
+    elif late and info['stage'] != 'filed' and result['old_election_available']:
+        eligible, how = True, 'Your earlier Form 10-IEA still applies, so you stay in the old regime even in a late return.'
+    elif late and info['stage'] != 'filed':
         eligible, how = False, 'A belated or updated return must use the new regime. The old regime needs a return filed by the due date.'
     elif business and not election_form(data.profile.period):
         eligible, how = True, f'Choose “Old regime” in Final checks, then pick the old regime in the ITR itself and file by {due}. No separate form is needed any more. With business income you can switch back to the new regime only once.'
     elif business:
-        eligible, how = True, f'With business or professional income, file Form 10-IEA on the portal before {due}, then file the return by that date. You can switch back from the old regime to the new only once in your lifetime.'
+        eligible, how = True, f'With business or professional income, file Form 10-IEA on the portal before {due}, then file the return by that date. It then applies every year until you go back to the new regime with another Form 10-IEA, which you can do only once.'
     else:
         eligible, how = True, f'Choose “Old regime” in Final checks, then pick the old regime in the ITR itself and file by {due}. You can choose again every year.'
     cheaper = 'new' if nt < ot else 'old' if ot < nt else 'same'
@@ -952,7 +1020,7 @@ def portal_values(data, result, regime):
 
     old = regime == 'old'
     row('general', 'Filing status' if simple else 'Part A · Filing status', 'Opting out of the new tax regime?', None,
-        'Answer Yes only for the old regime' + (' (with business income, quote your Form 10-IEA)' if p.business_mode != 'none' and old and election_form(p.period) else ''),
+        'Answer Yes only for the old regime' + (' (with business income, quote your Form 10-IEA)' if data.has_business and old and election_form(p.period) else ''),
         'type', 'Yes (old regime)' if old else 'No (new regime)')
 
     # salary
@@ -974,8 +1042,9 @@ def portal_values(data, result, regime):
         row('income', 'House property' if simple else 'Schedule HP', 'Income from house property', hp_lines['hp_allowed']['amount'], 'Calculated by the portal', 'check')
     # business
     if p.business_mode == '44ada':
-        row('income', 'Part A-P&L · item 62', 'Gross receipts from profession (44ADA)', get('freelance_receipts'), 'Bank / electronic receipts row; cash in its own row')
-        row('income', 'Part A-P&L · item 62', 'Presumptive income (44ADA)', max(get('freelance_receipts') * D('0.5'), get('presumptive_profit')))
+        ada = 'Schedule BP · 44ADA' if simple else 'Part A-P&L · item 62'
+        row('income', ada, 'Gross receipts from profession (44ADA)', get('freelance_receipts'), 'Bank / electronic receipts row; cash in its own row')
+        row('income', ada, 'Presumptive income (44ADA)', max(get('freelance_receipts') * D('0.5'), get('presumptive_profit')))
     elif p.business_mode == 'actual':
         row('income', 'Part A-P&L', 'Gross receipts from profession', get('freelance_receipts'))
         row('income', 'Part A-P&L', 'Expenses (reviewed)', get('freelance_expenses'))
@@ -1060,7 +1129,7 @@ def portal_values(data, result, regime):
     row('income', 'Schedule VDA', 'Crypto gains (115BBH, 30%)', get('vda_profit'), 'One row per sale: dates, cost, sale value')
     # other sources
     os_ = 'Other sources' if simple else 'Schedule OS'
-    row('income', os_ + ' · 1a' if not simple else os_, 'Dividends (Indian + foreign, gross)', get('dividends') + get('foreign_dividends'), 'Pre-filled from AIS: check it', 'prefilled')
+    row('income', os_ + ' · 1a' if not simple else os_, 'Dividends (Indian + foreign, gross)', get('dividends') + get('foreign_dividends'), 'Pre-filled from AIS: check it' + ('. As a non-resident, enter them under income taxed at special rates: 115A(1)(a), 20%' if D(result['regimes'][regime].get('flat_dividends', 0)) else ''), 'prefilled')
     row('income', os_ + ' · 1b(i)' if not simple else os_, 'Interest from savings accounts', get('savings_interest'), 'Pre-filled from AIS: check every bank', 'prefilled')
     row('income', os_ + ' · 1b(ii)' if not simple else os_, 'Interest on deposits', get('deposit_interest'), 'Pre-filled from AIS', 'prefilled')
     row('income', os_ + ' · 1b' if not simple else os_, 'Other interest', get('other_interest'))
@@ -1076,18 +1145,30 @@ def portal_values(data, result, regime):
     # losses
     losses = result['capital_losses']
     bf = losses.get('brought_forward', {})
-    row('losses', 'Schedule BFLA', 'Earlier years’ short-term loss set off this year', bf.get('short_used'), 'Enter against the gains it reduces')
-    row('losses', 'Schedule BFLA', 'Earlier years’ long-term loss set off this year', bf.get('long_used'))
+    where = lambda kind: ', '.join(f'{_inr(x["amount"])} against {CG_LABELS[x["target"]].split(" (")[0].lower()}' for x in bf.get('used', []) if x['loss_kind'] == kind)
+    now = ', '.join(f'{_inr(x["amount"])} against {CG_LABELS[x["target"]].split(" (")[0].lower()}' for x in losses['allocation'])
+    row('losses', 'Schedule CG · table E', 'This year’s capital losses set off', sum((D(x['amount']) for x in losses['allocation']), ZERO), now + '. Check that the portal shows the same')
+    taken = {k: D(v) for k, v in _line(result, regime, 'capital_gains')['inputs']['other_losses_used'].items() if D(v)}
+    set_off = _line(result, regime, 'business_losses')
+    row('losses', 'Schedule CYLA', 'This year’s business loss set off against other income', D(set_off['amount']) if set_off else 0,
+        ('Of all losses, ' + ', '.join(f'{_inr(v)} goes against {CG_LABELS[k].split(" (")[0].lower()}' for k, v in taken.items()) + '. ' if taken else '') + 'Check that the portal shows the same')
+    row('losses', 'Schedule BFLA', 'Earlier years’ short-term loss set off this year', bf.get('short_used'), where('ST'))
+    row('losses', 'Schedule BFLA', 'Earlier years’ long-term loss set off this year', bf.get('long_used'), where('LT'))
+    row('losses', 'Schedule BFLA', 'Earlier years’ house-property loss set off this year', D(_line(result, regime, 'hp_allowed')['inputs'].get('loss_brought_forward_used', 0)), 'Against house-property income only')
     bi = _line(result, regime, 'business')['inputs']
     row('losses', 'Schedule BFLA', 'Earlier years’ business loss set off this year', D(bi.get('bf_business_used', 0)), 'Against business income only')
     row('losses', 'Schedule BFLA', 'Earlier years’ intraday loss set off this year', D(bi.get('bf_speculative_used', 0)), 'Against intraday profit only')
     lb = _line(result, regime, 'business_losses')
+    gone = _loses_carry_forward(data, result)   # a late first return keeps only the losses of earlier years
+    note = 'Earlier years’ unused loss. This year’s loss is lost in a late return' if gone else 'This year’s plus earlier years’ unused'
     if lb:
-        row('losses', 'Schedule CFL', 'Business loss to carry forward (8 years)', D(lb['inputs']['business_loss_carried_forward']), 'This year’s plus earlier years’ unused; only if filed by the due date')
-        row('losses', 'Schedule CFL', 'Intraday loss to carry forward (4 years)', D(lb['inputs']['speculative_loss_carried_forward']), 'Only if filed by the due date')
-    row('losses', 'Schedule CFL', 'House-property loss to carry forward (8 years)', D(result['regimes'][regime].get('house_loss_unabsorbed', 0)), 'Above the ₹2 lakh set-off limit, or with no other income to absorb it (section 71B)')
-    row('losses', 'Schedule CFL', 'This year’s short-term capital loss to carry forward', losses['short_term_unabsorbed'], 'Only if filed by the due date')
-    row('losses', 'Schedule CFL', 'This year’s long-term capital loss to carry forward', losses['long_term_unabsorbed'], 'Only if filed by the due date')
+        row('losses', 'Schedule CFL', 'Business loss to carry forward (8 years)', D(lb['inputs']['business_loss_carried_forward']) - (D(lb['inputs']['this_year_business_loss']) if gone else ZERO), note)
+        row('losses', 'Schedule CFL', 'Intraday loss to carry forward (4 years)', D(lb['inputs']['speculative_loss_carried_forward']) - (D(lb['inputs']['this_year_speculative_loss']) if gone else ZERO), note)
+    row('losses', 'Schedule CFL', 'House-property loss to carry forward (8 years)', D(result['regimes'][regime].get('house_loss_unabsorbed', 0)), 'Above the ₹2 lakh set-off limit, or with no other income to absorb it (section 71B)' if old else 'The return carries it forward, but whether the new regime lets you use it later is not settled (section 115BAC(3))')
+    row('losses', 'Schedule CFL', 'Earlier years’ house-property loss still unused', D(result['regimes'][regime].get('house_loss_bf_left', 0)), 'Keep it against its original year')
+    if not gone:
+        row('losses', 'Schedule CFL', 'This year’s short-term capital loss to carry forward', losses['short_term_unabsorbed'])
+        row('losses', 'Schedule CFL', 'This year’s long-term capital loss to carry forward', losses['long_term_unabsorbed'])
     row('losses', 'Schedule CFL', 'Earlier years’ short-term loss still unused', bf.get('short_remaining'), 'Keep it against its original year')
     row('losses', 'Schedule CFL', 'Earlier years’ long-term loss still unused', bf.get('long_remaining'), 'Keep it against its original year')
     # deductions

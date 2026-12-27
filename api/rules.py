@@ -1,6 +1,7 @@
 from datetime import date
 from pathlib import Path
 import hashlib
+import re
 import json
 import yaml
 
@@ -53,6 +54,8 @@ def load_pack(period):
             if key in rules: raise ValueError('Duplicate rule id: '+key)
             if not value.get('source_url','').startswith('https://') or value['status'] not in ('verified','unverified'):
                 raise ValueError('Invalid source or status: '+key)
+            # The files keep what each rule was checked against; people are shown only what the rule means.
+            value['note']=re.sub(r'\s*(?:Checked \d{4}-\d\d-\d\d:|Reviewed \d{4}-\d\d-\d\d by ).*','',value.get('note') or '',flags=re.S)
             rules[key]={**value,'file':file.name,'effective_from':doc['effective_from'],'effective_to':doc['effective_to']}
     manifest['content_hash']=digest.hexdigest()
     if manifest['status']=='verified':

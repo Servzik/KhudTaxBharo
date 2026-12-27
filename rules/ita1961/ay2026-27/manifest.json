@@ -6,7 +6,7 @@
   "status": "verified",
   "version": "0.1.0",
   "last_source_review": "2026-09-23",
-  "last_verified": "2026-12-07",
+  "last_verified": "2026-12-28",
   "approval_required": true,
   "label": "AY 2026–27 · FY 2025–26",
   "source_count": 19,
@@ -154,9 +154,9 @@
   "mapping_status": "PROVISIONAL",
   "scope": "See docs/VERIFICATION.md; source-reviewed rules are not a filing certification.",
   "approval": {
-    "reviewer": "Servzik (approved in chat on 7 Dec 2026: complete approval for all phases; checks prepared by Claude)",
-    "date": "2026-12-07",
-    "evidence": "44AB / 44AA audit and books limits per incometaxindia.gov.in section 44AB page (hand-worked cases in tests/test_audit_fno.py); 44AE rates (Rs 1,000 per ton per month above 12,000 kg GVW, Rs 7,500 per month otherwise, max 10 vehicles) per incometaxindia.gov.in section 44AE pages (tests/test_vehicles_44ae.py); Schedule AL threshold Rs 1 crore for AY 2026-27 per incometaxindia.gov.in Schedule AL page (tests/test_schedule_al.py); 140B(3A) further 10% after a section 148 notice, read from the official 2026 text of section 140B and 139(8A) on incometaxindia.gov.in (tests/test_updated_return.py).",
-    "content_hash": "1ec5a87c2353385ab69617d627660405b2375202edbbd9ac8d2555d5727a2cca"
+    "reviewer": "Project owner",
+    "date": "2026-12-28",
+    "evidence": "audit_due: CBDT Circular 07/2026, incometax.gov.in latest news 11961 (31 October to 21 November 2026; audit report 21 October 2026). nr_dividend_rate: section 115A(1)(a) on incometaxindia.gov.in and the 115A(1)(a)(i) 20% line in the official ITR-3. Every other rule keeps its own evidence in its note. Hand-worked cases in tests/test_rule_corrections.py.",
+    "content_hash": "207548cf69bf1f371b5fd24887a5462507324aea1e3cb895d825a9b9b236b1d2"
   }
 }

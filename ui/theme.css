@@ -83,7 +83,7 @@ td .help-button{min-width:28px;text-align:center}
 .tabs button.active{border-color:var(--brand);color:var(--ink)}
 @media (min-width:1000px){
  .frame{grid-template-columns:230px minmax(0,1fr)}
- .rail{display:block;position:sticky;top:65px;align-self:start;max-height:calc(100vh - 65px);overflow:auto;padding:28px 0}
+ .rail{display:block;position:sticky;top:65px;align-self:start;max-height:calc(100vh - 65px);overflow:auto;scrollbar-width:thin;scrollbar-color:#c3d3c7 transparent;padding:28px 0}
  .tabs,.step-menu{display:none}
  .frame.single{grid-template-columns:minmax(0,1fr)}
 }

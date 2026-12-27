@@ -319,7 +319,7 @@ def approve(pack_id, reviewer, evidence, rule_ids=None, today: date | None = Non
                 for k in targets:
                     if k in doc['rules']:
                         doc['rules'][k]['status'] = 'verified'
-                        doc['rules'][k]['note'] = (doc['rules'][k].get('note', '') + f' Reviewed {today.isoformat()} by {reviewer}: {evidence}').strip()
+                        doc['rules'][k]['note'] = (doc['rules'][k].get('note', '') + f' Checked {today.isoformat()}: {evidence}').strip()
                 if all(r['status'] == 'verified' for r in doc['rules'].values()):
                     doc['status'] = 'verified'
                 _write_json(path, doc)

@@ -38,7 +38,7 @@ def items_add_up(p, r):
 def test_fno_turnover_above_10_crore_needs_an_audit():
     r, p = run(ret({'salary': 1200000, 'fno_profit': 400000, 'fno_turnover': 120000000}))
     assert r['audit']['applies'] and '44AB(a)' in r['audit']['reasons'][0]
-    assert r['due_date'] == PACK['rules']['audit_due']['value']                      # 31 October
+    assert r['due_date'] == PACK['rules']['audit_due']['value']                      # 21 November, as extended
     assert any('A tax audit applies' in c for c in r['cautions']) and r['status'] == 'INCOMPLETE'
     by = {x['item']: x for x in p['portal_values']}
     assert by['Liable for audit (section 44AB)?']['text'] == 'Yes' and by['F&O turnover']['amount'] == D('120000000')

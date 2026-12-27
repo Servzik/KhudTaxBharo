@@ -45,6 +45,19 @@ def test_filing_is_only_assumed_when_income_or_foreign_holdings_require_it():
     assert D(r['regimes']['new']['fees']) == 0
 
 
+def test_the_duty_to_file_does_not_depend_on_the_regime_or_the_order_of_losses():
+    # ₹5.25 lakh of income means a return is due, even though old-regime deductions bring the taxed figure to ₹3.25 lakh.
+    r, _ = run(salaried({'salary': '600000', '80c': '150000', '80ccd1b': '50000', '80d_self': '25000'}))
+    assert D(r['regimes']['old']['total_income']) == 325000 and D(r['regimes']['new']['total_income']) == 525000
+    assert D(r['regimes']['new']['fees']) == 5000 and D(r['regimes']['old']['fees']) == 1000
+    # Losses that can be used in several orders are worked out several times; the fee and the question still come once.
+    r, p = run(salaried({'salary': '900000', 'fno_profit': '-200000', 'fno_turnover': '3000000', 'stcg_111a': '300000', 'stcg_other': '-50000', 'tds': '20000'}))
+    assert D(r['regimes']['new']['fees']) == 5000 and not [b for b in r['blockers'] if MANDATORY in b]
+    assert D(r['regimes']['new']['estimated_balance']) == D(p['deadline']['if_filed_today']['estimated_balance'])
+    r, _ = run(salaried({'salary': '200000', 'fno_profit': '-20000', 'fno_turnover': '300000', 'stcg_111a': '30000'}))
+    assert len([b for b in r['blockers'] if MANDATORY in b]) == 1
+
+
 def test_final_checks_finish_when_the_app_decides_about_an_audit():
     done = apply(GuidedUpdate(data=salaried({'salary': '1500000'}), step='finish',
                               answers={'income_complete': 'yes', 'reconciled': 'yes', 'audit': 'unconfirmed', 'filing_required': 'unconfirmed'}))
