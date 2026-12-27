@@ -117,7 +117,7 @@ class GuidedUpdate(Model):
     step: str = Field(max_length=30)
     values: dict[str, str] = Field(default_factory=dict, max_length=12)
     answers: dict[str, str] = Field(default_factory=dict, max_length=12)
-    sources: list[str] | None = Field(default=None, max_length=8)
+    sources: list[str] | None = Field(default=None, max_length=10)
     source: str | None = Field(default=None, max_length=200)  # where reviewed amounts came from, e.g. a Form 16
 
 def records(data, key):
@@ -364,7 +364,8 @@ def apply(update: GuidedUpdate):
     if step=='freelance': complete=complete and (p.eligible_profession_confirmed if p.business_mode=='44ada' else p.business_expenses_reviewed)
     if step=='payments': complete=complete and a.get('extra_payments') in ('yes','no')
     if step=='payments' and any(a.get(k)=='unknown' for k in ('deducted','collected')): complete=False
-    if step=='finish': complete=p.income_complete and p.reconciliation_complete and p.audit!='unconfirmed' and p.filing_required!='unconfirmed'
+    # Audit and filing duty are worked out from the figures; compute() asks its own question when it cannot tell.
+    if step=='finish': complete=p.income_complete and p.reconciliation_complete
     data.guide.completed=[s for s in data.guide.completed if s!=step and s in steps(data)]
     if complete: data.guide.completed.append(step)
     return ReturnData.model_validate(data.model_dump())

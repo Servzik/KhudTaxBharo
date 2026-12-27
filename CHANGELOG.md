@@ -2,6 +2,19 @@
 
 ## 1.2.0
 
+**A new design**
+- Start answering straight away. You set a passphrase only when you choose to save.
+- **Your tax so far** sits beside the questions and updates as you type.
+- The first page works out the tax on a salary before you start anything.
+- **File it** opens one step at a time, with the portal's values inside the step that needs them.
+- Choices are shown in full instead of in drop-down lists.
+- A new home page, larger text, stronger contrast and bigger buttons on phones.
+
+**Fixed**
+- The estimate could leave out the late-filing fee that **File it** included, so the two showed different amounts. They now always agree.
+- **Final checks** could stay unfinished after every question was answered.
+- Choosing nine or more kinds of income gave an "Invalid input" error.
+
 **Tax year 2026–27, the first under the Income-tax Act, 2025**
 - 100 of 102 rules are now confirmed against the new Act and Rules. The other two wait for the ITR forms, so figures stay marked as a draft.
 - "What changed this year" lists the changes that affect you, with the section for each.

@@ -53,14 +53,12 @@
   const baseRender = render;
   render = function () {
     baseRender();
-    for (const selector of ['.offline-label', '.trust', '.lead']) document.querySelectorAll(selector).forEach(box => {
+    document.querySelectorAll('[data-place]').forEach(box => {
       for (const node of box.childNodes) if (node.nodeType === Node.TEXT_NODE) node.nodeValue = here(node.nodeValue);
     });
-    const footer = document.querySelector('.guided-footer > span');
-    if (footer?.textContent === 'Saved steps are encrypted locally') footer.textContent = 'Saved in this browser, encrypted';
-    document.querySelector('.made-by')?.insertAdjacentHTML('beforeend', ' · <a href="https://github.com/Servzik/TaxoraX/releases/latest" target="_blank" rel="noopener noreferrer">Desktop version</a>');
+    document.querySelector('.made-by')?.insertAdjacentHTML('beforeend', ' <a href="https://github.com/Servzik/TaxoraX/releases/latest" target="_blank" rel="noopener noreferrer">Desktop version</a>');
     if (state.session?.unlocked && read().changed && screen !== 'questions') {
-      document.querySelector('.tx-view')?.insertAdjacentHTML('afterbegin', `<div class="backup-bar" role="status"><span><strong>Your return is saved only in this browser.</strong> ${losing}</span><button class="btn compact" type="button" data-action="backup">Download backup</button></div>`);
+      document.querySelector('#notices')?.insertAdjacentHTML('afterbegin', `<div class="backup-bar" role="status"><span><strong>Your return is saved only in this browser.</strong> ${losing}</span><button class="btn compact" type="button" data-action="backup">Download backup</button></div>`);
     }
   };
 })();

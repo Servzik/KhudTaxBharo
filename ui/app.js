@@ -15,7 +15,7 @@ async function api(path,options={}){
   const headers={'X-ITR-Token':state.session?.token||'',...options.headers};
   if(options.body&&typeof options.body==='string')headers['Content-Type']='application/json';
   const response=await fetch(path,{...options,headers});
-  if(!response.ok){let error;try{error=await response.json()}catch{error={detail:'Local server request failed.'}}if(response.status===423){state.session.unlocked=false;await loadReturn('demo')}const err=Error(error.detail||'Request failed.');err.code=error.code;throw err;}
+  if(!response.ok){let error;try{error=await response.json()}catch{error={detail:'Local server request failed.'}}if(response.status===423){state.session.unlocked=false;if(state.data?.profile.id!=='draft')await loadReturn('demo')}const err=Error(error.detail||'Request failed.');err.code=error.code;throw err;}
   return response;
 }
 async function json(path,options={}){return (await api(path,options)).json()}

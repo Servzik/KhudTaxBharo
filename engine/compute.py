@@ -125,6 +125,12 @@ def vehicles_income(data, n, a):
     return {'rows': rows, 'deemed': deemed, 'income': offered if lower else max(deemed, offered), 'lower': lower}
 
 
+def filing_is_mandatory(data, total_income, exemption):
+    """Income above the basic exemption, or foreign holdings of an ordinarily resident person, make filing compulsory."""
+    foreign = (data.profile.foreign_assets or data.foreign_assets) and data.profile.residency not in ('NR', 'RNOR')
+    return total_income > exemption or bool(foreign)
+
+
 def audit_check(p, a, answers, n, ae=None):
     """Section 44AB (audit) and 44AA (books): reasons, or None when a fact is still missing.
     44AE vehicles stay outside the turnover test (44AE(6)); only a lower declared profit brings an audit (44AB(c))."""
@@ -302,8 +308,7 @@ def compute(data: ReturnData, pack: dict, today: date, relief: bool = True):
         audit_yes = audit['required']
     if audit_yes:
         blockers.append('A tax audit applies' + (': ' + '; '.join(audit['reasons']) if audit['reasons'] else '') + '. A chartered accountant must audit your accounts and file the audit report (Form 3CA/3CB with 3CD) before your return, which is then due by 31 October.' + (' A late report costs a fee of ₹75,000, or ₹1,50,000 after a month (section 428(c)).' if year['act'] == '2025' else '') + ' Your full computation and a CA hand-off pack are ready under File it.')
-    if p.filing_required == 'unconfirmed':
-        blockers.append('Confirm whether filing is mandatory before calculating a late fee.')
+    must_file = p.filing_required == 'yes'
     if p.carry_forward_loss and not (a['bf_stcl'] or a['bf_ltcl']):
         blockers.append('Brought-forward loss vintage, due-date eligibility and schedules require review; no prior losses have been applied.')
     for c in p.complexities:
@@ -506,6 +511,9 @@ def compute(data: ReturnData, pack: dict, today: date, relief: bool = True):
         specials={k:gains[k] for k in ('stcg_111a','foreign_ltcg','ltcg_other','ltcg_112a')}
         total_raw=ordinary+sum(specials.values(),ZERO)+special_extra
         total=round_step(total_raw.quantize(D('1'),rounding=ROUND_DOWN),n('round_income'))
+        if regime=='new' and p.filing_required=='unconfirmed':   # work it out where the figures settle it, ask only when they do not
+            must_file=filing_is_mandatory(data,total,D(r('new_slabs')[0][0]))
+            if not must_file: blockers.append('Confirm whether filing is mandatory before calculating a late fee.')
         ordinary=max(ZERO,ordinary+(total-total_raw))
         line('total_income','Total taxable income',total,{'ordinary_income':ordinary,'special_capital_gains':specials,'VDA_and_winnings':special_extra,'before_rounding':total_raw},['round_income'],'Ignore paise, then round total income to nearest ten')
         slab_age=p.age if resident else 'under60'   # higher senior exemptions are for residents only
@@ -633,7 +641,7 @@ def compute(data: ReturnData, pack: dict, today: date, relief: bool = True):
             msg='234C timing relief for irregular gains/dividends needs a dated income allocation. Interest shown is an upper-bound estimate.'
             if msg not in blockers: blockers.append(msg)
         late_fee=ZERO
-        if (p.return_kind in ('original','belated') or (p.return_kind=='updated' and data.updated.earlier_return!='yes')) and p.filing_date>due and p.filing_required=='yes':
+        if (p.return_kind in ('original','belated') or (p.return_kind=='updated' and data.updated.earlier_return!='yes')) and p.filing_date>due and must_file:
             late_fee=n('late_fee_low') if total<=n('late_fee_low_income') else n('late_fee_high')
         revised_fee=ZERO
         if p.return_kind=='revised' and p.filing_date>date.fromisoformat(r('revised_fee_after')):

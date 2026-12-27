@@ -88,7 +88,7 @@ def test_links_work_in_a_sub_folder(site):
         text = f.read_text(encoding='utf-8')
         assert '/static/' not in text and 'href="/"' not in text, f.name
     order = re.findall(r'src="static/(\w+)\.js', (site / 'index.html').read_text(encoding='utf-8'))
-    assert order == ['boot', 'app', 'guided', 'scenes', 'makeover', 'online']
+    assert order == ['boot', 'app', 'guided', 'scenes', 'screens', 'online']
 
 
 def test_bundle_has_the_rules_and_nothing_private(site):

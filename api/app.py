@@ -164,6 +164,21 @@ def create_app(vault_path=None):
             vault.data['returns'].append(data.model_dump(mode='json')); vault.save(); state['revision']+=1
             return summary(data)
 
+    def check_saved(data):
+        if len({s.regime for s in data.portal_snapshots}) != len(data.portal_snapshots) or any(s.period!=data.profile.period for s in data.portal_snapshots):
+            raise HTTPException(400,'Use at most one comparison per regime for the same income period.')
+        for e in data.entries:
+            if e.category not in FIELDS or (e.amount<0 and e.category not in SIGNED): raise HTTPException(400,'Invalid category or negative amount.')
+
+    @app.post('/api/returns/save-draft')
+    def save_draft(data:ReturnData):
+        # A return started before there was a vault. It gets its own ID here; the answers are kept as they are.
+        with mutex:
+            require_vault(); check_saved(data)
+            data.profile.id=Profile().id
+            vault.data['returns'].append(data.model_dump(mode='json')); vault.save(); state['revision']+=1
+            return summary(data)
+
     @app.get('/api/returns/{return_id}')
     def get_return(return_id:str): return summary(find_return(return_id))
 
@@ -173,10 +188,7 @@ def create_app(vault_path=None):
             require_vault()
             if body.revision!=state['revision']: raise HTTPException(409,'This return changed in another tab. Reload before saving.')
             if body.data.profile.id!=return_id: raise HTTPException(400,'Return ID mismatch.')
-            if len({s.regime for s in body.data.portal_snapshots}) != len(body.data.portal_snapshots) or any(s.period!=body.data.profile.period for s in body.data.portal_snapshots):
-                raise HTTPException(400,'Use at most one comparison per regime for the same income period.')
-            for e in body.data.entries:
-                if e.category not in FIELDS or (e.amount<0 and e.category not in SIGNED): raise HTTPException(400,'Invalid category or negative amount.')
+            check_saved(body.data)
             for index,item in enumerate(vault.data['returns']):
                 if item['profile']['id']==return_id:
                     if item.get('entries')!=body.data.model_dump(mode='json')['entries']:

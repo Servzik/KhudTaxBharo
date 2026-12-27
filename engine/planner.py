@@ -114,13 +114,13 @@ def _deadline(data, result, pack, today):
     # or return type does not hide the fee and interest that now apply.
     filed_today, projected = result, None
     if stage != 'on_time':
-        from .compute import compute
+        from .compute import compute, filing_is_mandatory
         copy = data.model_copy(deep=True)
         cp = copy.profile
         cp.filing_date = max(cp.filing_date, today)
         if cp.return_kind in ('original', 'belated'):
             cp.return_kind = kind if kind != 'updated' else cp.return_kind
-        mandatory = D(result['regimes']['new']['total_income']) > D(rules['new_slabs']['value'][0][0]) or ((p.foreign_assets or data.foreign_assets) and p.residency not in ('NR', 'RNOR'))
+        mandatory = filing_is_mandatory(data, D(result['regimes']['new']['total_income']), D(rules['new_slabs']['value'][0][0]))
         if cp.filing_required == 'unconfirmed' and mandatory:
             cp.filing_required = 'yes'
         filed_today = compute(copy, pack, today)
@@ -823,7 +823,7 @@ def filing_steps(data, result, pack, today, info=None):
             f'Pay {_inr(up["payable"])} through e-Pay Tax as self-assessment tax (300) for this assessment year. That covers the tax, interest, fee and the {D(up["rate"]) * 100:.0f}% additional tax.',
             'Then file it: e-File → Income Tax Returns → File Income Tax Return → this assessment year → “Updated return under section 139(8A)”. Choose the reason for updating (income not reported, wrong head of income, and so on).',
             'Enter the challan details in the ITR-U. One updated return is allowed per year, so check every figure first.'])
-    step('fill', f'Fill {form} on the portal', file_items, 'Use “Fill the portal” above: copy each value and tick it off.')
+    step('fill', f'Fill {form} on the portal', file_items, 'Use “Fill the portal” below: copy each value and tick it off.')
 
     step('compare', 'Compare the portal totals with this app', [
         f'Part B-TI total income should be about {_inr(res["total_income"])}; Part B-TTI tax liability about {_inr(res["annual_tax"])}.',

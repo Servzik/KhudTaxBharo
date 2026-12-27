@@ -47,7 +47,7 @@ The page brings the whole tax engine into your browser and works there. Your ret
 | Scanned (photo) PDFs | No | Yes |
 | Works without internet | No | Yes, after setup |
 
-With either one, download an **Encrypted backup** and keep it somewhere safe. A backup from one opens in the other.
+With either one, **download a backup** and keep it somewhere safe. A backup from one opens in the other.
 
 ### Desktop
 
@@ -77,7 +77,7 @@ cd TaxoraX-*/
 
 #### Updating
 
-Your returns are in the `data` folder inside the TaxoraX folder, so a new download starts empty. Before you switch, save **My returns → Encrypted backup** in the old version, then restore it in the new one.
+Your returns are in the `data` folder inside the TaxoraX folder, so a new download starts empty. Before you switch, save **My returns → Download a backup** in the old version, then restore it in the new one.
 
 ## How it works
 
@@ -138,7 +138,7 @@ The pictures use made-up figures.
 
 - Returns are encrypted with AES-256-GCM, using a key made from your passphrase. The desktop version keeps them in `data/local.vault`. The online version keeps the same encrypted file in your browser's storage.
 - The online page is blocked from connecting to any site but its own, so it can't send your details elsewhere in the background.
-- **If you forget the passphrase, nobody can recover the file.** Keep a copy from **My returns → Encrypted backup**.
+- **If you forget the passphrase, nobody can recover the file.** Keep a copy from **My returns → Download a backup**.
 - The desktop version only answers to your own computer (`127.0.0.1`).
 - Document passwords, and the name, PAN and birth date for the ITR-1 file, are used once and never saved.
 - Exported worksheets and the ITR-1 file are normal, readable files. Store them carefully.

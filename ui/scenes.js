@@ -127,26 +127,3 @@ function scene(key) {
   const body = SCENES[key];
   return body ? `<svg class="scene" viewBox="0 0 240 130" aria-hidden="true" focusable="false" font-family="Segoe UI,Arial,sans-serif">${body}</svg>` : '';
 }
-
-// Lift the step's title and subtitle into an illustrated header with "You'll need" chips.
-function decorateStep() {
-  const form = document.querySelector('#guide-form');
-  if (!form || form.querySelector('.step-hero')) return;
-  const h1 = form.querySelector('h1'), sub = form.querySelector('.question-subtitle');
-  if (!h1) return;
-  const steps = state.guide.steps, i = steps.indexOf(question), needs = NEEDS[question] || [];
-  const hero = document.createElement('div');
-  hero.className = 'step-hero step-' + question;
-  hero.innerHTML = `<div class="step-hero-text"><span class="step-eyebrow">Step ${i + 1} of ${steps.length}</span></div><div class="step-hero-art">${scene(question)}</div>`;
-  const text = hero.querySelector('.step-hero-text');
-  text.appendChild(h1);
-  if (sub) text.appendChild(sub);
-  if (needs.length) {
-    const box = document.createElement('div');
-    box.className = 'needs';
-    box.innerHTML = `<span class="needs-label">You’ll need</span>${needs.map(([label, icon]) => `<span class="need-chip">${ic(icon)}${esc(label)}</span>`).join('')}`;
-    text.appendChild(box);
-  }
-  const banner = form.querySelector('.todo-banner');
-  (banner || form.querySelector('input[name=step]')).after(hero);
-}
