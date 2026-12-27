@@ -14,7 +14,6 @@ from api.rules import load_pack
 from conftest import case
 from engine.compute import compute
 from engine.period import info
-from engine.planner import _inr, statement
 
 CASES = [(p.parent.name, doc, c) for p in sorted((Path(__file__).parent / 'golden').glob('*/official_calculator.json'))
          for doc in [json.loads(p.read_text(encoding='utf-8'))] for c in doc['cases']]
@@ -35,19 +34,3 @@ def test_matches_official_calculator(period, doc, c):
     lines = {l['id']: l['amount'] for l in result['regimes']['new']['trace']}
     for key, value in c.get('detail', {}).items():
         assert lines[LINE[key]] == D(value), key
-
-
-@pytest.mark.parametrize('period', ['ay2026-27', 'ty2026-27'])
-def test_rebate_limit_counts_gains_and_the_difference_is_explained(period):
-    doc = json.loads((Path(__file__).parent / 'golden' / period / 'official_calculator.json').read_text(encoding='utf-8'))
-    pack, filing = load_pack(period), date(info(period)['fy1'], 7, 31)
-    for c in doc['rebate_limit_differs']['cases']:
-        data = case(c['income'], period=period, filing_date=filing)
-        result = compute(data, pack, filing)
-        assert result['regimes']['new']['annual_tax'] == D(c['app'])
-        note = [r for r in statement(data, result, pack, 'new') if r['label'].startswith('Why the')]
-        gap = int(c['app']) - int(c['calculator'])
-        assert len(note) == 1 and note[0]['amount'] is None and _inr(gap) in note[0]['note']
-    for plain in ({'other_income': '1300000'}, {'other_income': '1210000'}, {'other_income': '900000', 'stcg_111a': '100000'}, {'other_income': '3000000', 'ltcg_other': '100000'}):
-        data = case(plain, period=period, filing_date=filing)
-        assert not any(r['label'].startswith('Why the') for r in statement(data, compute(data, pack, filing), pack, 'new'))

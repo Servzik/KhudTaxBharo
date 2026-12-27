@@ -91,37 +91,40 @@
     "rebate": "50000",
     "cess": "550"
    }
+  },
+  {
+   "id": "gains_15L_slab_income_10L",
+   "calculator": "advance",
+   "checked": "2026-12-27",
+   "income": {
+    "other_interest": "1000000",
+    "ltcg_other": "500000"
+   },
+   "age": "under60",
+   "new": "65000"
+  },
+  {
+   "id": "gains_12_1L_slab_income_12L",
+   "calculator": "advance",
+   "checked": "2026-12-27",
+   "income": {
+    "other_interest": "1200000",
+    "ltcg_other": "10000"
+   },
+   "age": "under60",
+   "new": "1300"
+  },
+  {
+   "id": "gains_12_6L_slab_income_12_1L",
+   "calculator": "advance",
+   "checked": "2026-12-27",
+   "income": {
+    "other_interest": "1210000",
+    "ltcg_other": "50000"
+   },
+   "age": "under60",
+   "new": "16900"
   }
  ],
- "due_date_shown": "31-Jul-2026 u/s 139(1)",
- "rebate_limit_differs": {
-  "checked": "2026-12-27",
-  "what": "The Advance calculator tests the 12,00,000 rebate limit against slab income only. The Act (87A; section 156(2)(b) of the 2025 Act) and the department’s validation rules for AY 2026-27 (ITR-2 rule 484, ITR-3 rule 988) say total income, so this app does too and shows more tax in these cases.",
-  "cases": [
-   {
-    "income": {
-     "other_interest": "1000000",
-     "ltcg_other": "500000"
-    },
-    "calculator": "65000",
-    "app": "106600"
-   },
-   {
-    "income": {
-     "other_interest": "1200000",
-     "ltcg_other": "10000"
-    },
-    "calculator": "1300",
-    "app": "10400"
-   },
-   {
-    "income": {
-     "other_interest": "1210000",
-     "ltcg_other": "50000"
-    },
-    "calculator": "16900",
-    "app": "62400"
-   }
-  ]
- }
+ "due_date_shown": "31-Jul-2026 u/s 139(1)"
 }

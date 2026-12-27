@@ -8,7 +8,7 @@
 |---|---|---|
 | **CPC intimation u/s 143(1)** for one real ITR-3, the department's "As computed" column. The amounts are private, so the case is kept out of this repository | 44ADA income; intraday (speculative) income; interest and dividends; current-year capital loss set-off and the short- and long-term losses carried forward; crypto (VDA) at 30%; 87A rebate limited to slab tax; cess; total income and tax, to the rupee; ITR-3 due date 31 Aug 2026 | A made-up case with the same mix of income: `tests/golden/ay2026-27/cases.json` → `itr3_profession_losses_crypto`. Put your own intimation in `tests/private/` to run it locally |
 | **Official Income & Tax Calculator** (Advance), ₹12.1 lakh filed 6 Dec 2026 | Slab tax; rebate marginal relief; cess; 234A ₹520, 234B ₹936, 234C ₹521, 234F ₹5,000; total ₹17,380; non-business due date 31 Jul 2026 | `tests/golden/ay2026-27/official_calculator.json` |
-| **Official calculator** (Advance), 4 cases with gains, read 27 Dec 2026 | 111A at 20%; 112 and 112A at 12.5% with the ₹1.25 lakh exemption; basic exemption used against gains; rebate limited to slab tax; rebate marginal relief with gains | same file |
+| **Official calculator** (Advance), 7 cases with gains, read 27 Dec 2026 | 111A at 20%; 112 and 112A at 12.5% with the ₹1.25 lakh exemption; basic exemption used against gains; rebate limited to slab tax; rebate marginal relief with gains | same file |
 | **Filed ITR-3**, Schedule FA heading | Schedule FA covers the calendar year ending 31 Dec 2025 | (`fa_calendar_year` rule) |
 
 ## Tax Year 2026-27 (Income-tax Act 2025)
@@ -17,17 +17,20 @@
 |---|---|---|
 | **Official calculator** (Basic), 8 cases | Both regimes' slabs at ₹7L, ₹12L, ₹13L, ₹17.25L, ₹25L and ₹50.1L; old-regime senior and super-senior exemptions | `tests/golden/ty2026-27/official_calculator.json` |
 | **Official calculator** (Advance), 3 cases | Section 156 rebate with marginal relief at ₹12.1L; surcharge with marginal relief at ₹50.1L and ₹1.001 crore | same file |
-| **Official calculator** (Advance), 4 cases with gains, read 27 Dec 2026 | Sections 196, 197 and 198: the same points as for AY 2026-27 above | same file |
+| **Official calculator** (Advance), 7 cases with gains, read 27 Dec 2026 | Sections 196, 197 and 198: the same points as for AY 2026-27 above | same file |
 | **The Act and Rules as published by the department**, read 27 Dec 2026 | 100 of 102 rules, each with its section and page. `al_income_limit` and `fa_calendar_year` wait for the ITR forms | `tests/test_tax_year_2026_27.py` |
 | Calculator form | Due date 31 Jul 2027 under section 263(1) | — |
 
 The Basic calculator skips surcharge marginal relief at ₹1 crore, as its own note says: it shows ₹30,89,268. The Advance calculator applies it and gives ₹29,61,920, the same as this app.
 
-## One known difference from the official calculator
+## The ₹12 lakh rebate limit with gains
 
-For both years, the Advance calculator tests the ₹12 lakh rebate limit against slab income only. With ₹10 lakh of slab income and ₹5 lakh of other long-term gains it shows ₹65,000; this app shows ₹1,06,600.
+The new-regime limit can be read two ways when a return has gains, crypto or winnings.
 
-This app counts the gains, because the law says "total income" (section 87A; section 156(2)(b) of the 2025 Act). So do the department's published validation rules for AY 2026-27: ITR-2 rule 484 and ITR-3 rule 988. The app explains the difference in the tax breakdown. The cases are in `official_calculator.json` under `rebate_limit_differs`. No department-processed return with this mix has been checked yet.
+- **Leaving them out** gives less tax. The department's Advance calculator does this for both years (read 27 December 2026). Its AY 2026-27 checks for ITR-1 (rule 191) and ITR-4 (rule 227) say "excluding LTCG".
+- **Counting them** gives more tax. Section 87A says "total income", and so do section 156(2)(b) of the 2025 Act, ITR-2 rule 484 and ITR-3 rule 988.
+
+The app uses the department's figure and shows the higher one as a risk. `tests/test_rebate_limit.py` holds the calculator's results. The calculator has no crypto field, so crypto follows the same rule without a direct check. No processed return with this mix has been checked yet. Versions before 1.1.1 showed only the higher figure.
 
 ## Not yet independently checked
 
