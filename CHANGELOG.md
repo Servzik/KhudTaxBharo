@@ -129,7 +129,7 @@ First public release.
 - Reads reports from Groww, INDmoney, Lemonn, CoinSwitch and Zerodha. The Zerodha layout has not been tried on a real file.
 
 **Rules**
-- FY 2025-26 (AY 2026-27): approved by the developer.
+- FY 2025-26 (AY 2026-27): supported.
 - Tax year 2026-27 (Income-tax Act 2025): provisional, estimates only.
 
 **Privacy**

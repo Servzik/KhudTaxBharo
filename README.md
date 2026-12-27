@@ -120,7 +120,7 @@ The pictures use made-up figures.
 
 | Year | Status |
 |---|---|
-| **FY 2025–26 (AY 2026–27)** | Supported. Rules approved by the developer. |
+| **FY 2025–26 (AY 2026–27)** | Supported. |
 | **Tax year 2026–27** (Income-tax Act 2025) | Ready for estimates, planning and advance tax. 101 of 103 rules are confirmed against the new Act; the other two wait for the department to publish the ITR forms. Figures are marked as a draft until then. |
 
 ### Known limits
