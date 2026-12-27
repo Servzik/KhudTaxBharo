@@ -251,3 +251,9 @@ class ReturnData(Model):
     al: AssetsLiabilities = Field(default_factory=AssetsLiabilities)
     updated: UpdatedReturn = Field(default_factory=UpdatedReturn)
     guide: Guide = Field(default_factory=Guide)
+
+    @property
+    def has_business(self) -> bool:
+        """Any business or professional income: freelance, a shop, goods vehicles, F&O or intraday."""
+        return self.profile.business_mode != 'none' or bool(self.vehicles) or any(
+            e.amount and e.role == 'input' and e.category in ('freelance_receipts', 'business_turnover', 'fno_profit', 'intraday_profit') for e in self.entries)

@@ -121,7 +121,7 @@ The pictures use made-up figures.
 | Year | Status |
 |---|---|
 | **FY 2025–26 (AY 2026–27)** | Supported. Rules approved by the developer. |
-| **Tax year 2026–27** (Income-tax Act 2025) | Ready for estimates, planning and advance tax. 100 of 102 rules are confirmed against the new Act; the other two wait for the department to publish the ITR forms. Figures are marked as a draft until then. |
+| **Tax year 2026–27** (Income-tax Act 2025) | Ready for estimates, planning and advance tax. 101 of 103 rules are confirmed against the new Act; the other two wait for the department to publish the ITR forms. Figures are marked as a draft until then. |
 
 ### Known limits
 
@@ -132,6 +132,8 @@ The pictures use made-up figures.
 - ITR-U interest is an estimate when an earlier return exists.
 - The extra tax on share buybacks for promoters and holders of more than 10% is not calculated.
 - Unlisted bonds and market-linked debentures are not a separate choice. Their gains are always short-term.
+- Some old-regime deductions are not covered: 80DD, 80DDB, 80U, 80GG, 80EE, 80EEA, 80EEB, 80GGA, 80GGC and 80CCH.
+- Gains of non-residents on shares bought in foreign currency are worked out in rupees only.
 - HUFs, firms and companies are not supported.
 
 ## Your privacy
@@ -147,7 +149,7 @@ More in [SECURITY.md](SECURITY.md).
 
 ## How the numbers are checked
 
-The test suite includes results from the department's own calculator, hand-worked cases and randomly generated returns. One real ITR-3 was also matched to its 143(1) intimation, to the rupee, and two made-up ITR-1 files were checked screen by screen in the department's own filing tool. GitHub runs the tests on Windows, Mac and Linux. [docs/VERIFICATION.md](docs/VERIFICATION.md) lists what has been checked independently and what has not.
+The test suite includes results from the department's own calculator, hand-worked cases and randomly generated returns. One real ITR-3 was also matched to its 143(1) intimation, to the rupee, and two made-up ITR-1 files were checked screen by screen in the department's own filing tool. In December 2026 four independent AI reviews worked through hundreds of cases against the law and the department's published checks, and the problems they found were fixed. GitHub runs the tests on Windows, Mac and Linux. [docs/VERIFICATION.md](docs/VERIFICATION.md) lists what has been checked independently and what has not.
 
 ## For developers
 

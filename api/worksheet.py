@@ -79,7 +79,7 @@ def export_xlsx(data,result,regime):
                ('Business loss brought forward',a_.get('bf_business_loss'),'From Schedule CFL of earlier returns'),('Intraday loss brought forward',a_.get('bf_speculative_loss'),''),
                ('Business loss carried forward',(result.get('business_losses') or {}).get('carried_forward'),'Only if the return is filed by the due date'),
                ('Intraday loss carried forward',(result.get('business_losses') or {}).get('speculative_carried_forward'),''),
-               ('Due date used',result.get('due_date'),'31 October for audit cases; audit report one month earlier')]
+               ('Due date used',result.get('due_date'),'For audit cases, the audit report is due one month earlier')]
         for r_ in rows_: ca.append([law_text(r_[0],data.profile.period),safe_cell(str(r_[1])) if r_[1] is not None else '',safe_cell(r_[2])])
     fa=wb.create_sheet('Foreign assets'); fa.append(['Name','Country','Type','Calendar year','Initial INR','Peak INR','Closing INR','Gross income INR','Gross proceeds INR','FX evidence','Confirmed'])
     for a in data.foreign_assets: fa.append([safe_cell(a.name),a.country,a.kind,a.calendar_year,a.initial_value,a.peak_value,a.closing_value,a.gross_income,a.gross_proceeds,safe_cell(a.fx_evidence),a.evidence.confirmed])

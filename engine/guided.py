@@ -45,10 +45,10 @@ FIELDS = {
  'tcs': ('Indian tax collected (TCS)', 'Use Form 26AS TCS for the same year. This can include eligible TCS collected on overseas remittances. A remittance is not income, and TCS is a credit, not a deduction.', 'Schedule TCS → collector-wise details from 26AS'),
  '80c': ('Eligible EPF, PPF, insurance, tuition and similar savings', 'For an optional old-regime comparison: add eligible 80C / 80CCC / 80CCD(1) payments. The app caps the combined deduction. Do not double count NPS in the separate box.', 'Schedule VI-A → 80C / 80CCC / 80CCD(1)'),
  '80ccd1b': ('Additional personal NPS', 'Personal NPS eligible for 80CCD(1B), excluding any amount already included above. The app applies the ₹50,000 cap. Usually unavailable under the new regime.', 'Schedule VI-A → 80CCD(1B)'),
- '80d_self': ('Eligible health insurance for you / family', 'Use eligible premiums and preventive check-up amounts after checking payment-mode and sub-limits. The app applies its age-based cap; do not put the full hospital bill here.', 'Schedule VI-A → 80D'),
+ '80d_self': ('Eligible health insurance for you / family', 'Use eligible premiums and preventive check-up amounts after checking payment-mode and sub-limits. The app applies the limit: ₹25,000, or ₹50,000 with a senior citizen in the family. Do not put the full hospital bill here.', 'Schedule VI-A → 80D'),
  '80d_parents': ('Eligible health insurance for parents', 'Enter the already-reviewed allowable deduction, after checking parents’ age, payment-mode and sub-limits. This amount is not automatically validated against each parent’s age.', 'Schedule VI-A → 80D'),
 }
-FIELDS['stcg_other'] = ('Debt / liquid fund and other slab-rate gains (optional)', 'Gains on debt funds, liquid ETFs/funds (for example LIQUIDBEES or a “LiquidCase” ETF), gold/international funds bought after 1 Apr 2023, and unlisted shares held up to 24 months. Since FY 2025–26, units of funds that invest over 65% in debt are always short-term (section 50AA), whatever the holding period. Broker P&L reports often mix these into equity totals: take them out of the equity boxes above. Minus sign for a loss.', 'Schedule CG → A6 (short-term gains taxed at slab rates)')
+FIELDS['stcg_other'] = ('Debt / liquid fund and other slab-rate gains (optional)', 'Gains on debt or liquid funds bought on or after 1 April 2023, however long you held them (section 50AA; for example LIQUIDBEES or a “LiquidCase” ETF). Also gold, international or other funds and unlisted shares held up to 24 months, or up to 12 months for an ETF. Older debt funds, and anything held longer, are long-term: use “Sold a house, land, gold or a fund” instead. Broker P&L reports often mix these into equity totals: take them out of the equity boxes above. Minus sign for a loss.', 'Schedule CG → A6 (short-term gains taxed at slab rates)')
 FIELDS['business_turnover'] = ('Total sales / turnover for the year', 'Everything customers paid you for goods and services in {range}, before expenses: your sales register, GST returns (GSTR-3B / GSTR-1 total taxable value) and bank credits. Include cash sales. Leave out GST collected, loans and your own money put in.', 'ITR-4 → Schedule BP → 44AD gross turnover (E1 digital + E2 cash); ITR-3 → Part A-P&L presumptive 44AD')
 FIELDS['business_cash_turnover'] = ('Of that, how much came in cash?', 'The part of the turnover received in cash or by bearer / non-account-payee cheque. UPI, card, bank transfer and account-payee cheques count as digital. Digital receipts are taxed on 6% profit, cash on 8%, and keeping cash at 5% or less raises the limit from ₹2 crore to ₹3 crore.', 'Schedule BP → 44AD → receipts in cash / other modes')
 FIELDS['vehicle_profit_offered'] = ('Profit you declare from the vehicles (optional)', 'The app uses ₹1,000 per ton a month for each vehicle above 12 tons and ₹7,500 a month for each other vehicle. Enter a different total only if your real profit is higher. Declaring less than the 44AE amount means keeping books of account and a tax audit (section 44AB(c)).', 'ITR-4 → Schedule BP → 44AE → presumptive income; ITR-3 → Part A-P&L → 44AE')
@@ -61,6 +61,7 @@ FIELDS['fno_turnover'] = ('F&O turnover', 'Add up the profit or loss of every F&
 FIELDS['intraday_turnover'] = ('Intraday turnover', 'Add up the profit or loss of each intraday stock as positive numbers (Zerodha and others print it in the tax P&L). Needed for the return and for the audit check.', 'ITR-3 → Part A-P&L → speculative turnover (item 65)')
 FIELDS['trading_expenses'] = ('Other trading expenses (optional)', 'Costs of trading that are not already inside the broker’s P&L: internet and phone share, paid advisory or software, a share of computer depreciation. Brokerage, STT and exchange charges are usually already deducted in the F&O figure, so do not add them twice. Keep bills.', 'ITR-3 → Part A-P&L → expenses')
 FIELDS['bf_business_loss'] = ('Business (F&O) loss carried forward', 'From last year’s ITR → Schedule CFL → business loss (other than speculative). Only losses from returns filed on time, not older than 8 years. It reduces this year’s business income only.', 'Schedule BFLA / CFL → business loss')
+FIELDS['bf_house_loss'] = ('House-property loss carried forward', 'From last year’s ITR → Schedule CFL → house property loss, not older than 8 years. It reduces this year’s house-property income only. In the new regime, leave out any part that came from interest on a home you lived in yourself.', 'Schedule BFLA / CFL → house property loss')
 FIELDS['bf_speculative_loss'] = ('Intraday loss carried forward', 'From last year’s ITR → Schedule CFL → speculative business loss. Only from returns filed on time, not older than 4 years. It reduces intraday profit only.', 'Schedule BFLA / CFL → speculative loss')
 FIELDS['bf_stcl'] = ('Short-term capital loss carried forward', 'From last year’s ITR → Schedule CFL → “Total of earlier year losses” plus “current year losses”, short-term column. Your 143(1) intimation shows it as “Losses of current year to be carried forward”. Add every year’s balance that is not older than 8 years and was not used since. Enter the loss as a positive number.', 'Schedule BFLA (set off this year) and Schedule CFL (balance carried on)')
 FIELDS['bf_ltcl'] = ('Long-term capital loss carried forward', 'Same as above, long-term column of Schedule CFL. Long-term losses only reduce long-term gains. Enter the loss as a positive number.', 'Schedule BFLA and Schedule CFL')
@@ -90,26 +91,26 @@ GROUPS = {
  'deductions': ['80c','80ccd1b','80d_self','80d_parents','80e','80g','hra_received','hra_salary','rent_paid','professional_tax'],
  'property': ['rent_annual_value','municipal_tax','let_interest','self_interest'],
  'other': ['family_pension','other_income','winnings','agri_income'],
- 'losses': ['bf_stcl','bf_ltcl','bf_business_loss','bf_speculative_loss'],
+ 'losses': ['bf_stcl','bf_ltcl','bf_house_loss','bf_business_loss','bf_speculative_loss'],
  'sales': [],
 }
 REQUIRED = {'business':['business_turnover'], 'freelance':['freelance_receipts'], 'salary':['salary'], 'india':['stcg_111a','ltcg_112a','dividends'], 'trading':['vda_profit','intraday_profit','fno_profit'], 'foreign':GROUPS['foreign'], 'interest':['savings_interest','deposit_interest'], 'payments':GROUPS['payments']}
 CHOICES = {
  'sources': {'residency': {'ROR','RNOR','NR','UNCONFIRMED'}, 'age': {'under60','senior','super_senior'}},
  'property': {'loan_after_1999': {'yes','no','unknown'}},
- 'deductions': {'hra_city': {'Delhi','Mumbai','Kolkata','Chennai','Bengaluru','Hyderabad','Pune','Ahmedabad','Other'}, 'hra_same_period': {'yes','no'}, 'landlord': {'unrelated','relative'}},
+ 'deductions': {'hra_city': {'Delhi','Mumbai','Kolkata','Chennai','Bengaluru','Hyderabad','Pune','Ahmedabad','Other'}, 'hra_same_period': {'yes','no'}, 'landlord': {'unrelated','relative'}, 'senior_family': {'no','yes'}},
  'business': {'biz_kind': {'shop','vehicles','both'}, 'ad_eligible': {'yes','unknown'}, 'cash_share': {'low','high','unknown'}, 'ad_optout': {'no','yes'}},
  'trading': {'ad_optout': {'no','yes'}},
- 'freelance': {'method': {'44ada','actual'}, 'eligible': {'yes','unknown'}, 'expenses_reviewed': {'yes','unknown'}},
+ 'freelance': {'method': {'44ada','actual'}, 'eligible': {'yes','no','unknown'}, 'expenses_reviewed': {'yes','unknown'}},
  'foreign': {'fx_reviewed': {'yes','unknown'}, 'withholding': {'none','yes','unknown'}, 'credit_reviewed': {'yes','unknown'}, 'form67': {'yes','no','unknown'}},
  # 'holdings_2025' is the stored answer key for 'held foreign assets in the Schedule FA calendar year' (any year).
  'assets': {'assets_reviewed': {'yes','unknown','broker'}, 'holdings_2025': {'yes','no','unknown'}},
  'other': {'other_description': None},
  'sales': {'sales_complete': {'yes','unknown'}},
- 'salary': {'arrears': {'no','yes'}, 'form10e': {'yes','no','unknown'}},
+ 'salary': {'gov_employer': {'no','yes'}, 'arrears': {'no','yes'}, 'form10e': {'yes','no','unknown'}},
  'losses': {'has_bf_losses': {'yes','no','unknown'}, 'bf_on_time': {'yes','no','unknown'}},
  'payments': {'extra_payments': {'no','yes','unknown'}, 'deducted': {'no','yes','unknown'}, 'collected': {'no','yes','unknown'}},
- 'finish': {'regime': {'new','old'}, 'form10iea': None, 'already_filed': {'yes','no'}, 'income_complete': {'yes','no'}, 'reconciled': {'yes','no'}, 'audit': {'no','yes','unconfirmed'}, 'filing_required': {'yes','no','unconfirmed'}, 'return_kind': {'original','belated','revised','updated'}, 'filing_date': None, 'compare_old': {'yes','no'}},
+ 'finish': {'regime': {'new','old'}, 'form10iea': None, 'iea_earlier': {'no','yes'}, 'first_return': {'unknown','new','old'}, 'already_filed': {'yes','no'}, 'income_complete': {'yes','no'}, 'reconciled': {'yes','no'}, 'audit': {'no','yes','unconfirmed'}, 'filing_required': {'yes','no','unconfirmed'}, 'return_kind': {'original','belated','revised','updated'}, 'filing_date': None, 'compare_old': {'yes','no'}},
 }
 
 class GuidedUpdate(Model):
@@ -143,9 +144,9 @@ def steps(data):
     for key in selected:
         result.append(key)
         if key == 'foreign' and data.profile.residency not in ('NR', 'RNOR'): result.append('assets')   # Schedule FA: ROR only
-    investing = [k for k in ('india','sales','foreign','assets','trading','business','freelance') if k in result]
+    investing = [k for k in ('india','sales','foreign','assets','trading','business','freelance','property') if k in result]
     if investing or any(records(data,k) for k in GROUPS['losses']):
-        result.insert(result.index(investing[-1])+1 if investing else len(result), 'losses')
+        result.insert(max(result.index(k) for k in investing)+1 if investing else len(result), 'losses')
     result.append('payments')
     if data.guide.answers.get('compare_old') == 'yes' or any(records(data,k) for k in GROUPS['deductions']): result.append('deductions')
     return result + ['finish']
@@ -161,7 +162,7 @@ def missing(data, step):
         keys = [k for k in keys if data.guide.answers.get('deducted' if k=='tds' else 'collected') != 'no']
     if step == 'losses' and data.guide.answers.get('has_bf_losses') == 'yes':
         chosen = selected_sources(data)
-        keys = (['bf_stcl','bf_ltcl'] if any(k in chosen for k in ('india','sales','foreign')) else []) + (['bf_business_loss','bf_speculative_loss'] if any(k in chosen for k in ('trading','business','freelance')) else [])
+        keys = (['bf_stcl','bf_ltcl'] if any(k in chosen for k in ('india','sales','foreign')) else []) + (['bf_business_loss','bf_speculative_loss'] if any(k in chosen for k in ('trading','business','freelance')) else []) + (['bf_house_loss'] if 'property' in chosen else [])
     if step == 'foreign' and data.profile.residency in ('NR', 'RNOR'):
         keys = []   # not taxed in India for NR / RNOR: nothing is required
     if step == 'business' and data.guide.answers.get('biz_kind') == 'vehicles':
@@ -200,7 +201,7 @@ def describe(data):
         rows=records(data,key)
         fields[key]={'label':label,'help':help_text,'destination':destination,'value':str(sum((e.amount for e in rows),Decimal(0))) if rows else '', 'locked':not editable(rows),'count':len(rows),'confirmed':all(e.evidence.confirmed for e in rows),'signed':key in SIGNED}
     fields['foreign_tax_withheld']['value'] = str(data.guide.overseas_withholding) if data.guide.overseas_withholding is not None else ''
-    return {'sources':[{'id':k,'label':v[0],'help':v[1]} for k,v in SOURCES.items()], 'selected':selected_sources(data),'steps':steps(data),'fields':fields,'groups':GROUPS,'missing':{step:missing(data,step) for step in steps(data)},'period':year,'where':where_guides(year)}
+    return {'has_business':data.has_business,'sources':[{'id':k,'label':v[0],'help':v[1]} for k,v in SOURCES.items()], 'selected':selected_sources(data),'steps':steps(data),'fields':fields,'groups':GROUPS,'missing':{step:missing(data,step) for step in steps(data)},'period':year,'where':where_guides(year)}
 
 def apply(update: GuidedUpdate):
     data=update.data.model_copy(deep=True)
@@ -322,6 +323,7 @@ def apply(update: GuidedUpdate):
         p.foreign_tax_reviewed=a.get('withholding')=='none' or (a.get('withholding')=='yes' and (manual or guided))
     if step=='assets' and a.get('holdings_2025')=='no' and any(x.calendar_year==fa_year for x in data.foreign_assets):
         raise ValueError(f'You have a {fa_year} foreign holding record. Check that record before answering no.')
+    if step=='salary' and 'gov_employer' in update.answers: p.employer_government=update.answers['gov_employer']=='yes'
     if step=='property':
         p.self_loan_eligible=a.get('loan_after_1999')=='yes'
         rows=[k for k in ('rent_annual_value','self_interest') if any(e.amount>0 for e in records(data,k))]
@@ -332,7 +334,7 @@ def apply(update: GuidedUpdate):
         p.landlord_relationship={'unrelated':'unrelated','relative':'relative (rent agreement, rent actually paid, landlord declares it)'}.get(a.get('landlord',''),'')
     if step=='finish':
         if update.answers.get('regime')=='old':
-            business=p.business_mode!='none' or any(e.amount for e in data.entries if e.category in ('fno_profit','intraday_profit','business_turnover'))
+            business=data.has_business
             ack=update.answers.get('form10iea','').strip()
             form=election_form(p.period)   # none from Tax year 2026-27: the return itself carries the choice
             if business and form and not ack:

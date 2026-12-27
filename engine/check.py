@@ -56,7 +56,7 @@ def app_figures(result, regime):
     a = {k: Decimal(v) for k, v in result['input_totals'].items()}
     out = {k: t.get(k, ZERO) for k, _ in ROWS}
     out.update(house=max(ZERO, t['house_property']), business=max(ZERO, t['business']), capital_gains=max(ZERO, t['capital_gains']) + a.get('vda_profit', ZERO),
-               other_sources=max(ZERO, t['other_sources']) + a.get('winnings', ZERO))
+               other_sources=max(ZERO, t['other_sources']) + a.get('winnings', ZERO) + Decimal(result['regimes'][regime].get('flat_dividends', 0)))
     return out
 
 
@@ -96,7 +96,7 @@ def _department(filed, computed):
         if changed(key):
             more = diff(key) > 0
             out.append(_finding('department', key, f'The department counted {_inr(diff(key))} {"more" if more else "less"} {NAME[key]}',
-                                'Compare it with your AIS on the portal, entry by entry. If the AIS is wrong, mark it there as incorrect and reply to the notice. If you missed something, it is yours to pay.' if more
+                                'Compare it with your AIS on the portal, entry by entry. If the AIS is wrong, mark it there as incorrect and ask for a rectification. If you missed something, it is yours to pay.' if more
                                 else 'Check that this is right before you accept a lower figure.'))
     if changed('deductions'):
         out.append(_finding('department', 'deductions', f'Deductions of {_inr(diff("deductions"))} were {"not allowed" if diff("deductions") < 0 else "added"}',
@@ -125,8 +125,8 @@ def _department(filed, computed):
 TWO_READINGS = 'The ₹12 lakh rebate limit is read in two ways when a return has gains, crypto or winnings: one leaves them out, the other counts them. This is not settled, so ask a CA before you accept or argue it.'
 
 
-def _app(mine, theirs, risk):
-    """Where the app's figures part from the filed (or computed) ones, by cause."""
+def _app(mine, theirs, risk, whose='return'):
+    """Where the app's figures part from the filed (or computed) ones, by cause. ``whose`` names the other side."""
     out = []
     diff = lambda k: mine[k] - theirs.get(k, ZERO)
     changed = lambda k: _status(k, mine[k], theirs.get(k, ZERO)) == 'differs'
@@ -134,9 +134,9 @@ def _app(mine, theirs, risk):
         if changed(key):
             more = diff(key) > 0
             out.append(_finding('app', key, f'The app has {_inr(diff(key))} {"more" if more else "less"} {NAME[key]}',
-                                f'App {_inr(mine[key])}, return {_inr(theirs.get(key, ZERO))}. ' + ('Something you entered here may be missing from the return, or be entered twice here.' if more else 'You may not have entered everything here yet.')))
+                                f'App {_inr(mine[key])}, {whose} {_inr(theirs.get(key, ZERO))}. ' + ('Something you entered here may be missing from the return, or be entered twice here.' if more else 'You may not have entered everything here yet.')))
     if changed('deductions'):
-        out.append(_finding('app', 'deductions', f'Deductions differ by {_inr(diff("deductions"))}', f'App {_inr(mine["deductions"])}, return {_inr(theirs.get("deductions", ZERO))}. Check what was claimed, and its limits.'))
+        out.append(_finding('app', 'deductions', f'Deductions differ by {_inr(diff("deductions"))}', f'App {_inr(mine["deductions"])}, {whose} {_inr(theirs.get("deductions", ZERO))}. Check what was claimed, and its limits.'))
     if not out and changed('total_income'):
         out.append(_finding('app', 'total_income', f'Total income differs by {_inr(diff("total_income"))}', 'Each kind of income matches, so the difference is in how losses were set off.'))
     if not out and changed('rebate'):
@@ -146,11 +146,11 @@ def _app(mine, theirs, risk):
         out.append(_finding('app', 'annual_tax', f'The tax differs by {_inr(diff("annual_tax"))} on the same income', 'Check the split of capital gains (short or long term, listed or not), and your age and residency in the app.'))
     if changed('foreign_credit'):
         out.append(_finding('app', 'foreign_credit', f'Foreign tax credit differs by {_inr(diff("foreign_credit"))}',
-                            f'App {_inr(mine["foreign_credit"])}, return {_inr(theirs.get("foreign_credit", ZERO))}. The app limits the credit to the Indian tax on that same income, at your average rate.'))
+                            f'App {_inr(mine["foreign_credit"])}, {whose} {_inr(theirs.get("foreign_credit", ZERO))}. The app limits the credit to the Indian tax on that same income, at your average rate.'))
     if changed('relief_89'):
         out.append(_finding('app', 'relief_89', f'Relief for salary arrears differs by {_inr(diff("relief_89"))}', 'Check the years and amounts of the arrears, and whether Form 10E was filed.'))
     if changed('payments'):
-        out.append(_finding('app', 'payments', f'Tax already paid differs by {_inr(diff("payments"))}', f'App {_inr(mine["payments"])}, return {_inr(theirs.get("payments", ZERO))}. Check TDS, advance tax and self-assessment tax against Form 26AS.'))
+        out.append(_finding('app', 'payments', f'Tax already paid differs by {_inr(diff("payments"))}', f'App {_inr(mine["payments"])}, {whose} {_inr(theirs.get("payments", ZERO))}. Check TDS, advance tax and self-assessment tax against Form 26AS.'))
     if not out:                               # interest and fees move with everything above, so they are named only on their own
         for key in ('fees',) + INTEREST:
             if changed(key):
@@ -167,7 +167,9 @@ def review(data, result, pack, filed, today, compare_app=True):
     rows = [{'key': k, 'label': label, 'filed': filed.filed.get(k, ZERO), 'computed': filed.computed.get(k, ZERO) if filed.computed else None, 'app': mine[k] if mine else None,
              'status': _status(k, mine[k], theirs.get(k, ZERO)) if mine else None} for k, label in ROWS]
     changes = _department(filed.filed, filed.computed) if filed.computed else []
-    gaps = _app(mine, theirs, result['regimes'][regime].get('rebate_risk')) if mine else []
+    risk = result['regimes'][regime].get('rebate_risk')
+    gaps = _app(mine, theirs, risk, 'department' if filed.computed else 'return') if mine else []
+    backs_filer = bool(gaps and changes) and not _app(mine, filed.filed, risk)   # the app agrees with what was filed
     matched, compared = sum(r['status'] in ('match', 'close') for r in rows), len(rows) if mine else 0
 
     # The headline: the department first, then the app.
@@ -176,14 +178,17 @@ def review(data, result, pack, filed, today, compare_app=True):
         headline = 'The department accepted your return as filed' if not changes else f'The department changed {len(changes)} thing{"" if len(changes) == 1 else "s"} in your return'
         summary = f'It says you owe {_inr(balance)}.' if balance > 10 else f'It says a refund of {_inr(balance)} is due to you.' if balance < -10 else 'It says nothing more is due.'
         if balance > 10:
-            nxt.append(f'If you agree, pay {_inr(balance)} through e-Pay Tax as regular assessment tax. If you do not, reply under Pending Actions → Response to Outstanding Demand. Do one of these within 30 days of the notice, or interest is added.')
+            nxt.append(f'If you agree, pay {_inr(balance)} through e-Pay Tax as regular assessment tax. Paying within 30 days of the notice avoids interest of 1% a month. If you do not agree, reply under Pending Actions → Response to Outstanding Demand and ask for a rectification; interest can still run on any part that turns out to be due.')
     else:
         headline = 'Your filed return matches the app' if mine and not gaps else f'{len(gaps)} difference{"" if len(gaps) == 1 else "s"} between your filed return and the app' if mine else 'Your filed return was read'
         summary = f'The return says {"you still owe " + _inr(balance) if balance > 10 else "a refund of " + _inr(balance) + " is due" if balance < -10 else "nothing more is due"}.'
     if mine and filed.kind == 'notice':
-        summary += ' The app agrees.' if not gaps else f' The app differs on {len(gaps)} point{"" if len(gaps) == 1 else "s"}.'
-    if gaps and all(f['key'] in INCOME + ('payments',) and mine[f['key']] < theirs.get(f['key'], ZERO) for f in gaps):
-        nxt.append('Your return has more in it than this app. Add what is missing here, then open the file again.')
+        summary += ' The app agrees with your return, not with the change.' if backs_filer else ' The app agrees.' if not gaps else f' The app differs on {len(gaps)} point{"" if len(gaps) == 1 else "s"}.'
+    if backs_filer:
+        gaps = []
+        nxt.append('This app agrees with what you filed. If your AIS and Form 26AS support it too, ask for a rectification: portal → Services → Rectification. You do not need a revised return for this.')
+    elif gaps and all(f['key'] in INCOME + ('payments',) and mine[f['key']] < theirs.get(f['key'], ZERO) for f in gaps):
+        nxt.append(('The department’s figures have more in them' if filed.computed else 'Your return has more in it') + ' than this app. Add what is missing here, then open the file again.')
     elif gaps:
         net = lambda v: max(ZERO, v['annual_tax'] - v.get('relief_89', ZERO) - v.get('foreign_credit', ZERO))
         gap = net(mine) - net({**{k: ZERO for k in LABEL}, **theirs})

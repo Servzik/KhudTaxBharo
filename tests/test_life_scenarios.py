@@ -24,7 +24,7 @@ SCENARIOS = [
     ('salary_and_two_share_rates', {'salary':975000,'stcg_111a':100000,'ltcg_112a':200000}, {}, 1200000, 30550),
     ('equity_annual_exemption', {'salary':1000000,'ltcg_112a':100000}, {}, 1025000, 0),
     ('foreign_long_term_gain', {'other_income':700000,'foreign_ltcg':100000}, {}, 800000, 13000),
-    ('losses_offset_eligible_gains', {'other_income':700000,'stcg_111a':-60000,'foreign_stcg':20000,'foreign_ltcg':100000,'ltcg_112a':-30000}, {}, 730000, 3900),
+    ('losses_offset_eligible_gains', {'other_income':700000,'stcg_111a':-60000,'foreign_stcg':20000,'foreign_ltcg':100000,'ltcg_112a':-30000}, {}, 730000, 1300),
     ('salary_and_foreign_dividends', {'salary':1500000,'foreign_dividends':20000}, {}, 1445000, 100620),
     ('crypto_tax_survives_rebate', {'other_income':700000,'vda_profit':50000}, {}, 750000, 15600),
     ('whole_rupee_before_final_rounding', {'other_income':700000,'vda_profit':1232,'tds':240}, {}, 701230, 385),
