@@ -66,9 +66,8 @@ def test_confirmed_means_only_the_listed_rules_are_open():
 
 
 def test_only_hra_cities_cii_and_dates_differ_from_last_year():
-    # The flat rate on a non-resident's dividends is the same 20% in both years; AY 2026-27 gets it when its rules are next approved.
-    assert set(TY['rules']) - set(AY['rules']) <= {'nr_dividend_rate'} and TY['rules']['nr_dividend_rate']['value'] == '0.20'
-    differ = {k for k in AY['rules'] if TY['rules'][k]['value'] != AY['rules'][k]['value']}
+    assert set(TY['rules']) == set(AY['rules'])
+    differ = {k for k in TY['rules'] if TY['rules'][k]['value'] != AY['rules'][k]['value']}
     dates = {'assessment_start', 'audit_due', 'belated_end', 'business_due', 'fa_calendar_year', 'nonbusiness_due', 'revised_end', 'revised_fee_after'}
     assert differ == dates | {'cii', 'hra_metros', 'arrears_history'}
     assert TY['rules']['revised_end']['value'] == '2028-03-31' and TY['rules']['revised_fee_after']['value'] == '2027-12-31'

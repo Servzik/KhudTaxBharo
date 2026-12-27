@@ -111,7 +111,7 @@ def test_house_loss_from_earlier_years_reduces_house_income_only():
 
 def test_loss_warning_uses_the_audit_due_date():
     r = run({'fno_profit': -500000, 'fno_turnover': 110000000}, audit='unconfirmed', filing_date='2026-10-15')
-    assert r['due_date'] == '2026-10-31'
+    assert r['due_date'] == '2026-11-21'
     assert not any('can only be carried forward from a return filed by the due date' in w for w in r['warnings'])
 
 
@@ -257,7 +257,7 @@ def test_profession_declaring_less_than_half_needs_an_audit():
     facts = dict(business_mode='actual', eligible_profession_confirmed=True, audit='unconfirmed')
     r = run({'freelance_receipts': 4000000, 'freelance_expenses': 2500000}, **facts)
     assert r['audit']['applies'] and '44AB(d)' in ' '.join(r['audit']['reasons'])
-    assert r['due_date'] == '2026-10-31'
+    assert r['due_date'] == '2026-11-21'
     half = run({'freelance_receipts': 4000000, 'freelance_expenses': 2000000}, **facts)
     assert not half['audit']['applies'] and half['due_date'] == '2026-08-31'
     small = run({'freelance_receipts': 500000, 'freelance_expenses': 300000}, **facts)
@@ -277,13 +277,13 @@ def test_leaving_44ad_brings_an_audit_only_above_the_exemption():
     low = run({'fno_profit': 200000, 'fno_turnover': 3000000}, {'ad_optout': 'yes'}, audit='unconfirmed')
     assert not low['audit']['applies'] and low['due_date'] == '2026-08-31'
     high = run({'fno_profit': 900000, 'fno_turnover': 3000000}, {'ad_optout': 'yes'}, audit='unconfirmed')
-    assert high['audit']['applies'] and high['due_date'] == '2026-10-31'
+    assert high['audit']['applies'] and high['due_date'] == '2026-11-21'
 
 
 def test_shop_above_the_44ad_limit_is_tested_for_audit():
     """Rules 135 and 138."""
     r = run({'business_turnover': 25000000, 'business_cash_turnover': 1300000}, {'cash_share': 'high'}, business_44ad_confirmed=True, audit='unconfirmed')
-    assert r['audit']['applies'] and D(r['audit']['turnover']) == 25000000 and r['due_date'] == '2026-10-31'
+    assert r['audit']['applies'] and D(r['audit']['turnover']) == 25000000 and r['due_date'] == '2026-11-21'
     inside = run({'business_turnover': 19000000}, business_44ad_confirmed=True, audit='unconfirmed')
     assert not inside['audit']['applies']
 
@@ -505,23 +505,18 @@ def test_a_demand_says_how_interest_really_runs():
 
 # ---------------------------------------------------------------- non-residents' dividends
 
-def with_dividend_rate(pack):
-    pack['rules'].setdefault('nr_dividend_rate', {**pack['rules']['stcg_111a_rate'], 'value': '0.20', 'legal_1961': '115A(1)(a)'})
-    return pack
-
-
 @pytest.mark.parametrize('values, new, old', [({'dividends': 500000}, 104000, 104000), ({'salary': 3075000, 'dividends': 500000}, 603200, None)])
 def test_non_resident_dividends_are_taxed_at_a_flat_20_percent(values, new, old):
     """Section 115A(1)(a) (section 207 of the 2025 Act). No basic exemption and no deductions against them."""
     data = ret(values, residency='NR')
-    r = compute(data, with_dividend_rate(load_pack('ay2026-27')), date(2026, 7, 31))
+    r = compute(data, load_pack('ay2026-27'), date(2026, 7, 31))
     assert tax(r) == new and (old is None or tax(r, 'old') == old)
     assert amount(r, 'new', 'total_income') == sum(values.values()) - (75000 if 'salary' in values else 0)
 
 
 @pytest.mark.parametrize('who', ['RNOR', 'ROR'])
 def test_residents_pay_slab_rates_on_dividends(who):
-    r = compute(ret({'dividends': 500000}, residency=who), with_dividend_rate(load_pack('ay2026-27')), date(2026, 7, 31))
+    r = compute(ret({'dividends': 500000}, residency=who), load_pack('ay2026-27'), date(2026, 7, 31))
     assert tax(r) == 0
 
 
@@ -534,7 +529,7 @@ def test_non_resident_dividends_are_never_shown_as_final_without_the_rate():
 
 def test_statement_adds_up_for_a_non_resident_with_dividends():
     from engine.planner import statement
-    data, pack = ret({'salary': 3075000, 'dividends': 500000}, residency='NR'), with_dividend_rate(load_pack('ay2026-27'))
+    data, pack = ret({'salary': 3075000, 'dividends': 500000}, residency='NR'), load_pack('ay2026-27')
     r = compute(data, pack, date(2026, 7, 31))
     rows = statement(data, r, pack, 'new')
     assert sum(x['amount'] for x in rows if x['section'] == 'income' and x['kind'] == 'item') == amount(r, 'new', 'total_income')
@@ -565,3 +560,36 @@ def test_rule_notes_explain_the_rule_and_not_who_checked_it(period):
     assert not [k for k, v in pack['rules'].items() if 'Reviewed 20' in v.get('note', '')]
     if period == 'ay2026-27':
         assert pack['manifest']['status'] == 'verified'   # the approved files themselves are untouched
+
+
+def test_audit_cases_have_until_21_november():
+    """CBDT Circular 07/2026: the return moved from 31 October, and the audit report to 21 October."""
+    facts = dict(business_mode='actual', eligible_profession_confirmed=True, audit='yes')
+    values = {'freelance_receipts': 9000000, 'freelance_expenses': 3000000}
+    r = run(values, filing_date='2026-11-15', **facts)
+    assert r['due_date'] == '2026-11-21' and r['audit']['report_due'] == '2026-10-21'
+    assert amount(r, 'new', 'interest_234a') == 0 and D(r['regimes']['new']['fees']) == 0
+    late = run(values, filing_date='2026-11-22', return_kind='belated', **facts)
+    assert D(late['regimes']['new']['fees']) == 5000
+
+
+def test_rule_files_name_nobody():
+    from api.rules import PACKS
+    for folder in PACKS.values():
+        for file in folder.glob('*.*'):
+            text = file.read_text(encoding='utf-8')
+            assert not [w for w in ('Claude', 'Servzik', 'delegated') if w in text], file.name
+
+
+def test_approving_a_rule_keeps_the_evidence_and_no_name(tmp_path, monkeypatch):
+    import json
+    import shutil
+    from api import rules as rules_module, rules_update as ru
+    folder = tmp_path / 'ay2026-27'
+    shutil.copytree(rules_module.PACKS['ay2026-27'], folder)
+    monkeypatch.setitem(rules_module.PACKS, 'ay2026-27', folder)
+    monkeypatch.setattr(ru, '_paths', lambda pack: (folder, tmp_path / 'backups', tmp_path / 'log.json'))
+    ru.approve('ay2026-27', 'Some Person', 'section 115BB page', ['winnings_rate'], date(2026, 12, 28))
+    note = json.loads((folder / 'capital_gains.yaml').read_text(encoding='utf-8'))['rules']['winnings_rate']['note']
+    assert note.endswith('Checked 2026-12-28: section 115BB page') and 'Some Person' not in note
+    assert 'Checked 2026' not in rules_module.load_pack('ay2026-27')['rules']['winnings_rate']['note']

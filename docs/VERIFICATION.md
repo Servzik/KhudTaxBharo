@@ -73,7 +73,7 @@ Left open, because no official source settles them:
 
 ## Approval record
 
-- **AY 2026-27:** approved between 6 and 7 December 2026. All 102 rules are marked verified, and the approval is tied to the exact content of the rule files.
+- **AY 2026-27:** approved between 6 and 7 December 2026, and again on 28 December 2026 after two changes: the due date for audit cases (21 November 2026, CBDT Circular 07/2026) and the flat 20% on a non-resident's dividends (section 115A(1)(a)). All 103 rules are marked verified, and the approval is tied to the exact content of the rule files.
 - **Tax Year 2026-27:** not approved yet. 101 of 103 rules were checked against the Act and Rules in December 2026. The definitions in section 2 were read in the Act as passed, not the copy amended by the Finance Act 2026. Approval waits for the ITR forms.
 
 ## Approving a pack

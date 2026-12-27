@@ -18,8 +18,10 @@ Tax that was shown too low:
 - Credit for US tax when you also had foreign share gains.
 - Salary-arrears relief when one year was entered in two rows.
 - Shares sold outside the stock exchange no longer use their 31 January 2018 value.
+- Non-residents' Indian dividends are taxed at a flat 20%. The slab rates used before could be too low or too high.
 
 Advice that was wrong or missing:
+- Audit cases have until 21 November 2026 to file, and the audit report until 21 October. The department extended both dates.
 - Revising a filed return: the app now shows the 31 March 2027 date. It used to say only an updated return was left. Choosing "Already filed" with "Revised" no longer fails.
 - A revised or updated return keeps the regime of the first return, and an earlier Form 10-IEA still counts.
 - Anyone with a shop, trucks, F&O or intraday trades is told to file Form 10-IEA for the old regime.

@@ -72,6 +72,14 @@
       "legal_2025": "UNVERIFIED crosswalk",
       "note": ""
     },
+    "nr_dividend_rate": {
+      "value": "0.20",
+      "source_url": "https://www.incometaxindia.gov.in/w/section-115a-49",
+      "status": "verified",
+      "legal_1961": "115A(1)(a)",
+      "legal_2025": "207(1) Table, Sl. No. 1",
+      "note": "Indian dividends of a non-resident: one flat rate, outside the slabs. Dividends from an IFSC unit (10%) are not covered. Checked 2026-12-28: audit_due: CBDT Circular 07/2026, incometax.gov.in latest news 11961 (31 October to 21 November 2026; audit report 21 October 2026). nr_dividend_rate: section 115A(1)(a) on incometaxindia.gov.in and the 115A(1)(a)(i) 20% line in the official ITR-3. Every other rule keeps its own evidence in its note. Hand-worked cases in tests/test_rule_corrections.py."
+    },
     "capital_loss_years": {
       "value": "8",
       "source_url": "https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/%20income%20tax%20returns-faq",
