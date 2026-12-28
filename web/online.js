@@ -5,7 +5,7 @@
   const safari = /^((?!chrome|chromium|crios|android|edg|fxios|firefox).)*safari/i.test(navigator.userAgent);
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   const write = value => { try { localStorage.setItem(KEY, JSON.stringify(value)); } catch { /* private window */ } };
-  const here = text => text.replace(/on this computer/g, 'in this browser').replace(/On this computer/g, 'In this browser');
+  const here = text => text.replace(/on this (computer|device)/g, 'in this browser').replace(/On this (computer|device)/g, 'In this browser');
   const losing = `Clearing your browsing data, or using a private window, deletes it${safari ? '. <strong>Safari also deletes it if you don’t visit for 7 days</strong>' : ''}.`;
 
   window.TAXORAX_ONLINE.onSaved = exists => {

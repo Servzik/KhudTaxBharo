@@ -457,10 +457,10 @@ def test_form_67_can_still_be_filed_after_the_return():
 def test_nps_idea_fits_the_person():
     def idea(**kw):
         return next((x for x in advise({'salary': 3000000}, **kw)['savings'] if x['id'] == 'employer_nps'), None)
-    # 3,00,000 less income at 30% + 4%, in the regime being filed
-    assert idea()['saving'] == 93600
+    # Basic pay is taken as half of the salary, 15 lakh. New regime: 14% of it, 2,10,000, less income at 30% + 4%
+    assert idea()['saving'] == 65520
     old = idea(old_election_confirmed=True, old_election_reference='x')
-    assert old['saving'] == 93600 and '10%' in old['detail']
+    assert old['saving'] == 46800 and '10%' in old['detail']      # 10% of basic, 1,50,000
     assert idea(age='super_senior') is None
 
 

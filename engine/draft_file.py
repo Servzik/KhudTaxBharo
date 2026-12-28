@@ -110,7 +110,10 @@ def offer(data, result):
     if data.profile.period != 'ay2026-27' or result['form'] != 'ITR-1 candidate':
         return None
     why, get = refuse(data, result), lambda k: _r(result['input_totals'].get(k, 0))
-    return {'ready': why is None, 'why': why, 'gain': get('ltcg_112a'), 'tds': get('tds'), 'salary': get('salary')}
+    from .portal_lines import shares
+    lines = shares(data, result, 'ltcg_112a', True)
+    sale = lines['tables'][0][1]['rows'][0][0]['copy'] if lines['tables'] and lines['complete'] else ''
+    return {'sale_value': sale, 'ready': why is None, 'why': why, 'gain': get('ltcg_112a'), 'tds': get('tds'), 'salary': get('salary')}
 
 
 def build(data, result, filer, today):

@@ -68,6 +68,10 @@ td .help-button{min-width:28px;text-align:center}
 .brand{display:flex;align-items:center;gap:10px;color:var(--ink);font:700 var(--s18)/1 var(--display);letter-spacing:-.02em;text-decoration:none}
 .brand img{width:30px;height:30px;border-radius:8px;box-shadow:0 2px 6px #14283e30}
 .top-year{padding:3px 11px;border:1px solid var(--leaf-line);border-radius:20px;background:var(--leaf-wash);color:var(--leaf);font-size:var(--s13);font-weight:650;white-space:nowrap}
+.top-end .btn{white-space:nowrap}
+.top-who{overflow:hidden;max-width:220px;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.menu-who{display:block;color:var(--soft)}
+.locking main,.locking .rail,.locking .slip-side,.locking .top-who{visibility:hidden}
 .top-end{display:flex;align-items:center;gap:12px;margin-left:auto}
 .save-state{display:flex;align-items:center;gap:7px;color:var(--soft);font-size:var(--s14)}
 .save-state .ic{width:16px;height:16px}
@@ -125,6 +129,7 @@ td .help-button{min-width:28px;text-align:center}
 .slip dd{margin:0;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
 .slip .sub{border-top:1px solid var(--field);margin-top:4px}
 .slip .sub dt,.slip .sub dd{color:var(--ink);font-weight:600}
+.slip dt small{display:block;font-size:var(--s13)}
 .slip .total{align-items:baseline;margin-top:8px;border-top:1px solid var(--ink);border-bottom:4px double var(--ink);padding:9px 0}
 .slip .total dt{color:var(--ink);font-weight:650}
 .slip .total dd{font:650 var(--s22)/1.2 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums lining-nums}
@@ -254,7 +259,19 @@ textarea{min-height:130px!important;resize:vertical}
 .amount-input input:read-only{color:var(--soft)}
 .amount-input button{align-self:stretch;min-width:68px;padding:0 14px;border:0;border-left:1px solid var(--line);background:none;color:var(--brand);font-size:var(--s14);font-weight:600}
 .amount-input button:hover{background:var(--brand-wash)}
+.sum-button{min-height:36px;margin-top:4px;padding:4px 0;font-size:var(--s14)}
+.sum-button:disabled{color:var(--soft);text-decoration:none;cursor:default}
 .amount-words{display:block;min-height:1.5em;margin-top:5px;color:var(--soft);font-size:var(--s14);font-variant-numeric:tabular-nums}
+.box-message{margin:8px 0 0;padding:10px 14px;border-radius:8px;font-size:var(--s14);line-height:1.5}
+.box-message.error{border:1px solid var(--chilli-line);background:var(--chilli-wash);color:var(--chilli)}
+.box-message.hint,.box-message.sure,.box-message.rent,.question-error.hint:not(:empty){border:1px solid var(--amber-line);background:var(--amber-wash);color:var(--amber-ink)}
+.question-error.hint:not(:empty){border-left-width:1px;border-radius:8px}
+.question-actions .question-error{flex:1 0 100%;margin:0;font-size:var(--s14)}
+.question-actions .question-error:empty{display:none}
+.question-actions .question-error:not(:empty){padding:9px 14px}
+.box-message .check{margin-top:8px;font-weight:600}
+.amount-input:has([aria-invalid]){border-color:var(--chilli)}
+.choice small{display:block;color:var(--soft);font-size:var(--s14)}
 .choices{display:grid;gap:8px;margin-top:10px}
 .choice{display:flex;align-items:flex-start;gap:12px;min-height:48px;padding:12px 14px;border:1px solid var(--field);border-radius:8px;background:var(--sheet);line-height:1.45;cursor:pointer}
 .choice:hover{background:var(--brand-wash)}
@@ -276,7 +293,7 @@ textarea{min-height:130px!important;resize:vertical}
 .question-error:not(:empty),.dialog-error:not(:empty),.inline-error{margin:18px 0 0;padding:13px 16px;border-left:5px solid var(--chilli);background:var(--chilli-wash);color:var(--chilli)}
 .question-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:28px}
 .question-actions .primary{margin-left:auto}
-form .question-actions{position:sticky;bottom:0;z-index:6;margin:28px -30px 0;padding:14px 30px;border-top:1px solid var(--line);border-radius:0 0 16px 16px;background:var(--sheet)}
+form .question-actions{flex-wrap:wrap;position:sticky;bottom:0;z-index:6;margin:28px -30px 0;padding:14px 30px;border-top:1px solid var(--line);border-radius:0 0 16px 16px;background:var(--sheet)}
 .running{display:grid;margin-right:auto;font-variant-numeric:tabular-nums;line-height:1.25}
 .running small{color:var(--soft)}
 .running strong{font:650 var(--s18)/1.2 var(--display)}
@@ -296,6 +313,11 @@ form .question-actions{position:sticky;bottom:0;z-index:6;margin:28px -30px 0;pa
 .explain-verdict.no,.nudge,.next-question,.sample-strip,.backup-bar,.update-banner,.vault-where.warn{background:var(--amber-wash);color:var(--amber-ink)}
 .explain-verdict p{margin:4px 0 0}
 .nudge{border:1px solid var(--amber-line)}
+.undo-strip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 20px;padding:12px 18px;border:1px solid var(--brand-line);border-radius:12px;background:var(--leaf-wash);font-size:var(--s14)}
+.undo-strip span{flex:1 1 240px}
+.open-return{margin:0;font-size:var(--s14)}
+.open-return .text-button{margin-left:12px}
+.gentle-note .btn{margin-top:10px}
 .next-question,.sample-strip,.backup-bar{border:1px solid var(--amber-line);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap}
 .next-question>span,.sample-strip>span,.backup-bar>span{flex:1 1 260px}
 .sample-strip,.backup-bar{margin:0 0 22px}
@@ -339,6 +361,8 @@ form .question-actions{position:sticky;bottom:0;z-index:6;margin:28px -30px 0;pa
 .result-hero.refund{border-color:#b9d9c3;background:linear-gradient(180deg,#eaf6ee,#d9eee0)}
 .result-hero>*{position:relative;z-index:1}
 .result-hero::after{content:'';position:absolute;z-index:0;right:40px;top:-70px;width:220px;height:220px;border:28px solid rgba(37,107,91,.07);border-radius:50%}
+.result-who{margin:4px 0 0;color:var(--soft)}
+.result-was{display:inline-block;margin:0 0 8px;padding:3px 11px;border-radius:20px;background:#fff;font-size:var(--s14);font-weight:600}
 .result-label{margin:0;font-weight:600}
 .result-amount{margin:2px 0 6px;color:#173e36;font:700 clamp(2.4rem,2rem + 2vw,3.3rem)/1.08 var(--display);letter-spacing:-.045em;font-variant-numeric:tabular-nums lining-nums}
 .refund .result-amount{color:var(--leaf)}
@@ -346,7 +370,14 @@ form .question-actions{position:sticky;bottom:0;z-index:6;margin:28px -30px 0;pa
 .sum{display:inline-flex;flex-wrap:wrap;gap:10px 14px;margin:0 0 20px;padding:13px 18px;border:1px solid #cddccf;border-radius:12px;background:#fbfdfa}
 .sum>div{display:flex;align-items:flex-end;gap:14px}
 .sum>div+div::before{content:attr(data-op);color:var(--soft);font-size:var(--s22);line-height:1.2}
-.sum dt{color:var(--soft);font-size:var(--s13)}
+.sum dt{color:var(--soft);font-size:var(--s14)}
+.sum-why{margin:-8px 0 20px;color:var(--soft);font-size:var(--s14)}
+.result-again{margin:0 0 14px;padding:12px 16px;border:1px solid var(--amber-line);border-radius:10px;background:var(--amber-wash);color:var(--amber-ink)}
+.gather{margin:14px 0 20px;padding:14px 18px;border:1px solid var(--line);border-radius:10px;background:var(--sunk)}
+.gather h3{margin:0 0 6px}
+.gather ul{margin:0;padding-left:20px}
+.gentle-note.warn{border:1px solid var(--amber-line);background:var(--amber-wash);color:var(--amber-ink)}
+#income-list{scroll-margin-top:84px}
 .sum dd{margin:0;font-weight:600;font-size:var(--s18);font-variant-numeric:tabular-nums lining-nums}
 .result-actions{display:flex;flex-wrap:wrap;gap:10px}
 .deadline-card{margin:0 0 18px;border:1px solid var(--line);border-radius:12px;background:var(--sheet);font-size:var(--s14)}
@@ -436,11 +467,26 @@ td small{display:block;color:var(--soft)}
 .pf-rows{list-style:none;margin:0;padding:0}
 .pf-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .pf-tick{align-self:start;margin-top:2px}
+label.pf-what{cursor:pointer}
 .pf-what strong{display:block;font-weight:600;line-height:1.35}
 .pf-what small{display:block;color:var(--soft)}
 .pf-badge{margin-top:6px}
 .pf-value{display:flex;align-items:center;gap:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pf-copy{min-width:72px;min-height:40px;border:1px solid var(--field);border-radius:8px;background:var(--sheet);color:var(--brand);font-size:var(--s14);font-weight:600}
+.pf-row.lines{align-items:start}
+.pf-table{grid-column:2/-1}
+.pf-lines{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:8px}
+.pf-lines li{display:flex;align-items:center;gap:10px}
+.pf-n{flex:none;min-width:22px;color:var(--soft);font-size:var(--s13);font-variant-numeric:tabular-nums;text-align:right}
+.pf-cells{display:flex;flex-wrap:wrap;gap:6px}
+.pf-cell{display:grid;gap:1px;min-width:84px;min-height:44px;padding:6px 11px;border:1px solid transparent;border-radius:8px;background:var(--sunk);text-align:left;font-variant-numeric:tabular-nums;line-height:1.3}
+.pf-cell small{color:var(--soft);font-size:var(--s13)}
+@media (min-width:900px){.pf-lines.many .pf-cells{flex:1;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}.pf-lines.many .pf-cell{min-width:0;padding-inline:9px;overflow-wrap:anywhere}}
+.pf-cell b{font-weight:600}
+button.pf-cell{border-color:var(--field);background:var(--sheet);color:var(--brand);cursor:pointer}
+button.pf-cell:hover{background:var(--brand-wash)}
+.pf-cell.copied{border-color:var(--leaf)}
+.pf-cell.copied small{color:var(--leaf);font-weight:600}
 .pf-copy:hover{background:var(--brand-wash)}
 .pf-copy.copied{border-color:var(--leaf);color:var(--leaf)}
 .ticked .pf-what strong,.ticked .pf-value>span{color:var(--soft);font-weight:400}
@@ -449,6 +495,7 @@ td small{display:block;color:var(--soft)}
 .draft-file>div{flex:1 1 300px}
 .draft-file h2{margin:0 0 4px;font-size:var(--s18)}
 .draft-file p{margin:0;color:var(--soft)}
+.draft-file ol{margin:6px 0 0;padding-left:20px}
 .draft-steps{padding-left:22px}
 .draft-steps>li{margin-bottom:14px}
 .draft-steps small{display:block;color:var(--soft)}
@@ -567,6 +614,7 @@ dialog::backdrop{background:#14283e80;-webkit-backdrop-filter:blur(3px);backdrop
 .wm-sheet{display:none;left:calc(50vw - 860px);top:22%;width:180px;transform:rotate(-11deg)}
 @media (min-width:1560px){.wm-sheet{display:block}.wm-rupee{right:calc(50vw - 830px);top:16%}}
 @media (max-height:740px){.wm-coins,.wm-percent{display:none}}
+body[data-rail=long] :is(.wm-coins,.wm-percent){display:none}
 /* the welcome page has its own inside its cards; full-width pages leave the lower right corner to their text */
 .marks.plain .wm-coins,.marks.plain .wm-percent,.marks.plain .wm-calc{display:none}
 @media (max-width:1559px){.marks.plain .wm-rupee{display:none!important}}
@@ -581,10 +629,32 @@ dialog::backdrop{background:#14283e80;-webkit-backdrop-filter:blur(3px);backdrop
 @media (min-width:1180px){.hero-in>.wm-sheet{display:block}}
 
 /* ---------- small screens, print ---------- */
+/* Thumbs need room, and tired eyes need size. */
+@media (max-width:640px),(pointer:coarse){
+ td .help-button{min-width:44px;min-height:44px}
+ .top .text-button{min-height:44px;padding-inline:6px}
+ .pf-copy{min-height:44px}
+ .btn.compact,.where-chip,.sum-button{min-height:44px}
+ .top .text-button{margin-left:8px}
+ .running small{line-height:1.3}
+ .choice input,.check input,.source-choice input,.doc-table input[type=checkbox],.pf-tick,.fstep>input{width:24px;height:24px}
+ .pf-row{grid-template-columns:26px minmax(0,1fr)!important}
+ .where>summary{padding:11px 0}
+ .site-foot .text-button,.site-foot a{min-height:44px;display:inline-flex;align-items:center}
+ .small,small,.pf-what small,.t-text small,.doc-text small,.source-choice small,.field small,.needs{font-size:var(--s14)}
+}
 @media (max-width:640px){
+ :root{--s13:.875rem;--s14:.9375rem}
+ .pf-table{grid-column:1/-1}
+ .pf-cells{flex:1;display:grid;grid-template-columns:1fr 1fr}
+ .pf-lines.many li{flex-direction:column;align-items:stretch;gap:6px;padding-top:10px;border-top:1px solid var(--line)}
+ .pf-lines.many .pf-n{text-align:left;font-weight:600}
+ .pf-n::before{content:"Sale "}
  .top-in,.frame,.hero,.welcome-body,.site-foot{padding-inline:16px}
- .top-in{gap:10px;min-height:58px}
- .top-year,.save-state:not(.unsaved),.save-state.unsaved span{display:none}
+ .top-in{gap:8px;min-height:58px}
+ .top-end{gap:7px}
+ .top-end .btn{padding-inline:11px}
+ .top-year,.top-who,.save-state:not(.unsaved),.save-state.unsaved span{display:none}
  .work{padding-top:16px}
  .hero{padding-top:16px}
  .hero-in{padding:28px 20px 32px;gap:28px}
@@ -604,7 +674,8 @@ dialog::backdrop{background:#14283e80;-webkit-backdrop-filter:blur(3px);backdrop
  .doc-card{gap:8px 12px;margin-bottom:18px;padding:12px 14px}
  .question-field{margin:20px 0}
  .hero-actions .btn{flex:1 1 100%}
- form .question-actions{margin-inline:-18px;padding-inline:18px}
+ form .question-actions{gap:8px;margin-inline:-18px;padding-inline:18px}
+ form .question-actions .btn{padding-inline:14px}
  .statement,.regime-compare,.savings,.advance-plan,.block{padding:18px}
  .fstep{padding:0 14px}
  .result-hero{padding:20px 18px}

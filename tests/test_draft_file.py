@@ -216,7 +216,7 @@ def test_the_plan_offers_the_file_only_where_it_fits():
     def offer(values, **profile):
         data, pack = case(values, **{'filing_date': LATE, 'return_kind': 'belated', **profile}), load_pack(profile.get('period', 'ay2026-27'))
         return plan(data, compute(data, pack, data.profile.filing_date), pack, data.profile.filing_date)['draft_file']
-    assert offer({'salary': 900000, 'tds': 5000, 'ltcg_112a': 1000}) == {'ready': True, 'why': None, 'gain': 1000, 'tds': 5000, 'salary': 900000}
+    assert offer({'salary': 900000, 'tds': 5000, 'ltcg_112a': 1000}) == {'ready': True, 'why': None, 'gain': 1000, 'tds': 5000, 'salary': 900000, 'sale_value': ''}
     house = offer({'salary': 900000, 'rent_annual_value': 120000})
     assert not house['ready'] and 'tenant' in house['why']
     assert offer({'salary': 900000, 'stcg_111a': 5000}) is None                         # needs ITR-2: nothing to offer yet

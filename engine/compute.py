@@ -701,7 +701,7 @@ def compute(data: ReturnData, pack: dict, today: date, relief: bool = True):
         audit_yes = False
     elif audit['required'] is None:
         audit_yes = False
-        blockers.append('Confirm audit applicability to establish the filing due date: ' + ('enter your F&O / intraday turnover (Crypto & trading question)' if 'turnover' in audit['missing'] else 'say whether your work is one of the listed professions (Freelance question); if it is, declaring less than half of your receipts as profit needs an audit' if 'profession' in audit['missing'] else 'say whether cash receipts and payments were 5% or less (Shop, business or vehicles question)') + '.')
+        blockers.append('Confirm audit applicability to establish the filing due date: ' + ('enter your F&O / intraday turnover (Intraday or F&O trading question)' if 'turnover' in audit['missing'] else 'say whether your work is one of the listed professions (Freelance question); if it is, declaring less than half of your receipts as profit needs an audit' if 'profession' in audit['missing'] else 'say whether cash receipts and payments were 5% or less (Shop, business or vehicles question)') + '.')
     else:
         audit_yes = audit['required']
     if audit_yes:

@@ -11,7 +11,47 @@
 - A new home page, larger text, stronger contrast and bigger buttons on phones.
 - If TaxoraX helped, you can support it by UPI. The app asks once, after you e-verify, and "No thanks" hides it. A small link stays at the bottom of the page.
 
+**Easier to use**
+- Amount boxes add up for you. Type `1,05,000 + 2,800` or `12,000 x 12`, or use the **× 12** and **Add another amount** buttons under the box.
+- Problems show next to the box: letters in an amount, an empty box, or more tax deducted than you earned. The bar with the Continue button says it too.
+- Nothing looks answered before you answer it.
+- If you leave out bank interest, the app asks once. Most people have some.
+- Continue goes straight to the next question still open.
+- Crypto has its own question, apart from intraday and F&O.
+- When you change an answer in a finished return, you go straight to the new estimate. It shows the figure before the change, and one press confirms it.
+- Your estimate names your ITR form and why it is that one. A late fee comes with its reason.
+- Until you enter the tax already deducted, you see "Tax for the year" and not a large amount "to pay".
+- For a late return, the app says that rent, PPF and health insurance do not change your tax, and does not ask for them.
+- If you enter rent without HRA, the app says the rent does not count and what is missing.
+- **File it** lists the papers to have open before you start, and has a link straight to the values to copy.
+- A tax notice shows the date to pay by and, if that has passed, about how much it is today. The made-up notice says that it is made up.
+- The name of the person is shown on every page of a saved return.
+- The app says plainly that software and IT work can use the 50% method.
+- If you set aside income that had tax deducted, the app reminds you to check that tax.
+- Locking hides your figures at once, and also clears a tax notice you had checked.
+- Amounts read from a document can be taken out again in one press.
+- My returns can rename and delete a return, and explains how to use a backup.
+- A return you have not filed yet is worked out as of today. You no longer set the date yourself.
+- To-do items and help texts are in plainer words. Your own pension is asked with salary.
+- A new finished example of a salaried person.
+
+**File it: the lines behind your totals**
+- When TaxoraX has read your broker or exchange report, **File it** lists what the portal asks for behind each total. Press a figure to copy it.
+- Crypto: one line for each sale, with the dates, cost and sale value.
+- Shares: the total sale value and cost. In Schedule 112A, shares bought after 31 January 2018 go in as one line, with the fixed words the form wants. Only shares bought earlier need a line each. The app used to say that every share needs one.
+- When in the year you made the gains, which the return also asks for.
+- If the lines do not add up to the total you entered, the app says how much is missing.
+- Freelancers and small businesses can note their cash, unpaid bills and other figures for 31 March, and copy them later. They change no tax and are not needed to finish.
+
 **Fixed**
+- An amount you had typed was lost if you pressed Save or Lock before Continue.
+- The payment step could show a minus amount of tax to pay.
+- On a phone, the message about a mistake could be hidden behind the bar at the bottom, or below a pop-up's visible part.
+- Pressing Continue right after typing could do nothing, because the button moved.
+- The idea about NPS paid by your employer assumed more than the limit allows, so it promised too large a saving.
+- "Locked after 15 minutes" could appear right after you saved.
+- The filing step for professionals under 44ADA could show a lower profit than the list to copy from.
+- The old regime was offered to people filing late, who cannot choose it.
 - The estimate could leave out the late-filing fee that **File it** included, so the two showed different amounts. They now always agree.
 - **Final checks** could stay unfinished after every question was answered.
 - Choosing nine or more kinds of income gave an "Invalid input" error.

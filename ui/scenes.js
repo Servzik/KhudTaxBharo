@@ -114,7 +114,8 @@ const NEEDS = {
   foreign: [['US broker tax report', 'foreign'], ['Form 1042-S', 'doc']],
   assets: [['Broker’s Schedule FA sheet', 'assets'], ['Calendar-year statement', 'calendar']],
   interest: [['Bank interest certificates', 'interest'], ['AIS', 'doc']],
-  trading: [['Exchange tax report (Schedule VDA)', 'trading'], ['F&O / intraday P&L', 'india']],
+  crypto: [['Exchange tax report (Schedule VDA)', 'crypto']],
+  trading: [['Broker tax P&L (Excel)', 'india']],
   losses: [['Last year’s ITR (Schedule CFL)', 'file']],
   property: [['Rent agreement', 'property'], ['Home-loan interest certificate', 'interest']],
   other: [['Pension slips', 'doc'], ['Prize / winnings TDS certificate', 'doc'], ['Crop sale / farmland rent records', 'property']],
@@ -124,6 +125,6 @@ const NEEDS = {
 };
 
 function scene(key) {
-  const body = SCENES[key];
+  const body = SCENES[key === 'crypto' ? 'trading' : key];
   return body ? `<svg class="scene" viewBox="0 0 240 130" aria-hidden="true" focusable="false" font-family="Segoe UI,Arial,sans-serif">${body}</svg>` : '';
 }

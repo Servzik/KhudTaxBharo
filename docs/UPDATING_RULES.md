@@ -85,7 +85,7 @@ This command:
 - leaves every rate, slab and limit as it was, marking every rule `unverified`;
 - copies the golden test cases with a note to re-derive them.
 
-The new year appears straight away under **Start my return → Change the year**. Then:
+The new year appears straight away under **Start a return → Change the year**. Then:
 
 1. Write an update file with the Finance Act changes (slabs, rebate, limits, rates) and preview it. Check the golden-case effect, then apply.
 2. Re-derive the expected values in `tests/golden/<period>/cases.json` and run the tests.

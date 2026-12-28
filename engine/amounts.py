@@ -2,6 +2,7 @@
 
 Accepted: 5,00,000 · 500000 · ₹5,00,000 · Rs. 5,00,000 · INR 500000 · 5000/- · 5 lakh · 5L ·
 1.2 crore · 1.2 cr · 50k · 50 thousand · -2,000 · −2,000 (typographic minus) · (2,000) (a loss).
+Small sums too: 1,05,000 + 2,800 · 12,000 x 12 (monthly rent for a year).
 Refused, with a reason: words, scientific notation (1e5), NaN, more than two decimal places.
 """
 import re
@@ -23,6 +24,17 @@ def parse_amount(raw, signed=False):
     s = str(raw if raw is not None else '').strip()
     if not s:
         return None
+    total = Decimal(0)
+    for part in re.sub(r'^\+\s*', '', s).split('+'):
+        times = re.fullmatch(r'(.+?)\s*[x×*]\s*(\d{1,3})', part.strip(), re.I)
+        total += _one(times.group(1) if times else part, signed) * (int(times.group(2)) if times else 1)
+    if abs(total) > LIMIT:
+        raise AmountError('That amount is too large. Check for extra digits.')
+    return total
+
+
+def _one(raw, signed):
+    s = raw.strip()
     s = s.replace('−', '-').replace('–', '-').replace('—', '-').replace(' ', ' ')
     negative = False
     if s.startswith('(') and s.endswith(')'):

@@ -67,7 +67,7 @@ def test_other_files_get_a_clear_refusal(body, why):
 
 def test_nothing_personal_is_returned():
     doc = read('Form_pdf_100000000000001.pdf', pdf(itr3_lines(FILED)))
-    assert '100000000000001' not in json.dumps(doc, default=str) and set(doc) == {'kind', 'form', 'period', 'year', 'old_regime', 'filed_on', 'filed', 'computed'}
+    assert '100000000000001' not in json.dumps(doc, default=str) and set(doc) == {'kind', 'form', 'period', 'year', 'old_regime', 'filed_on', 'issued_on', 'filed', 'computed'}
 
 
 def test_the_document_reader_accepts_portal_pdfs_and_redirects_returns():

@@ -62,7 +62,12 @@ def export_xlsx(data,result,regime):
         for r_ in plan['statement']: st.append([{'income':'Income','tax':'Tax','credits':'Paid and credits'}.get(r_['section'],r_['section']),safe_cell(r_['label']),r_['amount'],safe_cell(r_['note'])])
     if plan.get('portal_values'):
         pv=wb.create_sheet('Fill the portal'); pv.append(['Portal section','Schedule','Item','Value','Note','Where it comes from'])
-        for r_ in plan['portal_values']: pv.append([r_['section'],safe_cell(r_['schedule']),safe_cell(r_['item']),r_['text'] if r_.get('text') else r_['amount'],safe_cell(r_['note']),{'prefilled':'Pre-filled, check','type':'Type this','check':'Portal calculates'}.get(r_['source'],r_['source'])])
+        from engine.portal_lines import as_text
+        for r_ in plan['portal_values']:
+            if r_.get('table'):      # one line per sale
+                for n_,line_ in enumerate(as_text(r_['table']),1): pv.append([r_['section'],safe_cell(r_['schedule']),safe_cell(r_['item']+(f' ({n_})' if len(r_['table']['rows'])>1 else '')),safe_cell(line_),safe_cell(r_['note']) if n_==1 else '','Type this'])
+                continue
+            pv.append([r_['section'],safe_cell(r_['schedule']),safe_cell(r_['item']),r_['text'] if r_.get('text') else r_['amount'],safe_cell(r_['note']),{'prefilled':'Pre-filled, check','type':'Type this','check':'Portal calculates'}.get(r_['source'],r_['source'])])
     audit=result.get('audit') or {}
     if audit.get('applies') or audit.get('books') or data.vehicles or data.entries and any(e.category in ('fno_profit','intraday_profit','business_turnover','freelance_receipts') for e in data.entries):
         ca=wb.create_sheet('CA hand-off'); ca.append(['Item','Value','Notes'])

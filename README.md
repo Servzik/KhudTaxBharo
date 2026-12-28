@@ -45,7 +45,7 @@ See what you pay or get back, with the working line by line. It compares the old
 <td width="50%" valign="top">
 <img src="docs/images/file-it.jpg" alt="The filing guide, with a copy button beside each portal value">
 <h3>3. File it</h3>
-Copy each value in the order the portal asks for it, and tick off the steps up to e-verification. A simple ITR-1 can also be opened in the department's own filing tool, which saves most of the typing.
+Copy each value in the order the portal asks for it, and tick off the steps up to e-verification. Sales from your broker and exchange reports are listed the way the portal wants them. A simple ITR-1 can also be opened in the department's own filing tool, which saves most of the typing.
 </td>
 <td width="50%" valign="top">
 <img src="docs/images/check.jpg" alt="A tax notice explained, with what was filed next to what the department worked out">

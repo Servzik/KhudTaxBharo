@@ -2,7 +2,7 @@
 
 Use FY 2025-26 (1 April 2025 to 31 March 2026) and AY 2026-27 consistently. A current-year 2026-27 planner is a different income period.
 
-1. Select **Start my return** and choose your income sources. Check residency and professional eligibility when asked.
+1. Select **Start a return** and choose your income sources. Check residency and professional eligibility when asked.
 2. Enter gross freelance receipts, eligible share gains, dividends, interest and credits in the relevant question groups. Help explains sources and ITR destinations. Continue saves reviewed manual amounts.
 3. In Final checks, review the calculation / filing date, return type and audit status. These affect interest and fees.
 4. Open the official portal yourself and view the same AY's computation / return preview, or use the downloaded return. Keep portal credentials and OTPs out of this app.

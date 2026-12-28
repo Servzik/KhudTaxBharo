@@ -105,9 +105,9 @@ def _day(text, form):
         return None
 
 
-def _result(kind, form, year, filed, computed=None, old_regime=None, filed_on=None):
+def _result(kind, form, year, filed, computed=None, old_regime=None, filed_on=None, issued_on=None):
     _check_year(year)
-    return {'kind': kind, 'form': form, 'period': 'ay2026-27', 'year': year, 'old_regime': old_regime, 'filed_on': filed_on, 'filed': _settle(filed), 'computed': _settle(computed) if computed is not None else None}
+    return {'kind': kind, 'form': form, 'period': 'ay2026-27', 'year': year, 'old_regime': old_regime, 'filed_on': filed_on, 'issued_on': issued_on, 'filed': _settle(filed), 'computed': _settle(computed) if computed is not None else None}
 
 
 def parse_notice(lines):
@@ -122,9 +122,10 @@ def parse_notice(lines):
                 break
     form, choice = re.search(r'\bITR-?\s?([1-7])\b', text), re.search(r'Old Tax Regime (Yes|No) (Yes|No)', text)
     year = re.search(r'A\.Y\.\s*:?\s*(20\d\d-\d\d)', text)
-    filed_on = re.search(r'\bITR-?\s?[1-7]\s+\w+\s+(\d\d/\d\d/20\d\d)', text)
+    filed_on = re.search(r'\bITR-?\s?[1-7]\s+\w+\s+(\d\d/\d\d/20\d\d)(?:\s+(\d\d/\d\d/20\d\d))?', text)      # filed on, then the notice's own date
     return _result('notice', 'ITR-' + form.group(1) if form else 'ITR', year and year.group(1), filed, computed,
-                   choice.group(2) == 'Yes' if choice else None, _day(filed_on.group(1), '%d/%m/%Y') if filed_on else None)
+                   choice.group(2) == 'Yes' if choice else None, _day(filed_on.group(1), '%d/%m/%Y') if filed_on else None,
+                   _day(filed_on.group(2), '%d/%m/%Y') if filed_on and filed_on.group(2) else None)
 
 
 def parse_itr(first, tail):

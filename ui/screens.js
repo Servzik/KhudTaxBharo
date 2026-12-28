@@ -13,6 +13,7 @@ const ICONS = {
   foreign: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/>',
   assets: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M12 7.5v1M12 15.5v1M16.5 12h-1M8.5 12h-1"/>',
   interest: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8"/><path d="M3 20h18"/>',
+  crypto: '<circle cx="12" cy="12" r="9"/><path d="M10 7.5v9M13 7.5v9M8.5 8.5h5a1.8 1.8 0 0 1 0 3.5h-4 4.5a2 2 0 0 1 0 3.8H8.5"/>',
   trading: '<path d="M7 4v16M17 4v16"/><rect x="5" y="8" width="4" height="7" rx="1"/><rect x="15" y="6" width="4" height="9" rx="1"/>',
   losses: '<path d="M3 3v18h18"/><path d="M7 8l4 4 3-3 6 6"/><path d="M16 15h4v-4"/>',
   payments: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
@@ -71,6 +72,7 @@ async function saveDraft(name) {
     if (ticks) localStorage.setItem(k + saved.data.profile.id, ticks);
     localStorage.removeItem(k + DRAFT);
   } catch { /* private window */ }
+  if (state.seen?.id === DRAFT) state.seen.id = saved.data.profile.id;
   adopt(saved);
   await refreshReturns();
 }
@@ -90,7 +92,7 @@ openVault = function () {
   const has = state.session.exists, saving = draftStarted();
   const title = saving ? 'Save your return' : has ? 'Open my returns' : 'Set a passphrase';
   const intro = has ? `Enter your passphrase${saving ? ' and this return is added to the ones you have saved' : ''}.`
-    : 'Your return is locked with a passphrase that only you know. You need it each time you open TaxoraX on this computer.';
+    : 'Your return is locked with a passphrase that only you know. You need it each time you open TaxoraX on this device.';
   modal(title, `<p>${intro}</p><form id="vault-form">
    ${saving ? input('return_name', 'Name this return', 'My return', 'text', 'Useful if you also do a family member’s return.', 'required maxlength="80"') : ''}
    ${input('passphrase', 'Passphrase', '', 'password', has ? '' : 'At least 12 characters. Four unrelated words are easy to remember and hard to guess.', `required autocomplete="${has ? 'current-password' : 'new-password'}" minlength="${has ? 1 : 12}"`)}
@@ -101,6 +103,7 @@ openVault = function () {
    ${has ? '' : '<details class="quiet-details"><summary>I have a backup from another computer or browser</summary><div class="field"><label for="restore-file">Backup file</label><input type="file" id="restore-file" accept=".vault"></div></details>'}`);
   dialog.querySelector('#vault-form').addEventListener('submit', vaultSubmit);
   dialog.querySelector('#restore-file')?.addEventListener('change', restoreBackup);
+  setTimeout(() => dialog.querySelector('[name=return_name]')?.select(), 60);
   dialog.querySelector('#show-pass').addEventListener('change', e => dialog.querySelectorAll('[name^=passphrase]').forEach(i => { i.type = e.target.checked ? 'text' : 'password'; }));
 };
 
@@ -109,14 +112,15 @@ vaultSubmit = async function (event) {
   await dialogTask(async () => {
     const f = new FormData(event.target), has = state.session.exists;
     if (!has && f.get('passphrase') !== f.get('passphrase_confirm')) throw Error('The two passphrases are not the same. Type them again.');
+    if (draftStarted()) await saveQuestion();      // whatever is typed in the open question is saved too
     try { await json('/api/unlock', { method: 'POST', body: JSON.stringify({ passphrase: f.get('passphrase'), create: !has }) }); }
-    catch (e) { throw /Could not unlock/.test(e.message) ? Error(has ? 'That passphrase does not open your returns. Check capital letters and spaces, then try again.' : 'Use at least 12 characters.') : e; }
+    catch (e) { if (has) { const box = dialog.querySelector('[name=passphrase]'); box.value = ''; setTimeout(() => box.focus(), 60); } throw /Could not unlock/.test(e.message) ? Error(has ? 'That passphrase does not open your returns. Check capital letters and spaces, then try again.' : 'Use at least 12 characters.') : e; }
     state.session.unlocked = true;
     state.session.exists = true;
     if (draftStarted()) {
       await saveDraft(f.get('return_name'));
       event.target.reset(); dialog.close(); render();
-      notice('Saved on this computer, locked with your passphrase.');
+      notice('Saved on this device, locked with your passphrase.');
       return;
     }
     event.target.reset();
@@ -128,14 +132,37 @@ vaultSubmit = async function (event) {
 
 manageReturns = function () {
   const open = state.session.unlocked, has = state.session.exists;
-  modal('My returns', `${draftStarted() ? '<div class="next-question"><span><strong>The return you are working on is not saved.</strong></span><button class="btn compact" data-action="vault">Save it</button></div>' : ''}
+  modal('My returns', `${draftStarted() ? '<div class="next-question"><span><strong>The return you are working on is not saved.</strong> Save it first. Then you can start another one here.</span><button class="btn compact" data-action="vault">Save it</button></div>' : ''}
    ${open ? `<p class="muted">One return for each person and year.</p><div class="record-list">${state.returns.map(p => `<div><span><strong>${esc(p.name)}</strong><small>${esc((state.session.years || []).find(y => y.id === p.period)?.year_line || p.period)}</small></span>${p.id === state.data.profile.id ? '<span class="tag green">Open now</span>' : `<button class="btn compact" data-guide="load" data-id="${esc(p.id)}">Open</button>`}</div>`).join('')}</div>
-     <div class="form-actions"><button class="btn" data-action="backup">Download a backup</button><button class="btn primary" data-action="new-profile">New return</button></div>`
+     ${isSample(state.data.profile.id) || isDraft() ? '' : `<p class="open-return">${esc(state.data.profile.name)}: <button class="text-button" data-guide="rename">Rename</button> <button class="text-button" data-guide="delete-return">Delete</button></p>`}
+     <div class="form-actions"><button class="btn primary" data-action="new-profile">New return</button></div>
+     <div class="gentle-note"><strong>Keep a backup.</strong> It is one locked file with all your returns. To use it on another computer or browser, choose <b>Save</b> or <b>My returns</b> there, then <b>I have a backup</b>, and enter the same passphrase.<br><button class="btn compact" data-action="backup">Download a backup</button></div>`
     : has ? '<p>Your saved returns are locked.</p><button class="btn primary" data-action="vault">Enter my passphrase</button>'
-      : draftStarted() ? '' : '<p>You have no saved returns yet. Start one, and save it when you are ready.</p><button class="btn primary" data-guide="start-new">Start my return</button>'}
+      : draftStarted() ? '' : '<p>You have no saved returns yet. Start one, and save it when you are ready.</p><button class="btn primary" data-guide="start-new">Start a return</button>'}
    <details class="quiet-details"><summary>Look at a finished example</summary>${exampleButtons()}</details>`);
 };
-const exampleButtons = () => `<div class="action-group"><button class="btn" data-guide="load" data-id="demo-simple">Freelancer earning ₹14 lakh</button><button class="btn" data-guide="load" data-id="demo">Freelancer with investments</button></div>`;
+function renameReturn() {
+  modal('Rename this return', `<form>${input('new_name', 'Name', state.data.profile.name, 'text', '', 'required maxlength="80"')}<div class="form-actions"><button class="btn primary">Rename</button></div></form>`);
+  setTimeout(() => dialog.querySelector('[name=new_name]')?.select(), 60);
+  dialog.querySelector('form').addEventListener('submit', async e => { e.preventDefault(); await dialogTask(async () => {
+    const data = structuredClone(state.data); data.profile.name = new FormData(e.target).get('new_name').trim();
+    if (!data.profile.name) throw Error('Type a name.');
+    await persistData(data); await refreshReturns(); render(); manageReturns();
+  }); });
+}
+
+function deleteReturn() {
+  const name = state.data.profile.name;
+  modal('Delete this return?', `<p><strong>${esc(name)}</strong> and everything in it will be removed from this device. This cannot be undone, except from a backup.</p><form>${input('name', `Type ${esc(name)} to delete it`, '', 'text', '', 'required autocomplete="off"')}<div class="form-actions"><button type="button" class="btn" data-action="close">Keep it</button><button class="btn danger">Delete it</button></div></form>`);
+  dialog.querySelector('form').addEventListener('submit', async e => { e.preventDefault(); await dialogTask(async () => {
+    const typed = new FormData(e.target).get('name').trim();
+    if (typed !== name) throw Error('That is not the same name.');
+    await json('/api/returns/' + state.data.profile.id, { method: 'DELETE', body: JSON.stringify({ name }) });
+    await refreshReturns(); dialog.close(); screen = 'home';
+    await loadReturn(state.returns[0]?.id || 'demo-simple'); notice('Deleted.');
+  }); });
+}
+const exampleButtons = () => `<div class="action-group"><button class="btn" data-guide="load" data-id="demo-salary">Salaried, ₹12 lakh</button><button class="btn" data-guide="load" data-id="demo-simple">Freelancer earning ₹14 lakh</button><button class="btn" data-guide="load" data-id="demo">Freelancer with investments</button></div>`;
 
 // ---------------------------------------------------------------- the slip
 const headNames = { business: 'Business and freelance', salary: 'Salary', gains: 'Capital gains', special: 'Crypto and winnings', other: 'Interest and dividends', house: 'House property' };
@@ -144,12 +171,13 @@ function slipRows(payload) {
   const r = payload.result, n = r.regimes[r.comparison_choice || 'new'], by = {};
   (r.plan?.statement || []).filter(x => x.section === 'income' && x.kind === 'item' && x.head).forEach(x => { by[x.head] = (by[x.head] || 0) + Number(x.amount); });
   const bal = Number(n.estimated_balance), extra = Number(n.interest) + Number(n.fees), paid = Number(n.payments) + Number(n.foreign_credit);
-  return {
-    income: Object.entries(by).filter(([, v]) => v).map(([k, v]) => [k, headNames[k] || k, v]),
-    rows: [['total', 'Taxable income', Number(n.total_income), 'sub'], ['tax', 'Tax for the year', Number(n.annual_tax)],
-      ...(paid ? [['paid', 'Already paid', -paid]] : []), ...(extra ? [['extra', Number(n.fees) ? 'Interest and late fee' : 'Interest', extra]] : [])],
-    balance: bal, label: bal < 0 ? 'Refund' : 'To pay',
-  };
+  const income = Object.entries(by).filter(([, v]) => v).map(([k, v]) => [k, (headNames[k] || k) + (k === 'salary' ? '<small>After the standard deduction</small>' : k === 'house' ? '<small>After 30% off and tax paid on it</small>' : ''), v]);
+  // Until tax already paid is entered, only the tax itself is certain. A sum to pay would be wrong, and frightening.
+  const known = payload.data.guide.completed.includes('payments') || paid > 0;
+  if (!known) return { known, income, rows: [['total', 'Taxable income', Number(n.total_income), 'sub']], balance: Number(n.annual_tax), label: 'Tax for the year' };
+  return { known, income, rows: [['total', 'Taxable income', Number(n.total_income), 'sub'], ['tax', 'Tax for the year', Number(n.annual_tax)],
+    ...(paid ? [['paid', 'You already paid', -paid]] : []), ...(extra ? [['extra', (Number(n.fees) && Number(n.interest) ? 'Interest and late fee' : Number(n.fees) ? 'Late fee' : 'Interest') + (Number(n.fees) && r.plan?.deadline?.due_date ? `<small>Due date was ${fmtDate(r.plan.deadline.due_date)}</small>` : ''), extra]] : [])],
+    balance: bal, label: bal < 0 ? 'Refund' : 'To pay', odd: tdsOdd(r) || payload.guide?.odd_tds, late: Number(n.fees) };
 }
 const signed = v => v < 0 ? '− ' + inr(-v) : inr(v);
 let slipBefore = {};
@@ -161,12 +189,12 @@ function slipView(payload = state) {
   const html = `<section class="slip" aria-label="Your tax"><h2>${state.guide.steps.every(k => payload.data.guide.completed.includes(k)) ? 'Your tax' : 'Your tax so far'}</h2>
    ${s.income.length ? '' : '<p class="empty-line">Your income appears here as you type it.</p>'}
    <dl>${[...s.income, ...s.rows].map(([k, label, v, cls]) => `<div class="${cls || ''} ${moved(k)}"><dt>${label}</dt><dd>${signed(v)}</dd></div>`).join('')}
-   <div class="total ${s.balance < 0 ? 'refund' : ''} ${moved('balance')}"><dt>${s.label}</dt><dd>${inr(Math.abs(s.balance))}</dd></div></dl>
-   <p>${payload.data.guide.completed.includes('payments') ? `${payload.result.comparison_choice === 'old' ? 'Old' : 'New'} regime. It changes with each answer until you finish.` : '<strong>Before tax already deducted.</strong> TDS from your employer or bank comes off when you reach “Taxes already paid”.'}</p></section>`;
+   <div class="total ${s.balance < 0 && !s.odd ? 'refund' : ''} ${moved('balance')}">${s.odd ? '<dt>Check the tax deducted</dt><dd>?</dd>' : `<dt>${s.label}</dt><dd>${inr(Math.abs(s.balance))}</dd>`}</div></dl>
+   <p>${s.known ? `${payload.result.comparison_choice === 'old' ? 'Old' : 'New'} regime. It changes with each answer until you finish.` : 'Tax your employer or bank already took (TDS) comes off in a later step.'}</p></section>`;
   slipBefore = now;
   return html;
 }
-const runningTotal = (payload = state) => { const s = slipRows(payload); return `<small>${s.label} so far</small><strong>${inr(Math.abs(s.balance))}</strong>`; };
+const runningTotal = (payload = state) => { const s = slipRows(payload); return s.odd ? '<small>Check the</small><strong>tax deducted</strong>' : `<small>${s.label}${s.known ? ' so far' : ''}</small><strong>${inr(Math.abs(s.balance))}</strong>${s.known && s.late ? `<small>${s.balance < 0 ? 'after' : 'with'} late fee</small>` : ''}`; };
 
 // Recalculate while typing. Nothing is kept until Continue: this only redraws the slip.
 let liveTimer, liveRun = 0;
@@ -195,10 +223,10 @@ function welcomeView() {
   return `<section class="hero"><div class="hero-in">${MARKS.sheet}${MARKS.rupee}<div>
     <h1>Do your own income-tax return</h1>
     <p class="hero-lead">Answer plain questions and see what you owe or get back. Then copy each figure to the Income Tax portal, in the order it asks.</p>
-    <div class="hero-actions">${has ? '<button class="btn primary" data-action="vault">Open my returns</button><button class="btn" data-guide="start">Start a new return</button>' : '<button class="btn primary" data-guide="start">Start my return</button><button class="btn" data-guide="start-doc">Read my Form 16 or AIS</button>'}</div>
+    <div class="hero-actions">${has ? '<button class="btn primary" data-action="vault">Open my returns</button><button class="btn" data-guide="start">Start a new return</button>' : '<button class="btn primary" data-guide="start">Start a return</button><button class="btn" data-guide="start-doc">Read my Form 16 or AIS</button>'}</div>
     <p class="hero-aside">Already filed, or got a tax notice? <button class="text-button" data-guide="check">Check my return</button></p>
-    <p class="hero-aside" data-place>Free, with no account. Your figures stay on this computer.</p></div>
-    <div class="hero-slip"><form class="slip" id="quick"><label for="quick-salary">Type your yearly salary</label>
+    <p class="hero-aside" data-place>Free, with no account. Your figures stay on this device.</p></div>
+    <div class="hero-slip"><form class="slip" id="quick"><label for="quick-salary">Try it: type your yearly salary</label>
      <div class="amount-input"><span aria-hidden="true">₹</span><input id="quick-salary" name="salary" type="text" inputmode="decimal" autocomplete="off" value="15,00,000" aria-describedby="quick-note"></div>
      <div id="quick-out" aria-live="polite"></div>
      <p id="quick-note">${esc(y.fy_label)}, new regime, salary only, before TDS.</p>
@@ -210,7 +238,7 @@ function welcomeView() {
     <li><div class="way-art">${scene('deductions')}</div><h3>Your estimate</h3><p>What you pay or get back, the working line by line, and which regime costs less.</p></li>
     <li><div class="way-art">${scene('finish')}</div><h3>File it</h3><p>Each value in the portal’s own order, with a copy button, up to e-verification.</p></li></ol>
    <div class="facts"><section>${MARKS.calc}<h2>What it covers</h2><ul><li>Salary, pension, HRA and arrears</li><li>Freelance work and small business</li><li>Shares, funds, property and gold</li><li>US shares and foreign tax credit</li><li>Crypto, intraday and F&amp;O</li><li>Rent, home loans, interest and dividends</li></ul></section>
-    <section>${MARKS.coins}<h2>Where your figures go</h2><p data-place>Nowhere. TaxoraX runs on this computer and has no account or tracking. You choose if and when to save, and what you save is locked with your passphrase.</p><p>It is a free helper, not a tax adviser, and not connected to the Income Tax Department. Compare its figures with the portal before you file.</p></section></div>
+    <section>${MARKS.coins}<h2>Where your figures go</h2><p data-place>Nowhere. TaxoraX runs on this device and has no account or tracking. You choose if and when to save, and what you save is locked with your passphrase.</p><p>It is a free helper, not a tax adviser, and not connected to the Income Tax Department. Compare its figures with the portal before you file.</p></section></div>
    <div class="examples"><p><strong>Want to look around first?</strong> Open a finished example with made-up figures.</p>${exampleButtons()}</div>
   </div>${footer()}`;
 }
@@ -268,17 +296,17 @@ function docsView() {
   const stepDone = k => g.completed.includes(k);
   const items = [['AIS', 'Annual Information Statement: every income and TDS reported against your PAN', /Annual Information Statement|\bAIS\b/.test(src), 'ais']];
   if (sel.has('salary')) items.push(['Form 16', 'Salary and TDS, from each employer', /Form 16/.test(src), 'form16']);
-  if (sel.has('india') || sel.has('trading') || sel.has('foreign')) items.push(['Broker & exchange reports', 'Gains, dividends, crypto and US stocks (Groww, INDmoney, CoinSwitch…)', / report/i.test(src), 'broker']);
+  if (sel.has('india') || sel.has('crypto') || sel.has('trading') || sel.has('foreign')) items.push(['Broker & exchange reports', 'Gains, dividends, crypto and US stocks (Groww, INDmoney, CoinSwitch…)', / report/i.test(src), 'broker']);
   if (sel.has('foreign')) items.push(['Form 1042-S / Form 67 sheet', 'US tax on your dividends, for Form 67', ['yes', 'no'].includes(g.answers.form67), null]);
   if (sel.has('interest')) items.push(['Bank interest certificates', 'Savings and deposit interest', stepDone('interest'), null]);
   if (sel.has('freelance')) items.push(['Invoices & bank statements', 'What clients paid you in the year', stepDone('freelance'), null]);
   if (sel.has('business')) items.push(['Sales records / GST returns', 'Turnover, split into digital and cash', stepDone('business'), null]);
   if (sel.has('sales')) items.push(['Sale & purchase deeds', 'For each property or asset you sold', stepDone('sales'), null]);
   if (sel.has('property')) items.push(['Rent agreement / loan certificate', 'Rent received and home-loan interest', stepDone('property'), null]);
-  items.push(['Form 26AS', 'Tax deducted and paid, to cross-check before filing', stepDone('payments'), null]);
+  items.push(['Form 26AS', 'The department’s list of tax deducted: compare it with your amounts before you file', stepDone('finish'), null]);
   const done = items.filter(x => x[2]).length;
   return `<section class="block" aria-labelledby="docs-title"><div class="panel-head"><h2 id="docs-title">Documents for this return</h2><span class="muted">${done} of ${items.length} done</span></div>
-   <ul class="doc-list">${items.map(([name, why, ok, read]) => `<li class="${ok ? 'ok' : ''}"><span class="doc-state" aria-hidden="true">${ok ? ic('check') : ''}</span><span class="doc-text"><strong>${name}</strong><small>${why}</small></span>${ok ? `<span class="doc-tag">${read ? 'Read' : 'Entered'}</span>` : read ? `<button class="btn compact" data-guide="doc" data-kind="${read}">Read it</button>` : '<span class="doc-tag todo">To do</span>'}</li>`).join('')}</ul></section>`;
+   <ul class="doc-list">${items.map(([name, why, ok, read]) => `<li class="${ok ? 'ok' : ''}"><span class="doc-state" aria-hidden="true">${ok ? ic('check') : ''}</span><span class="doc-text"><strong>${name}</strong><small>${why}</small></span>${ok ? `<span class="doc-tag">${read ? 'Read' : name === 'Form 26AS' ? 'You said you checked it' : 'Amount typed'}</span>` : read ? `<button class="btn compact" data-guide="doc" data-kind="${read}">Read it</button>` : '<span class="doc-tag todo">To do</span>'}</li>`).join('')}</ul></section>`;
 }
 
 function datesView() {
@@ -312,21 +340,21 @@ function homeView() {
 
 function questionsView() {
   const steps = state.guide.steps, i = steps.indexOf(question), done = state.data.guide.completed;
-  return `<p class="step-line">Step ${i + 1} of ${steps.length}</p>
-   <details class="step-menu"><summary><span><strong>${esc(names[question])}</strong> <small class="muted">${i + 1} of ${steps.length}</small></span></summary><div>${steps.map(k => `<button type="button" data-guide="jump" data-key="${k}" class="${k === question ? 'current' : ''} ${done.includes(k) ? 'done' : ''}" ${k === question ? 'aria-current="step"' : ''}><span class="mark">${done.includes(k) ? ic('check') : ''}</span><span>${esc(names[k])}${done.includes(k) ? '<span class="sr-only"> (done)</span>' : ''}</span></button>`).join('')}</div></details>
+  const begun = done.includes('sources') || isSample(state.data.profile.id), count = begun ? `Step ${i + 1} of ${steps.length}` : 'Step 1. Your income decides how many steps follow';
+  return `<p class="step-line">${count}</p>
+   <details class="step-menu"><summary><span>${!isDraft() && !isSample(state.data.profile.id) ? `<small class="menu-who">${esc(state.data.profile.name)}</small>` : ''}<strong>${esc(names[question])}</strong> <small class="muted">${begun ? `${i + 1} of ${steps.length}` : 'first step'}</small></span></summary><div>${steps.map(k => `<button type="button" data-guide="jump" data-key="${k}" class="${k === question ? 'current' : ''} ${done.includes(k) ? 'done' : ''}" ${k === question ? 'aria-current="step"' : ''}><span class="mark">${done.includes(k) ? ic('check') : ''}</span><span>${esc(names[k])}${done.includes(k) ? '<span class="sr-only"> (done)</span>' : ''}</span></button>`).join('')}</div></details>
    <div class="dots" role="progressbar" aria-label="Steps answered" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${steps.filter(k => done.includes(k)).length}">${steps.map(k => `<i class="${k === question ? 'now' : done.includes(k) ? 'done' : ''}"></i>`).join('')}</div>
    <form id="guide-form" class="question-card"><input type="hidden" name="step" value="${question}">
-   ${focusTodo && todoKey(focusTodo) === question ? `<div class="todo-banner" role="status"><strong>${esc(focusTodo)}</strong><span>The question is outlined below. Change it, then press Continue.</span></div>` : ''}
-   ${stepBody()}<p class="save-note">Amounts are for the full year, in rupees. You can type 15 lakh or 1.2 cr. Leave a box blank to come back to it.</p>
-   <div class="question-error" role="alert" id="question-error"></div>
-   <div class="question-actions"><div class="running">${runningTotal()}</div>${i ? '<button type="button" class="btn" data-guide="back">Back</button>' : ''}<button class="btn primary" type="submit">${question === 'finish' ? 'See my estimate' : 'Continue'}</button></div></form>`;
+   ${focusTodo && todoKey(focusTodo) === question && !(question === 'finish' && state.data.guide.recheck) ? `<div class="todo-banner" role="status"><strong>${esc(focusTodo)}</strong><span>It is outlined below.</span></div>` : ''}
+   ${stepBody()}<p class="save-note">Amounts are for the full year, in rupees. You can type 15 lakh, or a sum like 5,000 + 2,000.</p>
+   <div class="question-actions"><div class="question-error" role="alert" id="question-error"></div><div class="running">${runningTotal()}</div>${i && !answeredBefore() && !focusTodo ? '<button type="button" class="btn" data-guide="back">Back</button>' : ''}<button class="btn primary" type="submit">${focusTodo ? 'Done' : question === 'finish' ? 'See estimate' : answeredBefore() ? 'Update estimate' : 'Continue'}</button></div></form>`;
 }
 
 // The step's title, what to have ready and its picture, in one tinted header. Phones leave the picture out.
 function decorateStep() {
   const form = document.querySelector('#guide-form'), h1 = form?.querySelector('h1'), sub = form?.querySelector('.question-subtitle');
   if (!h1 || !sub) return;
-  const hero = document.createElement('div'), needs = question === 'finish' ? [] : NEEDS[question] || [];
+  const hero = document.createElement('div'), needs = ['finish', 'sources'].includes(question) ? [] : NEEDS[question] || [];
   hero.className = 'step-hero';
   hero.innerHTML = `<div class="step-hero-text"></div><div class="step-hero-art">${scene(question)}</div>`;
   h1.before(hero);
@@ -345,17 +373,17 @@ function decorateStep() {
 
 // ---------------------------------------------------------------- frame
 function rail() {
-  const steps = state.guide.steps, done = state.data.guide.completed, todo = (state.result?.actions || []).length;
+  const steps = state.guide.steps, done = state.data.guide.completed, todo = leftToDo();
   const here = on => on ? 'current' : '', now = on => on ? 'aria-current="page"' : '';
   const step = k => { const on = screen === 'questions' && question === k, ok = done.includes(k); return `<li><button class="${here(on)} ${ok ? 'done' : ''}" data-guide="jump" data-key="${k}" ${on ? 'aria-current="step"' : ''}>${ic(k)}<span>${esc(names[k])}${ok ? '<span class="sr-only"> (done)</span>' : ''}</span>${ok ? ic('check', 'tick') : ''}</button></li>`; };
   return `<aside class="rail" aria-label="Your return"><nav>
     <button class="${here(screen === 'home')}" data-guide="home" ${now(screen === 'home')}>${ic('home')}<span>Home</span></button>
     <p class="part"><b class="num">1</b>Your details</p><ol class="steps">${steps.map(step).join('')}</ol>
-    <button class="part ${here(screen === 'result')}" data-guide="result" ${now(screen === 'result')}><b class="num">2</b><span>Your estimate</span>${todo ? `<b class="count" aria-label="${todo} to do">${todo}</b>` : ''}</button>
+    <button class="part ${here(screen === 'result')}" data-guide="result" ${now(screen === 'result')}><b class="num">2</b><span>Your estimate</span>${todo ? `<b class="count">${todo} to do</b>` : ''}</button>
     <button class="part ${here(screen === 'file')}" data-guide="file" ${now(screen === 'file')}><b class="num">3</b><span>File it</span></button></nav>
    <div class="rail-tools"><button data-guide="doc" data-kind="any">${ic('doc')}<span>Read documents</span></button>
     <button class="${here(screen === 'check')}" data-guide="check" ${now(screen === 'check')}>${ic('check')}<span>Check my return</span></button>
-    <button data-guide="rules">${ic('rules')}<span>Tax rules</span></button></div></aside>`;
+</div></aside>`;
 }
 
 // ---------------------------------------------------------------- donations
@@ -396,13 +424,16 @@ document.addEventListener('visibilitychange', () => {
   ask.querySelector('button').focus();
 });
 
+// While questions are still open, a count of to-dos only repeats that. It shows once the answers are in.
+const leftToDo = () => state.guide.steps.every(k => k === 'finish' || state.data.guide.completed.includes(k)) ? (state.result?.actions || []).length : 0;
+
 const footer = () => `<footer class="site-foot"><span><button class="text-button" data-guide="rules">Tax rules and updates</button>${SUPPORT.upi ? ' <button class="text-button" data-guide="support">Support TaxoraX</button>' : ''}</span><span class="made-by">Developed by <a href="https://github.com/Servzik" target="_blank" rel="noopener noreferrer">Servzik</a> <a href="https://github.com/Servzik/TaxoraX" target="_blank" rel="noopener noreferrer">Source code</a> <a href="https://github.com/Servzik/TaxoraX/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0</a></span></footer>`;
 
 function topBar(sample) {
   const own = !sample && !isDraft();
-  const status = own ? `<span class="save-state">${ic('lock')}<span data-place>Saved on this computer</span></span>`
+  const status = own ? `<span class="save-state">${ic('lock')}<span data-place>Saved on this device</span></span>`
     : draftStarted() ? '<span class="save-state unsaved"><span>Not saved</span></span><button class="btn compact primary" data-action="vault">Save</button>' : '';
-  return `<header class="top"><div class="top-in"><a class="brand" href="#" data-guide="home"><img src="/static/favicon.svg" alt="">TaxoraX</a><span class="top-year">${esc(yr().short || '')}</span>
+  return `<header class="top"><div class="top-in"><a class="brand" href="#" data-guide="home"><img src="/static/favicon.svg" alt="">TaxoraX</a><span class="top-year">${esc(yr().short || '')}</span>${own ? `<span class="top-who"><span class="sr-only">Return of </span>${esc(state.data.profile.name)}</span>` : ''}
    <div class="top-end">${status}<button class="btn compact" data-guide="manage">My returns</button>${state.session.unlocked ? '<button class="text-button" data-guide="lock">Lock</button>' : ''}</div></div></header>`;
 }
 
@@ -416,13 +447,14 @@ render = function () {
   if (screen === 'questions' && !state.guide.steps.includes(question)) question = state.guide.steps[0];
   const at = state.data.profile.id + screen;
   if (at !== shownStep) { slipBefore = {}; shownStep = at; }      // highlight changes only while staying on the questions
-  const tabs = [['home', 'Home'], ['questions', 'Details'], ['result', 'Estimate'], ['file', 'File it']], todo = (state.result?.actions || []).length;
-  const strip = visit ? '<p><button class="text-button" data-guide="home">Back to the start</button></p>' : sample ? '<div class="sample-strip"><span><strong>This is an example with made-up figures.</strong> Nothing you change here is kept.</span><button type="button" class="btn compact" data-guide="start">Start my return</button></div>' : '';
+  const tabs = [['home', 'Home'], ['questions', 'Details'], ['result', 'Estimate'], ['file', 'File it']], todo = leftToDo();
+  const strip = visit ? '<p><button class="text-button" data-guide="home">Back to the start</button></p>' : sample ? '<div class="sample-strip"><span><strong>This is an example with made-up figures.</strong> Nothing you change here is kept.</span>' + (state.returns.length ? '<button type="button" class="btn compact" data-guide="manage">Back to my returns</button>' : '<button type="button" class="btn compact" data-guide="start">Start a return</button>') + '</div>' : '';
   document.body.dataset.screen = screen;
+  document.body.dataset.rail = state.guide.steps.length > 6 ? 'long' : '';      // a long menu needs the corner the coins sit in
   app.innerHTML = watermarks(welcome || visit) + topBar(sample) + (welcome ? `<main id="main" tabindex="-1">${welcomeView()}</main>` : `<div class="frame ${screen === 'questions' ? 'with-slip' : visit ? 'single' : ''}">${visit ? '' : rail()}
    <main id="main" class="work" tabindex="-1">
     ${visit ? '' : `<nav class="tabs" aria-label="Your return">${tabs.map(([k, l]) => `<button data-guide="${k}" class="${screen === k ? 'active' : ''}" ${screen === k ? 'aria-current="page"' : ''}>${l}${k === 'result' && todo && screen !== 'result' ? ` <b class="count" aria-label="${todo} to do">${todo}</b>` : ''}</button>`).join('')}</nav>`}
-    <div id="notices">${strip}</div>${screen === 'questions' && question !== 'sources' ? '' : yearNote()}
+    <div id="notices">${strip}${state.undo?.id === state.data.profile.id ? `<div class="undo-strip" role="status"><span><strong>${esc(state.undo.text)}</strong> Check them in each question.</span><button type="button" class="btn compact" data-guide="undo">Take them out again</button><button type="button" class="btn compact" data-guide="undo-keep">Keep them</button></div>` : ''}</div>${screen === 'questions' && question !== 'sources' ? '' : yearNote()}
     ${VIEWS[screen]()}${footer()}
    </main>${screen === 'questions' ? `<aside class="slip-side" aria-live="polite">${slipView()}</aside>` : ''}</div>`);
   document.title = `${document.querySelector('#main h1')?.textContent || 'Income-tax return'} | TaxoraX`;

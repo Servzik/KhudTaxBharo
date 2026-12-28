@@ -3,7 +3,7 @@
 Reads only. A difference is explained by its cause (income, deduction, credit, tax paid), not by the tax lines that
 follow from it. Nothing here changes the return, and a match is not proof that every income was reported.
 """
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Literal
 
@@ -34,6 +34,7 @@ class FiledReturn(Model):
     year: str = '2026-27'
     old_regime: bool | None = None
     filed_on: date | None = None
+    issued_on: date | None = None
     filed: dict[str, Decimal] = Field(max_length=30)
     computed: dict[str, Decimal] | None = Field(default=None, max_length=30)
 
@@ -178,7 +179,15 @@ def review(data, result, pack, filed, today, compare_app=True):
         headline = 'The department accepted your return as filed' if not changes else f'The department changed {len(changes)} thing{"" if len(changes) == 1 else "s"} in your return'
         summary = f'It says you owe {_inr(balance)}.' if balance > 10 else f'It says a refund of {_inr(balance)} is due to you.' if balance < -10 else 'It says nothing more is due.'
         if balance > 10:
-            nxt.append(f'If you agree, pay {_inr(balance)} through e-Pay Tax as regular assessment tax. Paying within 30 days of the notice avoids interest of 1% a month. If you do not agree, reply under Pending Actions → Response to Outstanding Demand and ask for a rectification; interest can still run on any part that turns out to be due.')
+            by = filed.issued_on + timedelta(days=30) if filed.issued_on else None
+            # Section 220(2): 1% for every month, or part of one, after the 30 days.
+            months = max(0, (today.year - by.year) * 12 + today.month - by.month + (today.day > by.day)) if by else 0
+            interest = balance * months / 100
+            when = (f'The notice is dated {_day(filed.issued_on.isoformat())}, so pay by {_day(by.isoformat())}. After that, interest of 1% a month is added.' if by and today <= by
+                    else f'The notice is dated {_day(filed.issued_on.isoformat())}, and the 30 days to pay ended on {_day(by.isoformat())}. Interest of 1% a month is being added, so it is about {_inr(balance + interest)} today. The portal shows the exact amount.' if by
+                    else 'Pay within 30 days of getting the notice. After that, interest of 1% a month is added.')
+            nxt.append(f'If you agree: pay {_inr(balance)} on the portal, under e-Pay Tax → Regular Assessment Tax (400). {when}')
+            nxt.append(f'If you do not agree: say so on the portal {"now" if by and today > by else "within the same 30 days"}, under Pending Actions → Response to Outstanding Demand. Then ask the department to correct it (Services → Rectification). Interest can still be added to any part that turns out to be due.')
     else:
         headline = 'Your filed return matches the app' if mine and not gaps else f'{len(gaps)} difference{"" if len(gaps) == 1 else "s"} between your filed return and the app' if mine else 'Your filed return was read'
         summary = f'The return says {"you still owe " + _inr(balance) if balance > 10 else "a refund of " + _inr(balance) + " is due" if balance < -10 else "nothing more is due"}.'

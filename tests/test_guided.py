@@ -269,19 +269,20 @@ def test_no_2025_holdings_does_not_remove_2026_foreign_income():
 
 def mixed_investor(form67='yes'):
     """Synthetic: 44ADA professional with Indian, US and crypto investments."""
-    d=step(ReturnData(),'sources',answers={'residency':'ROR'},sources=['freelance','india','foreign','interest','trading'])
+    d=step(ReturnData(),'sources',answers={'residency':'ROR'},sources=['freelance','india','foreign','interest','crypto','trading'])
     d=step(d,'freelance',{'freelance_receipts':'1600000'},{'method':'44ada','eligible':'yes'})
     d=step(d,'india',{'stcg_111a':'-20000','ltcg_112a':'-5000','dividends':'5000','stcg_other':'1000'})
     d=step(d,'foreign',{'foreign_stcg':'4000','foreign_ltcg':'2000','foreign_dividends':'5000','foreign_tax_withheld':'1250'},
            {'fx_reviewed':'yes','withholding':'yes','form67':form67})
     d=step(d,'interest',{'savings_interest':'4000','deposit_interest':'0'})
-    d=step(d,'trading',{'vda_profit':'10000','intraday_profit':'5','fno_profit':'0','intraday_turnover':'5'})
+    d=step(d,'crypto',{'vda_profit':'10000'})
+    d=step(d,'trading',{'intraday_profit':'5','fno_profit':'0','intraday_turnover':'5'})
     return step(d,'payments',{'tds':'500','tcs':'0'},{'deducted':'yes','collected':'no','extra_payments':'no'})
 
 
 def test_trading_step_and_slab_rate_fund_gains():
     d=mixed_investor()
-    assert 'trading' in describe(d)['steps'] and 'trading' in d.guide.completed
+    assert {'crypto','trading'} <= set(describe(d)['steps']) & set(d.guide.completed)
     r=compute(d,load_pack('ay2026-27'),date(2026,7,1))
     n=r['regimes']['new']
     # 8L profession + 5 intraday + 14,000 OS; ST loss 20,000 absorbs 1,000 + 4,000 slab-rate gains;
@@ -372,7 +373,7 @@ def test_checks_split_into_actions_and_cautions():
     assert not any(any(c in x for c in CAUTIONS) for x in r['actions'])
     unverified=load_pack('ay2026-27')['manifest']['status']!='verified'
     assert any('Rules pack is UNVERIFIED' in c for c in r['cautions'])==unverified
-    assert any('Final checks' in a for a in r['actions'])
+    assert any(a.startswith('Confirm that all income') for a in r['actions'])
 
 
 def test_past_filing_date_is_a_todo_unless_already_filed():

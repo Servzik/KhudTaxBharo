@@ -23,7 +23,7 @@ from api import rules_update
 from engine.comparison import compare_portal, COMPARISON_FIELDS
 from engine.check import FiledReturn, review as review_filed
 from engine.residency import ResidencyFacts, decide as decide_residency
-from engine.guided import GuidedUpdate, apply as apply_guided, describe as describe_guided
+from engine.guided import GROUPS, GuidedUpdate, apply as apply_guided, describe as describe_guided
 from engine.lots import match_fifo
 from parsers.intake import parse_file, ParseFailure, MAX_BYTES
 from parsers.tax_documents import extract as extract_tax_document
@@ -94,6 +94,7 @@ def create_app(vault_path=None):
             return JSONResponse({'detail':'Request exceeds the 15 MB upload limit.'},status_code=413)
         if vault.unlocked and time.monotonic()-state['last_touch']>900:
             vault.lock()
+        elif vault.unlocked and request.method!='GET': state['last_touch']=time.monotonic()      # answering questions is activity too
         response=await call_next(request)
         response.headers.update({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
         return response
@@ -121,19 +122,27 @@ def create_app(vault_path=None):
     def summary(data):
         pack=load_pack(data.profile.period)
         today=date.today()
+        # Someone who comes back another day has not filed yet, so the return is worked out as of today. They need not set the date.
+        p=data.profile
+        if data.guide.started and p.id not in SAMPLES and p.filing_date<today and data.guide.answers.get('already_filed')!='yes': p.filing_date=today
         result=compute(data,pack,today)
         result['plan']=build_plan(data,result,pack,today)
+        if p.return_kind=='original' and p.filing_date==today and result['plan']['deadline']['due_date']<today.isoformat():
+            p.return_kind='belated'; result=compute(data,pack,today); result['plan']=build_plan(data,result,pack,today)
         result['portal_comparisons']=[compare_portal(s,result,data.profile.period) for s in data.portal_snapshots]
         return {'data':sanitize_tree(data.model_dump(mode='json')),'result':sanitize_tree(json.loads(json.dumps(result,default=str))),'guide':sanitize_tree(describe_guided(data)),'revision':state['revision']}
 
     @app.get('/api/session')
     def session():
-        return {'build':BUILD,'outdated':code_build()!=BUILD,'token':token,'exists':vault.path.exists(),'unlocked':vault.unlocked,'revision':state['revision'],'periods':[load_pack(p)['manifest'] for p in PACKS],'years':available_periods(),'suggested':suggested(date.today()),'catalog':catalog(),'today':date.today().isoformat(),'local_ai':configuration(),'comparison_fields':COMPARISON_FIELDS}
+        reply={'build':BUILD,'outdated':code_build()!=BUILD,'token':token,'exists':vault.path.exists(),'revision':state['revision'],'periods':[load_pack(p)['manifest'] for p in PACKS],'years':available_periods(),'suggested':suggested(date.today()),'catalog':catalog(),'today':date.today().isoformat(),'local_ai':configuration(),'comparison_fields':COMPARISON_FIELDS}
+        # Last, so that a return saved while this was being put together is not reported as locked.
+        return {**reply,'unlocked':vault.unlocked}
 
     @app.post('/api/unlock')
     def unlock(body:Unlock):
         with mutex:
             if time.monotonic()<state['retry_after']: raise HTTPException(429,'Wait a minute before retrying.')
+            state['last_touch']=time.monotonic()      # before it opens: it may be an hour since the app started
             try:
                 if body.create: vault.create(body.passphrase)
                 else: vault.unlock(body.passphrase)
@@ -170,6 +179,23 @@ def create_app(vault_path=None):
         for e in data.entries:
             if e.category not in FIELDS or (e.amount<0 and e.category not in SIGNED): raise HTTPException(400,'Invalid category or negative amount.')
 
+    def income_rows(entries):      # what the final ticks are about: not deductions, and not a box that says "none"
+        return [e for e in entries if e['category'] not in GROUPS['deductions'] and float(e['amount'])]
+
+    class DeleteReturn(BaseModel):
+        model_config=ConfigDict(extra='forbid')
+        name:str=Field(max_length=80)
+
+    @app.delete('/api/returns/{return_id}')
+    def delete_return(return_id:str,body:DeleteReturn):
+        with mutex:
+            data=find_return(return_id); require_vault()
+            if return_id in SAMPLES or body.name!=data.profile.name: raise HTTPException(400,'Type the name of the return to delete it.')
+            vault.data['returns']=[x for x in vault.data['returns'] if x['profile']['id']!=return_id]
+            vault.data['documents']=[x for x in vault.data.get('documents',[]) if x.get('return_id')!=return_id]
+            vault.save(); state['revision']+=1
+            return {'deleted':True}
+
     @app.post('/api/returns/save-draft')
     def save_draft(data:ReturnData):
         # A return started before there was a vault. It gets its own ID here; the answers are kept as they are.
@@ -191,7 +217,7 @@ def create_app(vault_path=None):
             check_saved(body.data)
             for index,item in enumerate(vault.data['returns']):
                 if item['profile']['id']==return_id:
-                    if item.get('entries')!=body.data.model_dump(mode='json')['entries']:
+                    if income_rows(item.get('entries') or [])!=income_rows(body.data.model_dump(mode='json')['entries']):
                         body.data.profile.income_complete=False
                         body.data.profile.reconciliation_complete=False
                     vault.data['returns'][index]=body.data.model_dump(mode='json'); vault.save(); state['revision']+=1
@@ -228,6 +254,7 @@ def create_app(vault_path=None):
         values:dict[str,str]=Field(max_length=20)
         source:str=Field(min_length=1,max_length=200)
         holdings:list[dict]=Field(default_factory=list,max_length=1000)
+        sold:list[dict]=Field(default_factory=list,max_length=60)
 
     class ReportField(BaseModel):
         model_config=ConfigDict(extra='ignore')
@@ -264,7 +291,7 @@ def create_app(vault_path=None):
 
     @app.post('/api/documents/apply')
     def documents_apply(body:DocumentApply):
-        try: return summary(apply_document(body.data,body.values,body.source,body.holdings))
+        try: return summary(apply_document(body.data,body.values,body.source,body.holdings,body.sold))
         except ValueError as exc: raise HTTPException(422,str(exc)) from None
 
     @app.post('/api/documents/combine')

@@ -14,6 +14,7 @@ from .lots import add_months
 from .compute import rules_confirmed
 from .draft_file import offer as draft_file_offer
 from .period import election_form, info as period_info, section as sec
+from . import portal_lines
 
 D = Decimal
 ZERO = D('0')
@@ -273,7 +274,8 @@ def statement(data, result, pack, regime):
             note = f'declared above the 44AE amount {_inr(veh["deemed"])}'
         parts.append((f'Goods vehicles ({sec(p.period, "44AE")})', D(veh['income']), note))
     if get('fno_profit'):
-        parts.append(('Futures & options', get('fno_profit'), ''))
+        other = any(v > 0 for _, v, _ in parts)
+        parts.append(('Futures & options', get('fno_profit'), 'This loss is taken off your other business income first' if get('fno_profit') < 0 and other else 'Business income, so it is added to the rest' if get('fno_profit') > 0 else ''))
     if get('intraday_profit'):
         parts.append(('Intraday share trading (speculative)', get('intraday_profit'), ''))
     if get('trading_expenses'):
@@ -311,8 +313,9 @@ def statement(data, result, pack, regime):
     if raw_cg:
         made = '; '.join(f'{CG_LABELS[k].split(" (")[0].replace("gains", "gain" if v >= 0 else "loss")}: {_inr(abs(v))}' for k, v in raw_cg.items())
         carried = D(losses['carry_forward_short']) + D(losses['carry_forward_long'])
-        note = f'{made}. Losses are set off against gains first'
-        note += (f'; {_inr(carried)} of loss is left and carries forward to future years (it does not reduce your other income).' if carried else '.')
+        lost = carried or any(v < 0 for v in raw_cg.values())
+        note = f'{made}. Losses are set off against gains first' if lost else ''
+        note += (f'; {_inr(carried)} of loss is left and carries forward to future years (it does not reduce your other income).' if carried else '.' if lost else '')
         if not any(D(v) for v in gains['categories'].values()):
             add('income', 'Capital gains', ZERO, note, head='gains')
         else:
@@ -727,17 +730,19 @@ def savings(data, result, pack, today, info=None):
     # 7. Salaried: employer NPS under the new regime (80CCD(2), 14%).
     salary = get('salary')
     if salary and not get('employer_nps') and p.age == 'under60' and (regime == 'old' or D(result['regimes']['new']['ordinary_income']) > n('rebate_new_threshold')):
-        contribution = (salary * D('0.10')).quantize(D('1000'), rounding=ROUND_DOWN)
+        # Basic pay is what limits it. When we don't know it, take the usual half of the salary, so the saving is not overstated.
+        basic = get('hra_salary') or salary / 2
+        contribution = (basic * D('0.10' if regime == 'old' else '0.14')).quantize(D('1000'), rounding=ROUND_DOWN)
         if contribution:
             def nps(d):
-                d.entries = d.entries + [_entry('employer_nps', contribution), _entry('nps_salary', salary)]
+                d.entries = d.entries + [_entry('employer_nps', contribution), _entry('nps_salary', basic)]
             after = _simulate(data, pack, today, nps, regime)
             gain = tax - after
             if gain > 0:
-                add('employer_nps', f'Ask your employer for NPS under 80CCD(2): about {_inr(gain)} a year saved',
+                add('employer_nps', f'Have your employer pay {_inr(contribution)} of your salary into NPS: about {_inr(gain)} less tax a year',
                     ('The employer’s NPS contribution is deductible in the old regime too, up to 10% of basic + DA (14% for government employees).' if regime == 'old' else 'The employer’s NPS contribution is deductible even in the new regime, up to 14% of basic + DA.')
-                    + f' As an example, restructuring {_inr(contribution)} of your salary this way would cut your tax by about {_inr(gain)}.',
-                    gain, 'next_year', caution='The money is locked in NPS until retirement. The example assumes your basic + DA is high enough for this contribution.')
+                    + f' {_inr(contribution)} is that limit if your basic pay is about {_inr(basic)} a year.' + (' Your income would then be low enough for the full rebate, so no tax is left.' if after == 0 else ''),
+                    gain, 'next_year', caution='The money is locked in NPS until you retire, and your take-home pay falls by the same amount. Your payslip shows your basic pay.')
 
     order = {'this_return': 0, 'next_year': 1, 'info': 2}
     ideas.sort(key=lambda x: (order[x['horizon']], -(x['saving'] or ZERO)))
@@ -766,7 +771,7 @@ def filing_steps(data, result, pack, today, info=None):
     form = result['form'].replace(' candidate', '')
     foreign = ('foreign' in selected or bool(data.foreign_assets) or p.foreign_assets) and p.residency not in ('NR', 'RNOR')
     year = period_info(p.period)
-    section = {'original': sec(p.period, '139(1)') + ' – On or before due date', 'belated': sec(p.period, '139(4)') + ' – Belated',
+    section = {'original': sec(p.period, '139(1)') + ' – On or before due date', 'belated': sec(p.period, '139(4)') + ' – Belated (a late return)',
                'revised': sec(p.period, '139(5)') + ' – Revised', 'updated': 'Updated return'}[info['return_kind']]
     steps = []
 
@@ -799,7 +804,7 @@ def filing_steps(data, result, pack, today, info=None):
     if 'salary' in selected or get('salary'):
         docs.append('Form 16 from every employer.' + (' For salary arrears: the employer’s statement of which years they relate to, and each of those years’ ITR or computation for its total income.' if data.arrears else ''))
     if 'india' in selected:
-        docs.append('Broker Tax P&L (capital gains), the scrip-wise long-term statement for Schedule 112A, and the dividend report.')
+        docs.append('Broker Tax P&L (capital gains) with the total sale value and cost, and the dividend report.')
     if foreign:
         docs.append(f'Foreign broker statements for calendar year {year["fa_year"]} (1 Jan – 31 Dec): opening, peak and closing values, dividends, sale proceeds and Form 1042-S or the tax-withholding statement. These are needed for Schedule FA and Form 67.')
     if 'interest' in selected:
@@ -816,7 +821,7 @@ def filing_steps(data, result, pack, today, info=None):
     step('reconcile', 'Match your figures with AIS and 26AS', [
         'Every income line in AIS should appear in your return. If AIS shows something wrong, submit feedback on it in the AIS screen.',
         'TDS and TCS you claim must match Form 26AS. A missing credit means the deductor has not filed; ask them to correct it.',
-        'Tick “I checked the amounts against my bank / broker reports and AIS / 26AS” in Final checks once done.'])
+        'Then tick the box in Final checks here, if you have not yet.'])
 
     if info['stage'] == 'updated_only' and p.return_kind != 'revised' and (balance < 0 or (result.get('updated_return') and D(result['updated_return']['payable']) < 0)):
         step('condone', 'Ask for the delay to be excused, to get your refund', [
@@ -847,14 +852,17 @@ def filing_steps(data, result, pack, today, info=None):
     pay_items = []
     if balance > 0:
         interest, fees = D(res['interest']), D(res['fees'])
-        split = f' That is roughly {_inr(balance - interest - fees)} tax, {_inr(interest)} interest and {_inr(fees)} fee.' if interest or fees else ''
+        # What is still due counts as fee first, then interest, then tax (section 140A), so TDS above the tax never shows as a minus.
+        fee = min(fees, balance); late_interest = min(interest, balance - fee)
+        split = f' On the payment form: tax {_inr(balance - fee - late_interest)}, interest {_inr(late_interest)}, fee {_inr(fee)}.' if interest or fees else ''
+        by = 'on time' if info['stage'] in ('on_time', 'filed') else f'by {_fmt(date.fromisoformat(info["belated_end"]))}' if info['stage'] == 'belated' else 'as soon as you can'
         grows = ' Interest grows each month you wait.' if info['interest_per_month'] else ''
         pay_items = [
             f'Amount to pay if you file on {_fmt(today if info["if_filed_today"] else p.filing_date)}: about {_inr(balance)}, after the TDS/TCS you entered.{split}{grows}',
             f'Portal → e-File → e-Pay Tax → New Payment → Income Tax → {year["portal_year"]} → Type of payment: Self-Assessment Tax (300).',
-            'Enter the tax, interest and fee amounts in their separate boxes on the challan. Pay by net banking, UPI or debit card.',
-            'Save the challan receipt (BSR code, date, challan number). The return pre-fills it in Schedule IT after a day or two; otherwise enter it yourself.',
-            'Pay before you submit the return. If you cannot pay it all, still file on time: the portal has a Pay Later option. Interest runs until you pay, and the department can treat you as in default.']
+            'The form has separate boxes for tax, interest and fee. Pay by net banking, UPI or debit card.',
+            'Save the receipt. The return asks for three things on it: the bank’s branch code (BSR code), the date and the challan number. After a day or two they are often filled in for you.',
+            f'Pay before you submit the return. If you cannot pay it all, still file {by}: the portal has a Pay Later option. Interest runs until you pay, and the department can treat you as in default.']
     elif balance < 0:
         pay_items = [f'No tax to pay. You should get a refund of about {_inr(-balance)}.',
                      'Portal → Profile → My Bank Account: make sure the refund account is pre-validated and has PAN linked.']
@@ -862,6 +870,7 @@ def filing_steps(data, result, pack, today, info=None):
         pay_items = ['Nothing left to pay on the current figures.']
     step('pay', 'Pay the remaining tax (or check your refund account)', pay_items)
 
+    simple = form in ('ITR-1', 'ITR-4')
     file_items = [
         f'Log in to {PORTAL} with your PAN and password (or Aadhaar OTP).',
         f'e-File → Income Tax Returns → File Income Tax Return → {year["portal_year"]} → Online → Individual.',
@@ -869,18 +878,19 @@ def filing_steps(data, result, pack, today, info=None):
         'Check the pre-filled personal details, address and bank accounts.',
         f'Regime: {"new regime (the default; a belated return cannot use the old regime)" if regime == "new" else "old regime (only valid with a timely return" + (" and, with business income, Form 10-IEA)" if election_form(p.period) else ")")}.']
     if p.business_mode == '44ada':
-        file_items.append(f'Nature of business: pick the profession code that matches your work. Gross receipts {_inr(get("freelance_receipts"))} go in the 44ADA row of Part A-P&L (no-accounts case) and Schedule BP; declared profit {_inr(_amount(result, regime, "business"))}.')
+        file_items.append(f'Nature of business: search the portal’s list for the name that matches your work. For example, software development is 14001; check the name beside the code. Gross receipts {_inr(get("freelance_receipts"))} go in the 44ADA row of Part A-P&L (no-accounts case) and Schedule BP; the profit to declare is {_inr(max(get("freelance_receipts") * D("0.5"), get("presumptive_profit")))}.')
     if 'salary' in selected:
-        file_items.append('Schedule S: copy each employer’s figures from Form 16 Part B.')
+        file_items.append('Salary: copy the figures of each employer, or of the bank that pays your pension, from Form 16 Part B.' if simple else 'Schedule S (salary): copy the figures of each employer, or of the bank that pays your pension, from Form 16 Part B.')
     if 'india' in selected or 'foreign' in selected or data.sales:
-        file_items.append('Schedule CG and Schedule 112A: enter gains from your broker reports; sale-wise rows are needed for 112A.')
+        file_items.append('Capital gains: enter the total sale value and total cost of your shares. In Schedule 112A, shares bought after 31 January 2018 go in as one line; only older ones need a line each.' if not simple else 'Capital gains: enter the total sale value and total cost of the shares you sold.')
     if any(x.asset in ('house', 'land') for x in data.sales):
         file_items.append('Schedule CG, land or building: one block per property, with the buyer’s details, the address and the 54 / 54F / 54EC working. The 1% TDS the buyer deducted appears in Schedule TDS3 (Form 16B / 26QB).')
     if 'interest' in selected or get('dividends') or get('foreign_dividends'):
-        file_items.append('Schedule OS: interest and gross dividends (before any tax withheld).')
+        file_items.append(('Other sources' if simple else 'Schedule OS') + ': interest and dividends, each before any tax was taken.')
     if foreign:
         file_items.append(f'Schedule FA (calendar year {year["fa_year"]}): every foreign account and holding, even with no sale. Schedule FSI and TR: foreign income and tax credit. Leaving out foreign assets can attract a penalty under the Black Money Act, even when no tax is due.')
-    file_items.append('Schedule TDS/TCS/IT: check that every credit and your self-assessment challan appear.')
+    owes = balance > 0 or D(res['payments']) > get('tds') + get('tcs')
+    file_items.append('Tax paid: check that every deduction (TDS) in your Form 26AS is there' + (', and every payment you made yourself.' if owes else '.'))
     if p.return_kind == 'updated' and result.get('updated_return'):
         up = result['updated_return']
         step('itru', 'Pay first, then file the updated return (ITR-U)', [
@@ -979,7 +989,12 @@ def regime_comparison(data, result, pack, today, info):
     else:
         eligible, how = True, f'Choose “Old regime” in Final checks, then pick the old regime in the ITR itself and file by {due}. You can choose again every year.'
     cheaper = 'new' if nt < ot else 'old' if ot < nt else 'same'
-    return {'new_tax': nt, 'old_tax': ot, 'cheaper': cheaper, 'difference': abs(nt - ot), 'chosen': result['comparison_choice'],
+    rent_note = ''
+    if get('rent_paid') and not D(sal.get('HRA_exemption') or 0):
+        lacking = [name for k, name in (('hra_received', 'the HRA your employer paid you'), ('hra_salary', 'your basic salary')) if not get(k)]
+        rent_note = (f'Your rent of {_inr(get("rent_paid"))} is not counted yet. Add {" and ".join(lacking)}, both from your payslip. With no HRA in your pay, rent does not count here.' if lacking
+                     else f'Your rent of {_inr(get("rent_paid"))} gives no deduction: only the part above 10% of your basic salary counts.')
+    return {'rent_note': rent_note, 'new_tax': nt, 'old_tax': ot, 'cheaper': cheaper, 'difference': abs(nt - ot), 'chosen': result['comparison_choice'],
             'deductions_entered': entered, 'old_items': items, 'old_total': old_total,
             'break_even': break_even, 'impossible': impossible, 'eligible': eligible, 'how': how}
 
@@ -1009,14 +1024,40 @@ def portal_values(data, result, regime):
     }
     rows = []
 
-    def row(section, schedule, item, value, note='', source='type', text=None):
-        if text is None and (value is None or D(value) == 0):
+    def row(section, schedule, item, value, note='', source='type', text=None, table=None, action=None):
+        if text is None and table is None and (value is None or D(value) == 0):
             return
         key, n = f'{schedule}|{item}', 2
         while any(x['key'] == key for x in rows):
             key, n = f'{schedule}|{item}|{n}', n + 1
         rows.append({'key': key, 'section': S[section], 'schedule': schedule, 'item': item,
-                     'amount': None if text is not None else D(value).quantize(D('1')), 'text': text, 'note': note, 'source': source})
+                     'amount': None if text is not None or table is not None else D(value).quantize(D('1')), 'text': text, 'note': note, 'source': source, 'table': table, 'action': action})
+
+    def sold_lines(key, schedule, item):
+        """Sale value and cost where a report gave them, then the gain: the portal wants the first two and works out the third."""
+        if not get(key) and not any(r.key == key for r in data.sold):
+            return
+        x, long = portal_lines.shares(data, result, key, simple), key == 'ltcg_112a'
+        for title, lines in x['tables']:
+            unsure = f' {" and ".join(x["unsure"])} gives only totals: if any of those shares were bought before February 2018, enter them one by one.' if x['unsure'] and 'after 31' in title else ''
+            row('income', schedule, title, None,
+                ('Leave the number of shares and the price empty.' + unsure if 'after 31' in title else 'The value on 31 January 2018 is the highest price that day, from the exchange’s website or your broker.' if 'up to 31' in title else '').strip(), 'type', None, lines)
+        how = ('Shares bought after 31 January 2018 go in as one line: their total sale value and total cost, from your broker’s tax report. Only shares bought earlier need a line each' if long and not simple
+               else 'The portal asks for the total sale value and the total cost: both are in your broker’s tax report')
+        row('income', schedule, item, get(key), 'The portal works this out from the lines above' if x['tables'] and x['complete']
+            else f'The lines above explain {_inr(get(key) - x["rest"])} of this. Add the sale value and cost behind the other {_inr(x["rest"])} yourself' if x['tables'] else how, 'check' if x['tables'] and x['complete'] else 'type')
+
+    def quarters_of_gains():
+        """Schedule CG, table F: when in the year each kind of gain was made."""
+        losses = result['capital_losses']
+        used = losses['allocation'] or any(D(v) for v in _line(result, regime, 'capital_gains')['inputs']['other_losses_used'].values()) or any(D(losses.get('brought_forward', {}).get(k) or 0) for k in ('short_used', 'long_used'))
+        for key, name in (('stcg_111a', 'short-term share gains'), ('ltcg_112a', 'long-term share gains'), ('vda_profit', 'crypto gains')):
+            if get(key) <= 0:
+                continue
+            sums = portal_lines.by_quarter(data, result, key) if key == 'vda_profit' or not used else None
+            row('income', 'Schedule CG · table F', f'When you made the {name}', None, 'The gain in each part of the year' if sums else 'The portal asks how much of it fell in each part: up to 15 June, 15 September, 15 December, 15 March and 31 March'
+                + ('. Losses you set off come off first' if used and key != 'vda_profit' else ''), 'type', None if sums else 'By sale date, from the report',
+                portal_lines.table(portal_lines.QUARTERS, [[portal_lines.money(q) for q in sums]]) if sums else None)
 
     old = regime == 'old'
     row('general', 'Filing status' if simple else 'Part A · Filing status', 'Opting out of the new tax regime?', None,
@@ -1053,7 +1094,6 @@ def portal_values(data, result, regime):
         row('income', sch, 'Gross turnover received digitally (6%)', get('business_turnover') - get('business_cash_turnover'), 'Account-payee cheque, bank transfer, UPI, card; received by the due date')
         row('income', sch, 'Gross turnover received in cash / other modes (8%)', get('business_cash_turnover'))
         row('income', sch, 'Presumptive income under 44AD', D(_line(result, regime, 'business')['inputs'].get('44AD_income', 0)), 'At least 6% / 8%; the portal checks it')
-        row('income', 'Schedule BP · financial particulars' if simple else 'Part A-BS (no-accounts case)', 'Year-end figures: cash, bank, debtors, creditors, stock', None, 'Needed for 44AD: from your bank statement and stock register', 'type', 'From your 31 March records')
     up = result.get('updated_return')
     if up:
         row('totals', 'Part B-ATI', 'Return filed earlier for this year?', None, 'With its acknowledgement number and date if yes', 'type', 'Yes' if up['earlier_return'] == 'yes' else 'No')
@@ -1089,6 +1129,12 @@ def portal_values(data, result, regime):
             row('income', sch, f'Vehicle {i}: {v["reg_no"] or "registration no. from the RC"} · {hold[v["holding"]]} · {D(v["tons"]).normalize():f} tons · {v["months"]} month' + ('s' if v['months'] != 1 else ''),
                 v['amount'], ('Heavy goods vehicle: ₹1,000 × tons × months' if v['heavy'] else '₹7,500 × months') + '; a part month counts as a full month')
         row('income', sch, 'Presumptive income under 44AE (total)', veh['income'], 'Declared below the 44AE amount: books and a tax audit are needed' if veh['lower'] else 'The portal checks it against the table')
+    if p.business_mode == '44ada' or get('business_turnover') or veh.get('rows'):
+        ye = portal_lines.year_end(data, simple)
+        part = ' They change no tax.'
+        row('income', 'Schedule BP · financial particulars' if simple else 'Part A-BS (no-accounts case)', f'Year-end figures on 31 March {period_info(p.period)["fy1"]}', None,
+            ('Type 0 where there was nothing: an empty box is refused.' if ye['table'] else 'The portal does not accept the return without them.') + part
+            + ('' if simple else ' This form has no line for your bank balance.'), 'type', None if ye['table'] else 'Not entered yet', ye['table'], 'year-end')
     audit = result.get('audit') or {}
     if not simple and (get('fno_profit') or get('intraday_profit') or p.business_mode == 'actual' or get('business_turnover') or veh.get('rows')):
         row('general', 'Part A · Audit information', 'Liable to maintain books of account (section 44AA)?', None, 'Based on this year’s income and turnover', 'type', 'Yes' if audit.get('books') else 'No')
@@ -1099,10 +1145,10 @@ def portal_values(data, result, regime):
     row('income', 'Part A-P&L · item 65', 'Net income from speculative activity (intraday)', get('intraday_profit'), 'Also enter the intraday turnover from your broker report')
     row('income', 'Part A-P&L · item 12d', 'Income from F&O trading', get('fno_profit'), 'Also enter F&O turnover')
     # capital gains
-    row('income', 'Schedule CG · A3', 'Short-term gain on listed equity (111A)', get('stcg_111a'))
+    sold_lines('stcg_111a', 'Schedule CG · A3', 'Short-term gain on listed equity (111A)')
     row('income', 'Schedule CG · A6', 'Short-term gain taxed at slab rates (debt/liquid funds, foreign shares)', get('stcg_other') + get('foreign_stcg'))
     row('income', 'Schedule CG · B3 / B9', 'Long-term gain on foreign shares (112, 12.5%)', get('foreign_ltcg'))
-    row('income', 'LTCG 112A' if simple else 'Schedule CG · B4 / 112A', 'Long-term gain on listed equity (112A)', get('ltcg_112a'), 'Sale value and cost from your broker’s report' if simple else 'Scrip-wise rows in Schedule 112A')
+    sold_lines('ltcg_112a', 'LTCG 112A' if simple else 'Schedule CG · B4 / 112A', 'Long-term gain on listed equity (112A)')
     row('income', 'Schedule CG · B (other assets)', 'Long-term gain on property, gold, unlisted shares, older debt funds (112, 12.5%)', get('ltcg_other'),
         'The total of the sales below that are long-term' if data.sales else '')
     for sale in data.sales:
@@ -1126,7 +1172,17 @@ def portal_values(data, result, regime):
         opt = x['option']
         row('income', where, f'{name}: {"gain" if x["taxable"] >= 0 else "loss"} ({"short" if x["term"] == "short" else "long"}-term)', abs(x['taxable']),
             x['category_label'] + (f'. With indexation the gain is {_inr(opt["taxable_indexed"])} and 20% of it is lower, so that tax applies' if opt and opt['better'] == 'indexed' else ''), 'check')
-    row('income', 'Schedule VDA', 'Crypto gains (115BBH, 30%)', get('vda_profit'), 'One row per sale: dates, cost, sale value')
+    vda = portal_lines.crypto(data) if get('vda_profit') else None
+    if vda:
+        for title, lines in vda['tables']:
+            row('income', 'Schedule VDA', title, None, 'Choose “Capital gain” as the head of income.'
+                + (f' {vda["losses"]} of them made a loss, which the portal counts as 0.' if vda['losses'] else ''), 'type', None, lines)
+        note = ('One line for each sale: copy them from the “Schedule VDA” sheet of your exchange’s report, or let TaxoraX read that report. This is their total' if not vda['tables']
+                else f'The lines above explain {_inr(get("vda_profit") - vda["rest"])} of this. Add the other sales from the report you took them from' if not vda['complete']
+                else f'The portal adds this up, and may show {_inr(vda["on_portal"])} because it rounds each sale' if abs(vda['on_portal'] - get('vda_profit')) >= 1 else 'The portal adds this up from the lines above')
+        row('income', 'Schedule VDA', 'Crypto gains (115BBH, 30%)', get('vda_profit'), note, 'check' if vda['complete'] else 'type')
+    if not simple:
+        quarters_of_gains()
     # other sources
     os_ = 'Other sources' if simple else 'Schedule OS'
     row('income', os_ + ' · 1a' if not simple else os_, 'Dividends (Indian + foreign, gross)', get('dividends') + get('foreign_dividends'), 'Pre-filled from AIS: check it' + ('. As a non-resident, enter them under income taxed at special rates: 115A(1)(a), 20%' if D(result['regimes'][regime].get('flat_dividends', 0)) else ''), 'prefilled')
@@ -1181,7 +1237,7 @@ def portal_values(data, result, regime):
                          ('80E', '80E: education-loan interest'), ('80G_reviewed', '80G: donations'), ('80TTA/TTB', '80TTA / 80TTB: savings interest')):
             row('deductions', vi, label, dl.get(k), 'Schedule 80C / 80D / 80G may ask for policy, PRAN or donee details' if k in ('80C', '80D_self', '80D_parents', '80G_reviewed') else '')
     # taxes paid
-    row('paid', 'Tax paid · TDS' if simple else 'Schedule TDS2 / TDS1', 'TDS', get('tds'), 'Pre-filled from 26AS; check each deductor', 'prefilled')
+    row('paid', 'Tax paid · TDS' if simple else 'Schedule TDS2 / TDS1', 'TDS', get('tds'), 'Pre-filled, one row for each company or bank that took tax. This is their total', 'prefilled')
     row('paid', 'Tax paid · TCS' if simple else 'Schedule TCS', 'TCS', get('tcs'), 'Pre-filled from 26AS', 'prefilled')
     row('paid', 'Tax paid · Advance / self-assessment' if simple else 'Schedule IT', 'Advance tax paid', get('advance_tax'), 'Pre-filled from your challans; check BSR code and date', 'prefilled')
     row('paid', 'Tax paid · Advance / self-assessment' if simple else 'Schedule IT', 'Self-assessment tax paid', get('self_assessment'), 'Pre-filled a day or two after you pay', 'prefilled')
@@ -1200,7 +1256,7 @@ def portal_values(data, result, regime):
     balance = D(result['regimes'][regime]['estimated_balance'])
     rows.append({'key': 'balance', 'section': S['totals'], 'schedule': tt if simple else 'Part B-TTI · 11 / 12',
                  'item': 'Tax payable' if balance > 0 else 'Refund' if balance < 0 else 'Balance', 'amount': abs(balance), 'text': None,
-                 'note': 'The portal should show the same figure. If it does not, look for a missing income line or credit.', 'source': 'check'})
+                 'note': 'The portal should show the same figure. If it does not, look for a missing income line or credit.', 'source': 'check', 'table': None, 'action': None})
     return rows
 
 
@@ -1210,19 +1266,49 @@ def rebate_note(data, result, pack, regime):
     if not risk:
         return None
     more, cap, year = _inr(risk['more']), _inr(pack['rules']['rebate_new_threshold']['value']), period_info(data.profile.period)
+    now = D(result['regimes'][regime]['estimated_balance']); then = now + D(risk['more'])
     return {'title': f'You could be asked for about {more} more later',
+            'more': more,
+            'after': (f'your refund would be about {_inr(-then)} and not {_inr(-now)}.' if then < 0 else f'you would have about {_inr(then)} to pay and not {_inr(now) if now > 0 else "a refund"}.'),
             'text': f'The law gives a rebate when income is up to {cap}, but it is read in two ways. The department’s own calculator leaves out gains, crypto and winnings, '
                     f'and so does this estimate. The section itself says “total income”, which would count them and add about {more} to your tax, plus interest. This is not settled. '
-                    'If the portal works out a higher tax, pay what the portal shows. Otherwise keep the money aside, or ask a CA before you file.'
+                    'If the portal works out a higher tax, pay what the portal shows. A CA can tell you more about the two readings.'
                     + (' For advance tax, paying on the higher figure is safer: any extra comes back as a refund.' if year['provisional'] else '')}
+
+
+def gather(data, result, rows):
+    """What the portal wants that is on paper and not in this app. Better known before starting than half-way through."""
+    a = {k: D(v) for k, v in result['input_totals'].items()}
+    get = lambda k: a.get(k, ZERO)
+    open_rows = lambda word: any(word in r['item'] and r['source'] == 'type' and r['amount'] is not None for r in rows)
+    out = []
+    if get('tds'):
+        out.append('Form 26AS: the tax each company or bank took, one row each. Most rows are already on the portal.')
+    if open_rows('listed equity'):
+        out.append('Your broker’s tax report: the total sale value and total cost of the shares you sold.')
+    if open_rows('Crypto gains'):
+        out.append('Your exchange’s “Schedule VDA” sheet: buy date, sell date, cost and price of each sale.')
+    if any('bought up to 31' in r['item'] for r in rows):
+        out.append('The price on 31 January 2018 of each share you bought before then.')
+    if any(r['action'] == 'year-end' and (r['text'] or any(c['show'] == 'Not entered' for c in r['table']['rows'][0])) for r in rows):
+        out.append('Your records for 31 March: cash, money customers owed you, and money you owed.')
+    if get('rent_annual_value'):
+        out.append('Your tenant’s name, and the address of the property.')
+    if get('advance_tax') or get('self_assessment'):
+        out.append('The receipt (challan) for each tax payment you made: its BSR code, number and date.')
+    if data.guide.answers.get('holdings_2025') == 'yes' and data.guide.answers.get('assets_reviewed') != 'yes':
+        out.append('Your US broker’s “Schedule FA” sheet.')
+    return out
 
 
 def plan(data: ReturnData, result: dict, pack: dict, today: date):
     info, current = _deadline(data, result, pack, today)
+    info['due_dates'] = {'other': pack['rules']['nonbusiness_due']['value'], 'business': pack['rules']['business_due']['value']}
     return {'period': period_info(data.profile.period), 'deadline': info,
             'savings': savings(data, current, pack, today, info),
             'filing_steps': filing_steps(data, current, pack, today, info),
-            'portal_values': portal_values(data, current, info['regime']),
+            'portal_values': (rows := portal_values(data, current, info['regime'])), 'gather': gather(data, current, rows),
+            'year_end': portal_lines.year_end(data, str(current.get('form', '')).replace(' candidate', '') in ('ITR-1', 'ITR-4'))['ask'] if any(r['action'] == 'year-end' for r in rows) else [],
             'regimes': regime_comparison(data, current, pack, today, info),
             'advance': advance_tax(data, current, pack, today),
             'statement': statement(data, result, pack, _regime_for_filing(data, result)),  # same figures as the headline
