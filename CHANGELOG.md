@@ -10,6 +10,7 @@
 - Choices are shown in full instead of in drop-down lists.
 - A new home page, larger text, stronger contrast and bigger buttons on phones.
 - If TaxoraX helped, you can support it by UPI. The app asks once, after you e-verify, and "No thanks" hides it. A small link stays at the bottom of the page.
+- Filed with TaxoraX? You can say so in a short Google form. The app asks once, after you e-verify, and "No thanks" hides it. Nothing from your return goes with it.
 
 **Easier to use**
 - Amount boxes add up for you. Type `1,05,000 + 2,800` or `12,000 x 12`, or use the **× 12** and **Add another amount** buttons under the box.

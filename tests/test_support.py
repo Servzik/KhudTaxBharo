@@ -59,3 +59,44 @@ def test_the_card_waits_for_e_verification_and_stays_away_once_refused(upi, done
 const localStorage={{getItem:()=>{json.dumps(hidden)}}};{card};console.log(supportCard()?'shown':'nothing');"""
     out = subprocess.run(['node', '-e', code], capture_output=True, text=True, timeout=20, check=True).stdout.strip()
     assert out == ('shown' if shown else 'nothing')
+
+
+# ---- "Did TaxoraX help?": a form on another site, opened only by the person
+SCREENS = (ROOT / 'ui' / 'screens.js').read_text(encoding='utf-8')
+PUBLIC_FORM = r'https://(forms\.gle/[A-Za-z0-9]+|docs\.google\.com/forms/d/e/[A-Za-z0-9_-]+/viewform)'
+
+
+def test_only_the_public_link_of_the_form_is_ever_published():
+    link = re.search(r"const FILED_FORM = '([^']*)';", SCREENS)[1]
+    assert link == '' or re.fullmatch(PUBLIC_FORM, link)                       # the edit link is the owner's own
+    for bad in ('https://docs.google.com/forms/d/1AbC/edit', 'https://docs.google.com/forms/d/e/1AbC/viewform?usp=pp_url&entry.1=x', 'http://forms.gle/abc'):
+        assert not re.fullmatch(PUBLIC_FORM, bad)
+
+
+def asked(form='https://forms.gle/abc', done=('verify',), stored=None, now='', sample=False, blocked=False):
+    """Which of the two messages the filing page shows."""
+    block = SCREENS[SCREENS.index('const FILED_FORM = '):SCREENS.index('function supportDialog()')]
+    block = re.sub(r"const FILED_FORM = '[^']*';", f'const FILED_FORM = {json.dumps(form)};', block)
+    read = "()=>{throw Error('blocked')}" if blocked else f'k=>k==="taxorax-filed"?{json.dumps(stored)}:null'
+    code = f"""const SUPPORT={{upi:'a@bank'}},doneSteps=()=>{json.dumps(list(done))},isSample=()=>{json.dumps(sample)},state={{data:{{profile:{{id:'x'}}}}}},document={{addEventListener(){{}}}};
+const localStorage={{getItem:{read},setItem(){{if({json.dumps(blocked)})throw Error('blocked')}}}};{block}
+if({json.dumps(now)})answerFiled({json.dumps(now)});const html=afterFiling();console.log(html.includes('filed-title')?'filed':html.includes('support-title')?'donate':'nothing');"""
+    return subprocess.run(['node', '-e', code], capture_output=True, text=True, encoding='utf-8', timeout=20, check=True).stdout.strip()
+
+
+@pytest.mark.skipif(not shutil.which('node'), reason='needs Node.js')
+@pytest.mark.parametrize('given,shown', [
+    ({}, 'filed'), ({'done': ['fill']}, 'nothing'), ({'sample': True}, 'nothing'),
+    ({'form': ''}, 'donate'),                                                   # no form yet: as before
+    ({'now': 'told'}, 'donate'), ({'now': 'no'}, 'nothing'),                    # after "No thanks", nothing more is asked in this visit
+    ({'stored': 'told'}, 'donate'), ({'stored': 'no'}, 'donate'),
+    ({'blocked': True}, 'filed'), ({'blocked': True, 'now': 'no'}, 'nothing')])
+def test_one_question_at_a_time(given, shown):
+    assert asked(**given) == shown
+
+
+def test_the_form_learns_nothing_from_the_app():
+    link = SCREENS[SCREENS.index('const filedLink = '):].split('\n', 1)[0]
+    assert 'noreferrer' in link and '?' not in link.split('href=')[1].split('target')[0]      # no address and nothing filled in for the person
+    block = SCREENS[SCREENS.index('const FILED_FORM = '):SCREENS.index('function supportCard()')]
+    assert not re.search(r'fetch\(|sendBeacon|XMLHttpRequest|json\(|api\(', block)

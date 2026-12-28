@@ -174,6 +174,7 @@ For anything you type yourself, **Where do I find this?** gives the steps for Gr
 - **Your figures stay with you.** The computer version only answers to your own computer. The online page is blocked from connecting to any site but its own.
 - **Saved returns are locked** with AES-256-GCM encryption, using a key made from your passphrase. **If you forget it, nobody can recover them.**
 - **Some details are used once and never saved:** document passwords, and the name, PAN and birth date for the ITR-1 file.
+- **Telling us you filed is your choice.** The app links to a short Google form. It opens only when you press the link, and nothing from your return goes with it.
 - **Files you export are not locked.** Worksheets and the ITR-1 file can be read by anyone who has them, so store them carefully.
 
 More in [SECURITY.md](SECURITY.md).

@@ -386,6 +386,30 @@ function rail() {
 </div></aside>`;
 }
 
+// ---------------------------------------------------------------- did you file with it?
+// A short form on another site. It opens only when someone presses the link, and the app tells it nothing: no name, no figures, not even that it
+// was opened from here. While this is empty, nothing about it is shown. Put only the form's public link here, never the one for editing it.
+const FILED_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSfcxL5WIMrC8MIUxP0qpzZEFjOjO6aNWLFNEoLnrYezyHbJ_A/viewform';
+let filedNow = '';      // the answer given since the page was opened; a private window cannot remember it
+const filedAnswer = () => { try { return filedNow || localStorage.getItem('taxorax-filed'); } catch { return filedNow; } };
+const answerFiled = value => { filedNow = value; try { localStorage.setItem('taxorax-filed', value); } catch { /* private window */ } };
+const filedLink = (text, cls) => `<a class="${cls}" href="${FILED_FORM}" target="_blank" rel="noopener noreferrer" data-filed>${text}</a>`;
+function filedCard() {
+  if (!FILED_FORM || filedAnswer() || isSample(state.data.profile.id) || !doneSteps().includes('verify')) return '';
+  return `<section class="support" aria-labelledby="filed-title"><div><h2 id="filed-title">You’ve filed your return. Well done!</h2><p>Did TaxoraX help? Tell us, so others know it works. This opens a short Google form in a new tab. Nothing from your return goes with it.</p></div><div class="action-group">${filedLink('Tell us', 'btn primary')}<button class="btn" data-guide="filed-no">No thanks</button></div></section>`;
+}
+// One question at a time. After a "No thanks", the next one waits for another visit.
+const afterFiling = () => filedCard() || (filedNow === 'no' ? '' : supportCard());
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-filed]')) return;
+  answerFiled('told');
+  setTimeout(() => {      // the link opens first
+    const y = window.scrollY;
+    if (screen === 'file') { render(); window.scrollTo({ top: y, behavior: 'instant' }); }
+    notice('Thank you. The form is open in a new tab.');
+  }, 300);
+});
+
 // ---------------------------------------------------------------- donations
 // Shown once a person has filed, never before, and never again after "No thanks" or "I've paid". With no UPI ID set, nothing shows.
 function supportCard() {
@@ -427,7 +451,7 @@ document.addEventListener('visibilitychange', () => {
 // While questions are still open, a count of to-dos only repeats that. It shows once the answers are in.
 const leftToDo = () => state.guide.steps.every(k => k === 'finish' || state.data.guide.completed.includes(k)) ? (state.result?.actions || []).length : 0;
 
-const footer = () => `<footer class="site-foot"><span><button class="text-button" data-guide="rules">Tax rules and updates</button>${SUPPORT.upi ? ' <button class="text-button" data-guide="support">Support TaxoraX</button>' : ''}</span><span class="made-by">Developed by <a href="https://github.com/Servzik" target="_blank" rel="noopener noreferrer">Servzik</a> <a href="https://github.com/Servzik/TaxoraX" target="_blank" rel="noopener noreferrer">Source code</a> <a href="https://github.com/Servzik/TaxoraX/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0</a></span></footer>`;
+const footer = () => `<footer class="site-foot"><span><button class="text-button" data-guide="rules">Tax rules and updates</button>${FILED_FORM ? ` ${filedLink('Tell us you filed', 'text-button')}` : ''}${SUPPORT.upi ? ' <button class="text-button" data-guide="support">Support TaxoraX</button>' : ''}</span><span class="made-by">Developed by <a href="https://github.com/Servzik" target="_blank" rel="noopener noreferrer">Servzik</a> <a href="https://github.com/Servzik/TaxoraX" target="_blank" rel="noopener noreferrer">Source code</a> <a href="https://github.com/Servzik/TaxoraX/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0</a></span></footer>`;
 
 function topBar(sample) {
   const own = !sample && !isDraft();
