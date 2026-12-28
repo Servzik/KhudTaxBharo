@@ -9,6 +9,7 @@
 - **File it** opens one step at a time, with the portal's values inside the step that needs them.
 - Choices are shown in full instead of in drop-down lists.
 - A new home page, larger text, stronger contrast and bigger buttons on phones.
+- If TaxoraX helped, you can support it by UPI. The app asks once, after you e-verify, and "No thanks" hides it. A small link stays at the bottom of the page.
 
 **Fixed**
 - The estimate could leave out the late-filing fee that **File it** included, so the two showed different amounts. They now always agree.

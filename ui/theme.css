@@ -453,6 +453,32 @@ td small{display:block;color:var(--soft)}
 .draft-steps>li{margin-bottom:14px}
 .draft-steps small{display:block;color:var(--soft)}
 
+/* ---------- donations: after filing, never before ---------- */
+.support{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;margin:0 0 24px;padding:20px 24px;border:1px solid var(--brand-line);border-radius:14px;background:var(--tint)}
+.support>div:first-child{flex:1 1 300px}
+.support h2{margin:0 0 4px;font-size:var(--s18)}
+.support p{margin:0;color:var(--soft)}
+.support-pay{display:flex;align-items:center;gap:26px;margin:18px 0}
+.support-pay>div{flex:1}
+.support-pay figure{flex:none;width:200px;margin:0;text-align:center;color:var(--soft);font-size:var(--s13)}
+.support-pay svg{display:block;width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;fill:#000}
+.support-pay figcaption{margin-top:7px}
+.support-id span{display:block;color:var(--soft);font-size:var(--s14)}
+.support-id strong{font-size:var(--s18);overflow-wrap:anywhere;user-select:all}
+.support-open{display:none}
+.support-ask{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 14px;padding:12px 16px;border-radius:10px;background:var(--brand-wash)}
+.support-ask.back{outline:2px solid var(--brand)}
+.support-ask span{font-weight:600}
+.support-ask .btn{flex:none;white-space:nowrap}
+.support-thanks{text-align:center}
+.support-thanks .scene{max-width:210px;margin:0 auto 10px}
+.support-thanks p{margin:0 0 6px}
+.support-thanks strong{font-size:var(--s18)}
+.support-thanks .btn{margin-top:16px}
+/* A phone cannot scan its own screen, so it opens the app instead. */
+@media (max-width:640px),(pointer:coarse){.support-pay figure{display:none}.support-open{display:inline-flex}span.support-open{display:inline}}
+.site-foot .text-button+.text-button{margin-left:16px}
+
 /* ---------- check my return ---------- */
 .check-files{display:grid;gap:14px;margin:0 0 18px}
 @media (min-width:640px){.check-files{grid-template-columns:1fr 1fr}}

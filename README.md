@@ -215,6 +215,12 @@ Python and FastAPI do the calculation. The interface is plain JavaScript and CSS
 
 **Guides:** [User guide](docs/MANUAL_GUIDE.md) · [Updating tax rules](docs/UPDATING_RULES.md) · [Design decisions](docs/DECISIONS.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
+## Support TaxoraX
+
+TaxoraX is free, and stays free. If it made filing easier, you can support the work with any amount by UPI: **`taxorax@ibl`**
+
+The app has a QR code under **Support TaxoraX** at the bottom of each page. Your UPI app shows the developer's name before you pay. A donation does not get an 80G deduction.
+
 ## License
 
 Copyright © 2026 **[Servzik](https://github.com/Servzik)**, who created and develops TaxoraX. It is free software under the [GNU Affero General Public License v3.0](LICENSE):

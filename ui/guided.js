@@ -583,7 +583,7 @@ function filingView(){
  const now=steps.find(x=>!done.has(x.id))?.id,hasFill=steps.some(x=>x.id==='fill');
  return `<h1>File your return</h1><p class="question-subtitle">Work down the list and tick each step as you finish it.</p>${deadlineCard(true)}${auditCard}${open?`<div class="next-question"><span><strong>${open} thing${open===1?'':'s'} to finish before filing.</strong> Your figures can still change.</span><button class="btn compact" data-guide="result">Show me</button></div>`:''}${rebateNote()}
  <div class="steps-progress"><span>${count} of ${steps.length} done</span><div class="bar" role="progressbar" aria-label="Filing steps done" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${count}"><i style="width:${Math.round(count/steps.length*100)}%"></i></div></div>
- <ol class="fsteps">${steps.map((x,i)=>`<li class="fstep ${done.has(x.id)?'done':''}"><input type="checkbox" data-step="${esc(x.id)}" aria-label="Done: ${esc(x.title)}" ${done.has(x.id)?'checked':''}><details data-fstep="${esc(x.id)}" ${(openStep??now)===x.id?'open':''}><summary><strong>${i+1}. ${esc(x.title)}</strong></summary><div class="fstep-body">${x.when?`<p class="when">${esc(x.when)}</p>`:''}${x.id==='fill'?draftFileCard():''}<ul>${x.items.map(item=>`<li>${linkify(esc(item))}</li>`).join('')}</ul>${x.id==='fill'?portalValues():''}</div></details></li>`).join('')}</ol>${hasFill?'':draftFileCard()+portalValues()}
+ <ol class="fsteps">${steps.map((x,i)=>`<li class="fstep ${done.has(x.id)?'done':''}"><input type="checkbox" data-step="${esc(x.id)}" aria-label="Done: ${esc(x.title)}" ${done.has(x.id)?'checked':''}><details data-fstep="${esc(x.id)}" ${(openStep??now)===x.id?'open':''}><summary><strong>${i+1}. ${esc(x.title)}</strong></summary><div class="fstep-body">${x.when?`<p class="when">${esc(x.when)}</p>`:''}${x.id==='fill'?draftFileCard():''}<ul>${x.items.map(item=>`<li>${linkify(esc(item))}</li>`).join('')}</ul>${x.id==='fill'?portalValues():''}</div></details></li>`).join('')}</ol>${hasFill?'':draftFileCard()+portalValues()}${supportCard()}
  <p class="field-note">Menu names follow the e-filing portal as of 2026 and may move. Check for a due-date extension before you rely on a date here. Your ticks stay in this browser.</p><div class="question-actions"><button class="btn" data-guide="result">Back to the estimate</button>${exportButton('pdf','Download worksheet (PDF)')}</div>`;
 }
 function yr(){return state.guide?.period||{};}
@@ -733,6 +733,10 @@ document.addEventListener('click',async event=>{
  if(['start','start-new','start-doc'].includes(action)){dialog.close();await runQuestionAction(async()=>{if(!isSample(state.data.profile.id))await saveQuestion();await openNewProfile();});if(action==='start-doc'&&!isSample(state.data.profile.id))openDocumentReader('any');return;}
  if(action==='asset-help'){modal('Where asset details go',assetInstructions());return;}
  if(action==='rules'){await dialogTask(openRulesUpdate);return;}
+ if(action==='support'){supportDialog();return;}
+ if(action==='support-copy'){const ok=await copyText(SUPPORT.upi);target.textContent=ok?'Copied':'Select the ID to copy it';setTimeout(()=>{target.textContent='Copy UPI ID';},2500);return;}
+ if(action==='support-paid'){supportThanks();return;}
+ if(action==='support-no'){try{localStorage.setItem('taxorax-support','no');}catch{}target.closest('.support')?.remove();return;}
  if(action==='compare'){await runQuestionAction(async()=>{await saveQuestion();const data=structuredClone(state.data);data.guide.answers.compare_old='yes';await persistData(data);question='deductions';screen='questions';});return;}
  if(action==='doc'){await runQuestionAction(async()=>{await saveQuestion();});openDocumentReader(target.dataset.kind);return;}
  if(action==='portal'){openManualPortal();return;}

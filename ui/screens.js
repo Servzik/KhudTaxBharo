@@ -358,7 +358,45 @@ function rail() {
     <button data-guide="rules">${ic('rules')}<span>Tax rules</span></button></div></aside>`;
 }
 
-const footer = () => `<footer class="site-foot"><span><button class="text-button" data-guide="rules">Tax rules and updates</button></span><span class="made-by">Developed by <a href="https://github.com/Servzik" target="_blank" rel="noopener noreferrer">Servzik</a> <a href="https://github.com/Servzik/TaxoraX" target="_blank" rel="noopener noreferrer">Source code</a> <a href="https://github.com/Servzik/TaxoraX/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0</a></span></footer>`;
+// ---------------------------------------------------------------- donations
+// Shown once a person has filed, never before, and never again after "No thanks" or "I've paid". With no UPI ID set, nothing shows.
+function supportCard() {
+  let refused = null;
+  try { refused = localStorage.getItem('taxorax-support'); } catch { /* private window */ }
+  if (!SUPPORT.upi || refused || isSample(state.data.profile.id) || !doneSteps().includes('verify')) return '';
+  return `<section class="support" aria-labelledby="support-title"><div><h2 id="support-title">Did TaxoraX make filing easier?</h2><p>It’s free, with no ads. If it helped you, you can support the work with any amount.</p></div><div class="action-group"><button class="btn primary" data-guide="support">Support TaxoraX</button><button class="btn" data-guide="support-no">No thanks</button></div></section>`;
+}
+
+function supportDialog() {
+  modal('Support TaxoraX', `<p>Any amount helps, and TaxoraX stays free either way.</p>
+   <div class="support-pay"><figure><svg viewBox="-4 -4 ${SUPPORT.size + 8} ${SUPPORT.size + 8}" role="img" aria-label="UPI QR code for ${esc(SUPPORT.upi)}" shape-rendering="crispEdges"><path d="${SUPPORT.qr}"/></svg><figcaption>Scan with any UPI app</figcaption></figure>
+    <div><p class="support-id"><span>UPI ID</span><strong>${esc(SUPPORT.upi)}</strong></p>
+     <div class="action-group"><a class="btn primary support-open" href="${esc(SUPPORT.link)}">Open my UPI app</a><button class="btn" data-guide="support-copy">Copy UPI ID</button></div>
+     <p class="field-note">Your UPI app shows the developer’s name before you pay.<span class="support-open"> If it won’t open from here, copy the ID and pay from the app.</span></p></div></div>
+   <div class="support-ask"><span>All done?</span><button class="btn" data-guide="support-paid">I’ve paid</button></div>
+   <p class="field-note">TaxoraX is never told who pays or how much, and nothing from your return is shared. A donation does not get an 80G deduction.</p>`);
+}
+
+// A UPI payment tells nothing to a web page, so the person says it and the app takes their word.
+function supportThanks() {
+  try { localStorage.setItem('taxorax-support', 'paid'); } catch { /* private window */ }
+  document.querySelector('.support')?.remove();
+  modal('Thank you', `<div class="support-thanks">${scene('deductions')}<p><strong>Your support means a lot.</strong></p><p>It helps keep TaxoraX free for everyone, and up to date with each year’s tax rules.</p><p class="field-note">Your UPI app has the receipt. TaxoraX can’t see the payment.</p><button class="btn primary" data-action="close">Close</button></div>`);
+}
+
+// Back from the UPI app on a phone: point to the button, without claiming the payment went through.
+let supportOpened = false;
+document.addEventListener('click', e => { if (e.target.closest('a.support-open')) supportOpened = true; });
+document.addEventListener('visibilitychange', () => {
+  const ask = dialog.open && dialog.querySelector('.support-ask');
+  if (document.hidden || !supportOpened || !ask) return;
+  supportOpened = false;
+  ask.classList.add('back');
+  ask.querySelector('span').textContent = 'Did the payment go through?';
+  ask.querySelector('button').focus();
+});
+
+const footer = () => `<footer class="site-foot"><span><button class="text-button" data-guide="rules">Tax rules and updates</button>${SUPPORT.upi ? ' <button class="text-button" data-guide="support">Support TaxoraX</button>' : ''}</span><span class="made-by">Developed by <a href="https://github.com/Servzik" target="_blank" rel="noopener noreferrer">Servzik</a> <a href="https://github.com/Servzik/TaxoraX" target="_blank" rel="noopener noreferrer">Source code</a> <a href="https://github.com/Servzik/TaxoraX/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0</a></span></footer>`;
 
 function topBar(sample) {
   const own = !sample && !isDraft();
