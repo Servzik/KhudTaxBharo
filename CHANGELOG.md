@@ -8,6 +8,7 @@
 - The first page works out the tax on a salary before you start anything.
 - **File it** opens one step at a time, with the portal's values inside the step that needs them.
 - Choices are shown in full instead of in drop-down lists.
+- A shared link now shows a cover picture and says plainly what TaxoraX does.
 - A new home page, larger text, stronger contrast and bigger buttons on phones.
 - If TaxoraX helped, you can support it by UPI. The app asks once, after you e-verify, and "No thanks" hides it. A small link stays at the bottom of the page.
 - Filed with TaxoraX? You can say so in a short Google form. The app asks once, after you e-verify, and "No thanks" hides it. Nothing from your return goes with it.
