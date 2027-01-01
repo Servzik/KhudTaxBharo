@@ -84,7 +84,7 @@ def test_ada_threshold_and_cash_rules(pack):
 
 def test_fourteen_lakh_software_freelance_walkthrough(pack):
     from api.demo import demo
-    data = demo('demo-simple')
+    data = demo('demo-simple',date(2026,7,1))
     result = compute(data, pack, date(2026,7,31))
     new = result['regimes']['new']
     trace = {row['id']: row['amount'] for row in new['trace']}
@@ -102,7 +102,7 @@ def test_fourteen_lakh_software_freelance_walkthrough(pack):
 
 def test_simple_demo_late_filing_fee_is_separate_from_zero_income_tax(pack):
     from api.demo import demo
-    data = demo('demo-simple')
+    data = demo('demo-simple',date(2026,7,1))
     data.profile.filing_date = date(2026,9,27)
     data.profile.return_kind = 'belated'
     result = compute(data, pack, date(2026,9,27))['regimes']['new']

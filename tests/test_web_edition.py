@@ -83,12 +83,25 @@ def test_page_can_only_connect_to_its_own_site(site):
     assert not re.search(r'(?:src|href)="(?:https?:)?//', page)             # nothing loaded from another site
 
 
+def test_a_shared_link_shows_the_cover(site):
+    """WhatsApp, X and LinkedIn read these tags from the page itself; they need full addresses and a picture that is not too heavy."""
+    from PIL import Image
+    page = (site / 'index.html').read_text(encoding='utf-8')
+    tag = lambda name: re.search(rf'<meta (?:property|name)="{name}" content="([^"]+)">', page)[1]
+    assert tag('og:image') == tag('twitter:image') == 'https://servzik.github.io/TaxoraX/cover.jpg'
+    assert tag('og:url') == 'https://servzik.github.io/TaxoraX/' and tag('twitter:card') == 'summary_large_image'
+    assert (tag('og:image:width'), tag('og:image:height')) == ('1280', '640') and tag('og:image:alt')
+    assert Image.open(site / 'cover.jpg').size == (1280, 640) and (site / 'cover.jpg').stat().st_size < 300_000
+    assert tag('description') == tag('og:description') and 'worksheet' not in tag('description')
+    assert tag('og:title') == re.search('<title>([^<]+)</title>', page)[1]
+
+
 def test_links_work_in_a_sub_folder(site):
     for f in [site / 'index.html', *(site / 'static').iterdir()]:
         text = f.read_text(encoding='utf-8')
         assert '/static/' not in text and 'href="/"' not in text, f.name
     order = re.findall(r'src="static/(\w+)\.js', (site / 'index.html').read_text(encoding='utf-8'))
-    assert order == ['boot', 'app', 'guided', 'scenes', 'makeover', 'online']
+    assert order == ['boot', 'app', 'guided', 'scenes', 'support', 'screens', 'online']
 
 
 def test_bundle_has_the_rules_and_nothing_private(site):

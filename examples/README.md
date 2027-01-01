@@ -9,6 +9,7 @@ All figures are synthetic. Do not mix these examples into your real return.
 | dividends.csv | Gross Indian and US dividends | Foreign row includes an explicitly fictitious FX rate. Replace it with supported, reviewed conversion evidence. |
 | salary-and-interest.txt | Exact labelled-text example | Salary and interest are proposed inputs. TDS is a reconciliation observation, not automatically claimed credit. |
 | portal-comparison-sample.json | Test the portal comparison | Synthetic partial ITR-3 shape, NOT a complete valid ITR. Use Computation > Compare with portal. It has no identity data. |
+| itr3-sample.pdf, notice-sample.pdf | A made-up filed ITR-3 and its 143(1) notice | Open with **Check my return**. In the notice, the department did not accept 8,000 of the tax claimed. |
 
 For the CSV files use Documents > Amounts / document totals. Every row is staged, excluded until confirmed. The same columns work in the active sheet of a values-only XLSX workbook. Formula cells are rejected.
 

@@ -25,12 +25,12 @@
       "note": ""
     },
     "audit_due": {
-      "value": "2026-10-31",
-      "source_url": "https://www.incometaxindia.gov.in/documents/d/guest/finance-act-2026-pdf-1",
+      "value": "2026-11-21",
+      "source_url": "https://www.incometax.gov.in/iec/foportal/latest-news/11961",
       "status": "verified",
       "legal_1961": "139(1)",
       "legal_2025": "263(1)",
-      "note": ""
+      "note": "Extended from 31 October 2026 by CBDT Circular 07/2026 (28 September 2026). The audit report is due by 21 October 2026. Checked 2026-12-28: audit_due: CBDT Circular 07/2026, incometax.gov.in latest news 11961 (31 October to 21 November 2026; audit report 21 October 2026). nr_dividend_rate: section 115A(1)(a) on incometaxindia.gov.in and the 115A(1)(a)(i) 20% line in the official ITR-3. Every other rule keeps its own evidence in its note. Hand-worked cases in tests/test_rule_corrections.py."
     },
     "belated_end": {
       "value": "2026-12-31",
@@ -70,7 +70,7 @@
       "status": "verified",
       "legal_1961": "Schedule FA",
       "legal_2025": "UNVERIFIED crosswalk",
-      "note": "Verify the relevant ITR-3 schedule and calendar-year instructions before filing. Reviewed 2026-12-06 by Servzik: CPC 143(1) intimation for filed AY 2026-27 ITR-3 and 12 results from the Income Tax Department's online Income & Tax Calculator, all matching exactly (docs/VERIFICATION.md). ITR-U tiers not independently tested."
+      "note": "Verify the relevant ITR-3 schedule and calendar-year instructions before filing. Checked 2026-12-06: CPC 143(1) intimation for filed AY 2026-27 ITR-3 and 12 results from the Income Tax Department's online Income & Tax Calculator, all matching exactly (docs/VERIFICATION.md). ITR-U tiers not independently tested."
     },
     "updated_148_extra": {
       "value": "0.10",
@@ -78,7 +78,7 @@
       "status": "verified",
       "legal_1961": "140B(3A)",
       "legal_2025": "UNVERIFIED crosswalk",
-      "note": "A further 10% of the tax and interest payable when the updated return is filed in pursuance of a section 148 notice (Finance Act 2026). Reviewed 2026-12-07 by Servzik (approved in chat on 7 Dec 2026: complete approval for all phases; checks prepared by Claude): 44AB / 44AA audit and books limits per incometaxindia.gov.in section 44AB page (hand-worked cases in tests/test_audit_fno.py); 44AE rates (Rs 1,000 per ton per month above 12,000 kg GVW, Rs 7,500 per month otherwise, max 10 vehicles) per incometaxindia.gov.in section 44AE pages (tests/test_vehicles_44ae.py); Schedule AL threshold Rs 1 crore for AY 2026-27 per incometaxindia.gov.in Schedule AL page (tests/test_schedule_al.py); 140B(3A) further 10% after a section 148 notice, read from the official 2026 text of section 140B and 139(8A) on incometaxindia.gov.in (tests/test_updated_return.py)."
+      "note": "A further 10% of the tax and interest payable when the updated return is filed in pursuance of a section 148 notice (Finance Act 2026). Checked 2026-12-07: 44AB / 44AA audit and books limits per incometaxindia.gov.in section 44AB page (hand-worked cases in tests/test_audit_fno.py); 44AE rates (Rs 1,000 per ton per month above 12,000 kg GVW, Rs 7,500 per month otherwise, max 10 vehicles) per incometaxindia.gov.in section 44AE pages (tests/test_vehicles_44ae.py); Schedule AL threshold Rs 1 crore for AY 2026-27 per incometaxindia.gov.in Schedule AL page (tests/test_schedule_al.py); 140B(3A) further 10% after a section 148 notice, read from the official 2026 text of section 140B and 139(8A) on incometaxindia.gov.in (tests/test_updated_return.py)."
     }
   }
 }

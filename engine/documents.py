@@ -10,14 +10,14 @@ from decimal import Decimal, InvalidOperation
 from .amounts import AmountError, parse_amount
 from .catalog import SIGNED
 from .guided import GROUPS, GuidedUpdate, SOURCES, apply as apply_step
-from .models import Evidence, ForeignAsset, ReturnData
+from .models import Evidence, ForeignAsset, ReturnData, SoldReport
 
 # question group that owns each amount a document can fill
 STEP_OF = {key: step for step, keys in GROUPS.items() for key in keys}
 STEP_OF['foreign_tax_withheld'] = 'foreign'
 
 
-def apply_document(data: ReturnData, values: dict, source: str, holdings: list | None = None) -> ReturnData:
+def apply_document(data: ReturnData, values: dict, source: str, holdings: list | None = None, sold: list | None = None) -> ReturnData:
     if not values and not holdings:
         raise ValueError('Tick at least one amount to use.')
     clean = {}
@@ -52,6 +52,8 @@ def apply_document(data: ReturnData, values: dict, source: str, holdings: list |
         if step == 'foreign' and Decimal(step_values.get('foreign_tax_withheld', '0')) > 0:
             answers['withholding'] = 'yes'
         data = apply_step(GuidedUpdate(data=data, step=step, values=step_values, answers=answers, source=source[:200]))
+    # A new total replaces the old one, so the sales behind the old one go with it.
+    data.sold = [r for r in data.sold if r.key not in clean] + [SoldReport.model_validate(r) for r in sold or [] if r.get('key') in clean]
     if holdings:
         data = _add_holdings(data, holdings, source)
     return data

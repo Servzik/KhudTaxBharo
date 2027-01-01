@@ -28,7 +28,7 @@ def test_downloadable_examples_stage_without_confirmation(filename,count):
 
 def test_portal_example_matches_without_certifying_return():
     extracted=extract_portal((ROOT/'examples/portal-comparison-sample.json').read_bytes())
-    data=demo('demo-simple'); result=compute(data,load_pack('ay2026-27'),date(2026,7,31))
+    data=demo('demo-simple',date(2026,7,1)); result=compute(data,load_pack('ay2026-27'),date(2026,7,31))
     snapshot=PortalSnapshot(period='ay2026-27',regime='new',source='synthetic fixture',values=extracted['values'])
     comparison=compare_portal(snapshot,result,'ay2026-27')
     assert comparison['compared']==14

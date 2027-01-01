@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- The picture shown when a link to TaxoraX is shared (docs/images/cover.jpg). To remake it: python tools/make_cover.py -->
+<html lang="en"><head><meta charset="utf-8"><title>TaxoraX cover</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1280px;height:640px;overflow:hidden}
+body{position:relative;color:#233d3b;font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+ background:radial-gradient(760px 420px at 4% -10%,#a9cbb6 0,transparent 68%),radial-gradient(700px 460px at 104% 108%,#b4d3bf 0,transparent 66%),linear-gradient(135deg,#f7faf6,#e4f0e7)}
+.mark{position:absolute;left:606px;bottom:-116px;width:270px;opacity:.38}
+.left{position:absolute;left:76px;top:82px;width:690px}
+.name{display:flex;align-items:center;gap:20px;font:700 44px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.02em}
+.name svg{width:70px;height:70px;filter:drop-shadow(0 4px 10px #14283e38)}
+h1{margin-top:52px;font:750 82px/1.06 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.035em;color:#163f38}
+.say{margin-top:32px;font-size:34px;line-height:1.35;color:#3f554c}
+.slip{position:absolute;right:76px;top:78px;width:404px;padding:36px 34px 46px;background:#fff;border-top:9px solid #256b5b;box-shadow:0 26px 54px -22px #1b4a3e8c;
+ -webkit-mask:radial-gradient(circle 9px at 50% 100%,#0000 98%,#000) 0 0/28.857px 100%}
+.wrap{filter:drop-shadow(0 22px 26px #1b4a3e3d)}
+.row{display:flex;justify-content:space-between;font-size:27px;line-height:1;padding:15px 0;color:#54685f}
+.row b{font-weight:600;color:#233d3b;font-variant-numeric:tabular-nums lining-nums}
+.total{margin-top:18px;padding:24px 0 20px;border-top:2px solid #233d3b;border-bottom:6px double #233d3b}
+.total span{display:block;font-size:27px;font-weight:650}
+.total b{display:block;margin-top:12px;font:750 74px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.03em;color:#163f38;font-variant-numeric:tabular-nums lining-nums}
+</style></head><body>
+<svg class="mark" viewBox="0 0 200 230" fill="none" stroke="#8fb39d" stroke-width="2.4"><g transform="rotate(-11 100 115)"><path d="M26 20h108l40 38v170H26z"/><path d="M134 20v38h40"/><text x="44" y="66" font-family="Segoe UI" font-weight="800" font-size="30" fill="#8fb39d" stroke="none">ITR</text><path d="M44 92h108M44 112h108M44 132h78M44 168h44M44 186h44M110 168h42M110 186h42"/></g></svg>
+<div class="left">
+ <div class="name"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#14283e"/><path d="M9 8h14M9 14h14M9 8c12 0 12 10 1 10l12 7" stroke="#71dcc0" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>TaxoraX</div>
+ <h1>Do your own<br>income-tax return</h1>
+ <p class="say">Free and private. No account.<br>Your figures stay on your device.</p>
+</div>
+<div class="wrap"><div class="slip">
+ <div class="row">Salary<b>₹15,00,000</b></div>
+ <div class="row">Deduction<b>₹75,000</b></div>
+ <div class="row">Slab tax<b>₹93,750</b></div>
+ <div class="row">Cess<b>₹3,750</b></div>
+ <div class="total"><span>Tax for the year</span><b>₹97,500</b></div>
+</div></div>
+</body></html>

@@ -132,8 +132,10 @@ GUIDES = {
         _e(_AIS, None, 'Rows “Interest from deposit”, one per bank.'),
     ], 'Use the interest before TDS; the TDS goes in Taxes already paid.'),
     'tds': (TAXPAID, [
+        _e(('form16', 'Form 16', ''), 'From your employer, for tax taken from your salary.', 'Part A: the total of “Tax deducted”.'),
+        _e(('bank', 'Your bank', ''), 'Your bank’s app or website → interest or TDS certificate (Form 16A) for FY {fy}.', 'The tax deducted on your deposits. Add it to the tax on your salary with “+ Add another amount”.'),
         _e(('26as', 'Form 26AS', ''), 'incometax.gov.in → e-File → Income Tax Returns → View Form 26AS → FY {fy} → Part I.',
-           'Add “Total tax deducted” for every deductor: employer (192), clients for fees (194J), banks (194A), companies paying dividends (194), crypto exchange (194S).'),
+           'Everything in one place, so it is the best check. Add “Total tax deducted” of every name in the list: employer, banks, clients, companies that paid dividends, crypto exchange.'),
         _e(_AIS, None, 'Part B → TDS/TCS information: the same deductors, with the section number.'),
         _e(('crypto', 'Crypto exchange', ''), 'Your exchange’s tax report.', 'The “TDS deducted” column (1% of each sale). It appears in 26AS under the exchange’s company name, e.g. Bitcipher Labs LLP for CoinSwitch.'),
     ], 'Only tax deducted on income in this return. Tax deducted abroad (US) does not go here.'),
@@ -151,8 +153,9 @@ GUIDES = {
         _e(('books', 'Your own records', ''), 'Freight bills, bank credits and vehicle expense receipts for {range}.', 'Freight received minus diesel, driver wages, tolls, repairs, insurance, loan interest and depreciation.'),
     ], 'Leave this empty to use the 44AE amount. Enter it only if your real profit is higher, or if you will keep books and get a tax audit.'),
     'salary': ('work', [
-        _e(('form16', 'Form 16', ''), 'From your employer (usually by June).', 'Part B → “Gross salary” (section 17(1) + perquisites + profits in lieu). Add all employers if you changed jobs.'),
-        _e(_AIS, None, '“Salary” row under each employer’s TAN.'),
+        _e(('form16', 'Form 16', ''), 'From your employer (usually by June).', 'Part B, line 1: the total of “Gross salary”. Add all employers if you changed jobs.'),
+        _e(('pension', 'Pension', ''), 'Ask the bank or office that pays your pension for Form 16 or a yearly pension slip.', 'The total pension for the year, before any tax was taken.'),
+        _e(_AIS, None, 'The “Salary” row of each employer. A pension is listed there too.'),
     ], ''),
 }
 

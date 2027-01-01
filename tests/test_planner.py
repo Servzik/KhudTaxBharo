@@ -80,9 +80,9 @@ def test_high_expenses_suggest_actual_method_with_audit_caution():
 
 
 def test_employer_nps_example_for_salary():
-    # 18 lakh salary: 1,50,800 tax. With 1.8 lakh employer NPS: 15.45 lakh -> 1,16,220.
+    # 18 lakh salary, basic pay taken as 9 lakh: 14% is 1,26,000. Taxable 17.25 -> 15.99 lakh: 1.25 lakh at 20% and 1,000 at 15%, plus 4% cess.
     _, _, p = run({'salary': 1800000, 'tds': 150800}, date(2026, 7, 1))
-    assert ideas(p)['employer_nps']['saving'] == D('34580')
+    assert ideas(p)['employer_nps']['saving'] == D('26156')
 
 
 def test_ltcg_harvest_and_regime_info():

@@ -17,10 +17,11 @@ You only need the ones that match your income.
 
 ## 2. Start your return
 
-1. Open TaxoraX, [online](https://servzik.github.io/TaxoraX/) or on your desktop, and create your vault with a passphrase of at least 12 characters. It cannot be recovered, so write it down somewhere safe.
-2. Choose **Start my return**, pick the year, and tick the kinds of income you had.
+1. Open TaxoraX, [online](https://servzik.github.io/TaxoraX/) or on your desktop, and choose **Start a return**. You don't need a passphrase yet.
+2. Tick the kinds of income you had. To do another year, use **Change the year** above them.
 3. Use **Read documents** to fill in amounts from your PDFs and Excel files. Check each amount, then accept the ones you want.
-4. Answer the remaining questions. **Where do I find this?** shows the exact report and row.
+4. Answer the remaining questions. **Where do I find this?** shows the exact report and row. **Your tax so far** updates as you type.
+5. Choose **Save** and set a passphrase of at least 12 characters. It cannot be recovered, so write it down somewhere safe. Until you save, your answers are only in that page and are lost when you close it.
 
 Leave a box blank if you do not know yet. Use **None** for a real zero.
 
@@ -35,7 +36,7 @@ To check against a return you have already filed, choose **Enter portal totals**
 ## 4. File it
 
 1. Pay any tax due first: portal → e-File → e-Pay Tax → Self-Assessment Tax (300).
-2. Open **File it** and copy each value into the portal, ticking as you go.
+2. Open **File it** and copy each value into the portal, ticking as you go. If TaxoraX read your broker or exchange report, the sales behind each total are listed there too.
 3. Compare the portal's total income and tax with TaxoraX. If they differ, find out why before you submit.
 4. Submit, and e-verify within 30 days.
 5. In **Final checks**, answer that you have filed.
@@ -50,5 +51,5 @@ To check against a return you have already filed, choose **Enter portal totals**
 
 - Unticking an income type sets its amounts aside. Ticking it again brings them back.
 - Keep your statements. The ITR itself takes no attachments.
-- Back up from **My returns → Encrypted backup**, and keep the copy on another drive. This matters most online, where clearing your browsing data deletes your returns.
-- To move a return to another device or version, download a backup, then choose **restore an encrypted backup** when you create a vault there.
+- Back up from **My returns → Download a backup**, and keep the copy on another drive. This matters most online, where clearing your browsing data deletes your returns.
+- To move a return to another device or version, download a backup, then choose **Save** or **My returns** there and open **I have a backup from another computer or browser**.

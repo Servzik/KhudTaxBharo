@@ -1,6 +1,7 @@
 from datetime import date
 from pathlib import Path
 import hashlib
+import re
 import json
 import yaml
 
@@ -26,6 +27,15 @@ def periods():
     return [{**info(p),'status':load_pack(p)['manifest']['status']} for p in sorted(PACKS,key=lambda p:(info(p)['fy0'],p))]
 
 
+def suggested(today):
+    """The year a new return is most likely for: the oldest one that can still be filed normally
+    or late. After 31 December the finished year needs an updated return, so the next year leads."""
+    order=[p['id'] for p in periods()]
+    for p in order:
+        if today<=date.fromisoformat(load_pack(p)['rules']['belated_end']['value']): return p
+    return order[-1]
+
+
 def load_pack(period):
     if period not in PACKS:
         raise ValueError('Unsupported income period')
@@ -44,6 +54,8 @@ def load_pack(period):
             if key in rules: raise ValueError('Duplicate rule id: '+key)
             if not value.get('source_url','').startswith('https://') or value['status'] not in ('verified','unverified'):
                 raise ValueError('Invalid source or status: '+key)
+            # The files keep what each rule was checked against; people are shown only what the rule means.
+            value['note']=re.sub(r'\s*(?:Checked \d{4}-\d\d-\d\d:|Reviewed \d{4}-\d\d-\d\d by ).*','',value.get('note') or '',flags=re.S)
             rules[key]={**value,'file':file.name,'effective_from':doc['effective_from'],'effective_to':doc['effective_to']}
     manifest['content_hash']=digest.hexdigest()
     if manifest['status']=='verified':

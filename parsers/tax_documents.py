@@ -41,6 +41,12 @@ class PasswordNeeded(ParseFailure):
         self.code = code
 
 
+def pdf_start(body: bytes):
+    """The PDF inside a file, or None. The income-tax portal puts a few hundred stray bytes in front of the PDFs it makes."""
+    at = body[:1024].find(b'%PDF')
+    return body[at:] if at >= 0 else None
+
+
 def read_lines(body: bytes, password: str = ''):
     if len(body) > MAX_BYTES:
         raise ParseFailure('The file is larger than 15 MB.')
@@ -70,6 +76,8 @@ def read_lines(body: bytes, password: str = ''):
         try:
             scanned = OcrLines(ocr_lines(body, password))
         except OcrUnavailable as exc:
+            if lines:                      # a few printed words: a short digital PDF, not a scan
+                return lines
             raise ParseFailure(str(exc)) from None
         except Exception:
             raise ParseFailure('This scanned PDF could not be read. Type the amounts from it instead.') from None
@@ -383,6 +391,7 @@ def parse_ais(lines):
 
 
 def extract(filename: str, body: bytes, password: str = ''):
+    body = pdf_start(body) or body
     if filename.lower().endswith('.pdf') and not body.startswith(b'%PDF'):
         raise ParseFailure('Please choose the PDF file itself (Form 16 from your employer, or AIS downloaded from the portal). This file is named .pdf but is not a PDF.')
     if not body.startswith(b'%PDF'):  # a spreadsheet / table report from a broker or exchange
@@ -399,6 +408,8 @@ def extract(filename: str, body: bytes, password: str = ''):
         result = parse_form16(lines)
     elif kind == 'ais':
         result = parse_ais(lines)
+    elif re.search(r'INDIAN INCOME TAX RETURN|Intimation u/s 143|A\.Y\. 20\d\d-\d\d has been processed', '\n'.join(lines[:40])):
+        raise ParseFailure('This is a filed return or a tax notice. Open it with “Check my return” in the menu instead.')
     else:
         raise ParseFailure('This does not look like a Form 16 or an AIS. Check the file and try again.')
     if getattr(lines, 'ocr', False):

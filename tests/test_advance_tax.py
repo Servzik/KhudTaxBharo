@@ -45,7 +45,7 @@ def test_instalments_targets_payments_and_interest():
     assert mar['status'] == 'later' and mar['pay'] == D('150000') and mar['interest'] == D('1500')
     assert a['missed_interest'] == D('1200')
     assert a['months_234b'] == 4 and a['interest_234b'] == D('6000')               # April–July on 1,50,000
-    assert a['provisional']                                                          # Tax year 2026-27 rules not yet approved
+    assert not a['provisional']                                                      # the rules are confirmed; only the ITR forms are awaited
 
 
 def test_paid_up_means_nothing_due_now():

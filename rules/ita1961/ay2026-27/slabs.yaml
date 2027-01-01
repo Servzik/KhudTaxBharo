@@ -170,7 +170,7 @@
       "status": "verified",
       "legal_1961": "288B",
       "legal_2025": "UNVERIFIED crosswalk",
-      "note": "Statutory section retrieval needs final human review; no official portal number independently cross-checked. Reviewed 2026-12-06 by Servzik: CPC 143(1) intimation for filed AY 2026-27 ITR-3 and 12 results from the Income Tax Department's online Income & Tax Calculator, all matching exactly (docs/VERIFICATION.md). ITR-U tiers not independently tested."
+      "note": "Statutory section retrieval needs final human review; no official portal number independently cross-checked. Checked 2026-12-06: CPC 143(1) intimation for filed AY 2026-27 ITR-3 and 12 results from the Income Tax Department's online Income & Tax Calculator, all matching exactly (docs/VERIFICATION.md). ITR-U tiers not independently tested."
     }
   }
 }

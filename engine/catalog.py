@@ -19,6 +19,7 @@ FIELDS = {
     "fno_turnover": ("F&O turnover (ICAI method)", "Business", "Absolute sum of the profit or loss of every F&O contract."),
     "intraday_turnover": ("Intraday turnover", "Business", "Absolute sum of the profit or loss of every intraday stock."),
     "trading_expenses": ("Other trading expenses", "Business", "Internet, advisory, software, depreciation and similar costs of trading, not already in the broker P&L."),
+    "bf_house_loss": ("House-property loss brought forward", "Property", "Unused house-property loss from earlier years (8 years). It reduces house-property income only."),
     "bf_business_loss": ("Business loss brought forward", "Business", "Unused non-speculative business loss from earlier years (8 years), filed on time."),
     "bf_speculative_loss": ("Intraday (speculative) loss brought forward", "Business", "Unused speculative loss from earlier years (4 years), filed on time."),
     "intraday_profit": ("Intraday speculative profit / loss", "Business", "Kept separate from non-speculative business."),

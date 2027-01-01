@@ -17,7 +17,7 @@ from engine.period import info
 
 CASES = [(p.parent.name, doc, c) for p in sorted((Path(__file__).parent / 'golden').glob('*/official_calculator.json'))
          for doc in [json.loads(p.read_text(encoding='utf-8'))] for c in doc['cases']]
-LINE = {'normal_tax': 'normal_tax', 'rebate': 'rebate', 'cess': 'cess', 'surcharge': 'surcharge', 'interest_234a': 'interest_234a',
+LINE = {'normal_tax': 'normal_tax', 'special_tax': 'special_tax', 'rebate': 'rebate', 'cess': 'cess', 'surcharge': 'surcharge', 'interest_234a': 'interest_234a',
         'interest_234b': 'interest_234b', 'interest_234c': 'interest_234c', 'fees': 'fees', 'balance': 'balance'}
 
 
@@ -26,7 +26,7 @@ def test_matches_official_calculator(period, doc, c):
     year = info(period)
     filing = date.fromisoformat(c['filing_date']) if 'filing_date' in c else date(year['fy1'], 7, 31)
     kind = 'belated' if 'filing_date' in c else 'original'
-    data = case({'other_income': c['taxable']}, period=period, age=c['age'], filing_date=filing, return_kind=kind)
+    data = case(c.get('income') or {'other_income': c['taxable']}, period=period, age=c['age'], filing_date=filing, return_kind=kind)
     result = compute(data, load_pack(period), filing)
     assert result['regimes']['new']['annual_tax'] == D(c['new'])
     if 'old' in c:

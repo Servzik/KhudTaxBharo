@@ -19,18 +19,23 @@ jobs:
           cache: pip
       - run: python -m pip install -r requirements.txt
       - run: python -m pytest -q
-      - name: Build the download and notes
+      - name: Build the downloads and notes
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           grep -q "^version = \"$VERSION\"$" pyproject.toml || { echo "pyproject.toml does not say $VERSION"; exit 1; }
-          git archive --format=zip --prefix="TaxoraX-$VERSION/" -o "TaxoraX-$VERSION.zip" HEAD
-          sha256sum "TaxoraX-$VERSION.zip" > "TaxoraX-$VERSION.zip.sha256"
+          python tools/package_release.py "$VERSION" dist
           awk -v v="## $VERSION" 'index($0, v) == 1 {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
           test -s notes.md || { echo "No changelog section for $VERSION"; exit 1; }
           cat >> notes.md <<EOF
 
           ---
-          **To install on Windows:** get [Python 3.12 or newer](https://www.python.org/downloads/), download \`TaxoraX-$VERSION.zip\` below, unzip it, and double-click \`Start TaxoraX.cmd\`.
+          **To install,** get [Python 3.12 or newer](https://www.python.org/downloads/), then the download for your computer:
+
+          | Your computer | Download | Then |
+          |---|---|---|
+          | Windows | \`TaxoraX-Windows.zip\` | Unzip it and double-click \`Start TaxoraX.cmd\` |
+          | Mac | \`TaxoraX-Mac.zip\` | Unzip it and double-click \`Start TaxoraX.command\` ([if macOS blocks it](https://github.com/Servzik/TaxoraX#mac)) |
+          | Linux | \`TaxoraX-Linux.tar.gz\` | Unpack it and run \`./start-taxorax.sh\` |
 
           TaxoraX is a free helper, not a tax adviser. Check its figures against the portal before you file.
           EOF
@@ -39,4 +44,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          gh release create "$GITHUB_REF_NAME" "TaxoraX-$VERSION.zip" "TaxoraX-$VERSION.zip.sha256" --title "TaxoraX $VERSION" --notes-file notes.md --verify-tag
+          gh release create "$GITHUB_REF_NAME" dist/* --title "TaxoraX $VERSION" --notes-file notes.md --verify-tag

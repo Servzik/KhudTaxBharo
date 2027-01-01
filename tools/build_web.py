@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import io
 import json
+import re
 import shutil
 import sys
 import urllib.request
@@ -29,6 +30,7 @@ BUNDLED = ('fastapi', 'pydantic', 'pyyaml', 'cryptography', 'pillow', 'charset-n
 PYPI = {'pdfplumber': '0.11.10', 'pdfminer.six': '20260107', 'openpyxl': '3.1.5', 'et-xmlfile': '2.0.0',
         'reportlab': '4.5.1', 'msoffcrypto-tool': '6.1.0', 'olefile': '0.47'}                          # pure Python
 
+SITE = 'https://servzik.github.io/TaxoraX/'
 # The page may talk only to its own site, so nothing on it can send a return anywhere else.
 CSP = ("default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; "
        "style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'")
@@ -147,13 +149,21 @@ def build(out=OUT, with_runtime=True):
     version = digest.hexdigest()[:12]
 
     page = (ROOT / 'ui' / 'index.html').read_text(encoding='utf-8')
-    for name in ('style.css', 'guided.css', 'makeover.css'):
+    for name in ('theme.css',):
         page = replace(page, f'href="/static/{name}"', f'href="static/{name}?v={version}"')
-    for name in ('app.js', 'guided.js', 'scenes.js', 'makeover.js'):
+    for name in ('app.js', 'guided.js', 'scenes.js', 'support.js', 'screens.js'):
         page = replace(page, f'src="/static/{name}"', f'src="static/{name}?v={version}"')
     page = replace(page, 'href="/static/favicon.svg"', 'href="static/favicon.svg"')
     page = replace(page, '<meta charset="UTF-8">', f'<meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="{CSP}"><meta name="referrer" content="no-referrer">')
     page = replace(page, '  <script src="static/app.js', f'  <script src="static/boot.js?v={version}" data-version="{version}" defer></script>\n  <script src="static/app.js')
+    # What WhatsApp, X, LinkedIn and others show for a shared link. They do not run scripts, and need full addresses.
+    title, about = (re.search(p, page)[1] for p in ('<title>([^<]+)</title>', 'name="description" content="([^"]+)"'))
+    card = [('property', 'og:type', 'website'), ('property', 'og:site_name', 'TaxoraX'), ('property', 'og:url', SITE), ('property', 'og:title', title),
+            ('property', 'og:description', about), ('property', 'og:image', SITE + 'cover.jpg'), ('property', 'og:image:width', '1280'), ('property', 'og:image:height', '640'),
+            ('property', 'og:image:alt', 'TaxoraX: do your own income-tax return. A slip shows the tax on a salary of ₹15,00,000: ₹97,500.'),
+            ('name', 'twitter:card', 'summary_large_image'), ('name', 'twitter:image', SITE + 'cover.jpg')]
+    page = replace(page, '</title>', '</title>\n' + '\n'.join(f'  <meta {kind}="{name}" content="{text}">' for kind, name, text in card))
+    shutil.copy(ROOT / 'docs' / 'images' / 'cover.jpg', out / 'cover.jpg')
     page = replace(page, '</head>', f'  <link rel="stylesheet" href="static/online.css?v={version}">\n  <script src="static/online.js?v={version}" defer></script>\n</head>')
     page = replace(page, '<p>Opening your local workspace…</p>', '<p id="boot-text">Getting TaxoraX ready in your browser…</p><div class="boot-bar"><i id="boot-bar"></i></div><p class="boot-note">The first visit downloads the tax engine. After that it opens faster.</p>')
     if '/static/' in page:

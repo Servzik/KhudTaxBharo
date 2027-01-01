@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "taxorax"
-version = "1.1.1"
+version = "1.2.0"
 description = "Private, offline helper for filing your own Indian income-tax return"
 readme = "README.md"
 requires-python = ">=3.12"

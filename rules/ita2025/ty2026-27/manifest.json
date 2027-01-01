@@ -4,11 +4,11 @@
   "income_start": "2026-04-01",
   "income_end": "2027-03-31",
   "status": "unverified",
-  "version": "0.1.0",
-  "last_source_review": "2026-09-23",
+  "version": "0.2.0",
+  "last_source_review": "2026-12-27",
   "last_verified": null,
   "approval_required": true,
-  "label": "Tax Year 2026\u201327 \u00b7 planner",
+  "label": "Tax Year 2026–27 · planner",
   "source_count": 19,
   "sources": [
     {
@@ -152,5 +152,10 @@
     }
   ],
   "mapping_status": "PROVISIONAL",
-  "scope": "See docs/VERIFICATION.md; source-reviewed rules are not a filing certification."
+  "scope": "See docs/VERIFICATION.md; source-reviewed rules are not a filing certification.",
+  "waiting_for": "the department publishes the ITR forms for this year",
+  "waiting_rules": [
+    "al_income_limit",
+    "fa_calendar_year"
+  ]
 }

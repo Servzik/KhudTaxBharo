@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 def uid():
@@ -93,10 +93,45 @@ class Sale(Model):
     fmv: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=2)
     stamp_value: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=2)
     stt_paid: bool = True
+    listed: bool = False   # an exchange-traded fund (ETF): long-term after 12 months, not 24
     new_house: Decimal = Field(default=Decimal("0"), ge=0, max_digits=18, decimal_places=2)
     bonds_54ec: Decimal = Field(default=Decimal("0"), ge=0, max_digits=18, decimal_places=2)
     owns_other_houses: bool = False
     source: str = Field(default="typed by me", max_length=240)
+
+
+class SoldRow(Model):
+    """One sale from a broker or exchange report, where the return asks for each sale on its own line."""
+    name: str = Field(default='', max_length=120)
+    isin: str = Field(default='', max_length=12)
+    quantity: Decimal | None = Field(default=None, ge=0, max_digits=24, decimal_places=8)
+    bought: Date
+    sold: Date
+    cost: Decimal = Field(ge=0, max_digits=18, decimal_places=2)
+    sale_value: Decimal = Field(ge=0, max_digits=18, decimal_places=2)
+    fmv: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=2)   # total value on 31 January 2018, when the broker used it
+
+
+class SoldReport(Model):
+    """The sales behind one total, as a report gives them. For copying into the return only: the tax is worked out from the total."""
+    key: Literal['stcg_111a', 'ltcg_112a', 'vda_profit']
+    broker: str = Field(default='', max_length=60)
+    count: int = Field(default=0, ge=0, le=1000000)
+    sale_value: Decimal = Field(ge=0, max_digits=18, decimal_places=2)      # of every sale, the ones in rows included
+    cost: Decimal = Field(ge=0, max_digits=18, decimal_places=2)
+    expenses: Decimal = Field(default=Decimal('0'), ge=0, max_digits=18, decimal_places=2)
+    gain: Decimal = Field(max_digits=18, decimal_places=2)                  # crypto: the profitable sales only
+    quarters: list[Decimal] | None = Field(default=None, min_length=5, max_length=5)
+    rows: list[SoldRow] = Field(default_factory=list, max_length=1000)
+
+
+class YearEnd(Model):
+    """What a simple-method business (44AD, 44ADA, 44AE) tells the return about 31 March. It changes no tax. None means not entered."""
+    cash: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=2)
+    bank: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=2)
+    debtors: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=2)
+    creditors: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=2)
+    stock: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=2)
 
 
 class Arrear(Model):
@@ -227,15 +262,17 @@ class ParkedIncome(Model):
     sales: list[Sale] = Field(default_factory=list, max_length=500)
     arrears: list['Arrear'] = Field(default_factory=list, max_length=20)
     vehicles: list['Vehicle'] = Field(default_factory=list, max_length=50)
+    sold: list[SoldReport] = Field(default_factory=list, max_length=60)
 
 
 class Guide(Model):
     started: bool = False
-    sources: list[Literal['freelance', 'business', 'salary', 'india', 'sales', 'foreign', 'interest', 'trading', 'property', 'other']] = Field(default_factory=list, max_length=10)
-    completed: list[str] = Field(default_factory=list, max_length=16)
+    sources: list[Literal['freelance', 'business', 'salary', 'india', 'sales', 'foreign', 'interest', 'crypto', 'trading', 'property', 'other']] = Field(default_factory=list, max_length=11)
+    completed: list[str] = Field(default_factory=list, max_length=18)
+    recheck: str = Field(default='', max_length=20)              # the question whose change cleared the final ticks
     answers: dict[str, str] = Field(default_factory=dict, max_length=48)
     overseas_withholding: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=2)
-    parked: dict[Literal['freelance','business','salary','india','sales','foreign','interest','trading','property','other'], ParkedIncome] = Field(default_factory=dict, max_length=10)
+    parked: dict[Literal['freelance','business','salary','india','sales','foreign','interest','crypto','trading','property','other'], ParkedIncome] = Field(default_factory=dict, max_length=11)
 
 
 class ReturnData(Model):
@@ -247,6 +284,23 @@ class ReturnData(Model):
     sales: list[Sale] = Field(default_factory=list, max_length=500)
     arrears: list[Arrear] = Field(default_factory=list, max_length=20)
     vehicles: list[Vehicle] = Field(default_factory=list, max_length=50)
+    sold: list[SoldReport] = Field(default_factory=list, max_length=60)
+    year_end: YearEnd = Field(default_factory=YearEnd)
     al: AssetsLiabilities = Field(default_factory=AssetsLiabilities)
     updated: UpdatedReturn = Field(default_factory=UpdatedReturn)
     guide: Guide = Field(default_factory=Guide)
+
+    @model_validator(mode='after')
+    def _crypto_apart_from_trading(self):
+        """Crypto used to share a question with intraday and F&O. A return saved then keeps its answers and what was finished."""
+        g = self.guide
+        if 'trading' in g.sources and 'crypto' not in g.sources and any(e.category == 'vda_profit' and e.role == 'input' for e in self.entries):
+            g.sources.insert(g.sources.index('trading'), 'crypto')
+            if 'trading' in g.completed and 'crypto' not in g.completed: g.completed.append('crypto')
+        return self
+
+    @property
+    def has_business(self) -> bool:
+        """Any business or professional income: freelance, a shop, goods vehicles, F&O or intraday."""
+        return self.profile.business_mode != 'none' or bool(self.vehicles) or any(
+            e.amount and e.role == 'input' and e.category in ('freelance_receipts', 'business_turnover', 'fno_profit', 'intraday_profit') for e in self.entries)

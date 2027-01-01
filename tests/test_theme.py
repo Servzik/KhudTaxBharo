@@ -1,0 +1,57 @@
+"""The look has to stay readable: text size, contrast, and one stylesheet."""
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CSS = (ROOT / 'ui' / 'theme.css').read_text(encoding='utf-8')
+
+
+def tokens(block):
+    return dict(re.findall(r'--([\w-]+):(#[0-9a-f]{3,6})\b', block))
+
+
+APP = tokens(CSS[CSS.index(':root{'):CSS.index('/* ---------- base')])
+
+
+def contrast(a, b):
+    def light(c):
+        c = c[1:] if len(c) == 7 else ''.join(x * 2 for x in c[1:])
+        v = [int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        v = [x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4 for x in v]
+        return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]
+    hi, lo = sorted((light(a), light(b)), reverse=True)
+    return (hi + .05) / (lo + .05)
+
+
+TEXT = [(ink, on) for on in ('page', 'sheet', 'sunk', 'brand-wash') for ink in ('ink', 'soft', 'brand')] + [
+    ('on-brand', 'brand'), ('on-brand', 'brand-press'), ('amber-ink', 'amber-wash'),
+    ('leaf', 'leaf-wash'), ('leaf', 'sheet'), ('leaf', 'page'), ('chilli', 'chilli-wash'), ('chilli', 'sheet')]
+
+
+def test_text_and_field_borders_can_be_read():
+    theme = APP
+    weak = {f'{a} on {b}': round(contrast(theme[a], theme[b]), 2) for a, b in TEXT if contrast(theme[a], theme[b]) < 4.5}
+    weak.update({f'field on {b}': round(contrast(theme['field'], theme[b]), 2) for b in ('page', 'sheet') if contrast(theme['field'], theme[b]) < 3})
+    assert not weak
+
+
+def test_words_stay_readable_over_a_watermark():
+    faintest = max(float(x) for x in re.findall(r'\.wm[^{]*\{[^}]*opacity:(\.\d+)', CSS))
+    mix = lambda a, b: '#' + ''.join(f'{round(int(a[i:i + 2], 16) * faintest + int(b[i:i + 2], 16) * (1 - faintest)):02x}' for i in (1, 3, 5))
+    under = mix(APP['brand'], APP['page'])
+    assert contrast(APP['ink'], under) >= 7 and contrast(APP['soft'], under) >= 4.5
+
+
+def test_no_text_is_smaller_than_13_pixels():
+    sizes = [float(x) * 16 for x in re.findall(r'(?:font-size:|--s\d+:)(\d*\.\d+|\d+)rem', CSS)] + [float(x) for x in re.findall(r'font-size:(\d+(?:\.\d+)?)px', CSS)]
+    assert sizes and min(sizes) >= 13
+
+
+def test_the_design_is_light_on_every_device():
+    assert 'prefers-color-scheme' not in CSS and 'color-scheme:light;' in CSS
+
+
+def test_the_page_uses_one_stylesheet_and_no_emoji_icons():
+    assert re.findall(r'<link rel="stylesheet" href="/static/([\w.]+)"', (ROOT / 'ui' / 'index.html').read_text(encoding='utf-8')) == ['theme.css']
+    for name in ('guided.js', 'screens.js'):
+        assert not re.search('[\U0001F300-\U0001FAFF]', (ROOT / 'ui' / name).read_text(encoding='utf-8')), name

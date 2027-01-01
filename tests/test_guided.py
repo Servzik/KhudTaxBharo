@@ -77,7 +77,7 @@ def test_no_double_count_observations_and_no_cross_group_mutation():
 
 
 def test_switch_freelance_example_to_salary_and_restore_without_double_count():
-    original=demo('demo-simple')
+    original=demo('demo-simple',date(2026,7,1))
     switched=step(original,'sources',sources=['salary'],answers={'residency':'ROR'})
     assert describe(switched)['steps']==['sources','salary','payments','finish']
     assert switched.profile.business_mode=='none'
@@ -137,7 +137,7 @@ def test_foreign_records_restore_intact_and_never_count_while_set_aside():
 
 
 def test_changed_money_and_eligibility_reset_final_attestations():
-    d=step(demo('demo-simple'),'freelance',{'freelance_receipts':'1400000'}, {'eligible':'yes','method':'44ada'})
+    d=step(demo('demo-simple',date(2026,7,1)),'freelance',{'freelance_receipts':'1400000'}, {'eligible':'yes','method':'44ada'})
     d=step(d,'finish',answers={'income_complete':'yes','reconciled':'yes','audit':'no','filing_required':'yes'})
     assert 'finish' in d.guide.completed
     changed=step(d,'freelance',{'freelance_receipts':'1500000'})
@@ -148,7 +148,7 @@ def test_changed_money_and_eligibility_reset_final_attestations():
 
 
 def test_actual_method_does_not_apply_the_presumptive_half_or_expense_twice():
-    d=step(demo('demo-simple'),'freelance',{'freelance_receipts':'1400000','freelance_expenses':'300000'},{'method':'actual','expenses_reviewed':'yes'})
+    d=step(demo('demo-simple',date(2026,7,1)),'freelance',{'freelance_receipts':'1400000','freelance_expenses':'300000'},{'method':'actual','expenses_reviewed':'yes'})
     r=compute(d,load_pack('ay2026-27'),date(2026,9,28))
     assert r['regimes']['new']['total_income']==D('1100000')
     d=step(d,'freelance',answers={'method':'44ada','eligible':'yes'})
@@ -220,7 +220,7 @@ def test_manual_interview_endpoint_works_without_network(tmp_path,monkeypatch):
     monkeypatch.setattr(socket,'create_connection',deny)
     with TestClient(create_app(tmp_path/'test.vault'),base_url='http://127.0.0.1') as c:
         headers={'X-ITR-Token':c.get('/api/session').json()['token']}
-        d=demo('demo-simple').model_dump(mode='json')
+        d=demo('demo-simple',date(2026,7,1)).model_dump(mode='json')
         reply=c.post('/api/guided/apply',json={'data':d,'step':'freelance','values':{'freelance_receipts':'1400000.00'},'answers':{'eligible':'yes','method':'44ada'}},headers=headers)
         assert reply.status_code==200
         assert D(reply.json()['result']['regimes']['new']['annual_tax'])==0
@@ -269,19 +269,20 @@ def test_no_2025_holdings_does_not_remove_2026_foreign_income():
 
 def mixed_investor(form67='yes'):
     """Synthetic: 44ADA professional with Indian, US and crypto investments."""
-    d=step(ReturnData(),'sources',answers={'residency':'ROR'},sources=['freelance','india','foreign','interest','trading'])
+    d=step(ReturnData(),'sources',answers={'residency':'ROR'},sources=['freelance','india','foreign','interest','crypto','trading'])
     d=step(d,'freelance',{'freelance_receipts':'1600000'},{'method':'44ada','eligible':'yes'})
     d=step(d,'india',{'stcg_111a':'-20000','ltcg_112a':'-5000','dividends':'5000','stcg_other':'1000'})
     d=step(d,'foreign',{'foreign_stcg':'4000','foreign_ltcg':'2000','foreign_dividends':'5000','foreign_tax_withheld':'1250'},
            {'fx_reviewed':'yes','withholding':'yes','form67':form67})
     d=step(d,'interest',{'savings_interest':'4000','deposit_interest':'0'})
-    d=step(d,'trading',{'vda_profit':'10000','intraday_profit':'5','fno_profit':'0','intraday_turnover':'5'})
+    d=step(d,'crypto',{'vda_profit':'10000'})
+    d=step(d,'trading',{'intraday_profit':'5','fno_profit':'0','intraday_turnover':'5'})
     return step(d,'payments',{'tds':'500','tcs':'0'},{'deducted':'yes','collected':'no','extra_payments':'no'})
 
 
 def test_trading_step_and_slab_rate_fund_gains():
     d=mixed_investor()
-    assert 'trading' in describe(d)['steps'] and 'trading' in d.guide.completed
+    assert {'crypto','trading'} <= set(describe(d)['steps']) & set(d.guide.completed)
     r=compute(d,load_pack('ay2026-27'),date(2026,7,1))
     n=r['regimes']['new']
     # 8L profession + 5 intraday + 14,000 OS; ST loss 20,000 absorbs 1,000 + 4,000 slab-rate gains;
@@ -372,7 +373,7 @@ def test_checks_split_into_actions_and_cautions():
     assert not any(any(c in x for c in CAUTIONS) for x in r['actions'])
     unverified=load_pack('ay2026-27')['manifest']['status']!='verified'
     assert any('Rules pack is UNVERIFIED' in c for c in r['cautions'])==unverified
-    assert any('Final checks' in a for a in r['actions'])
+    assert any(a.startswith('Confirm that all income') for a in r['actions'])
 
 
 def test_past_filing_date_is_a_todo_unless_already_filed():

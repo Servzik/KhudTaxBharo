@@ -10,6 +10,10 @@ tests/fixtures/** -text
 
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
+*.sh text eol=lf
+*.command text eol=lf
 Makefile text eol=lf
 *.jpg binary
 *.png binary
+# Starts with stray bytes on purpose, like the portal's own PDFs, which breaks PDF-to-text diffs.
+examples/itr3-sample.pdf binary

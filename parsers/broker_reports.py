@@ -18,6 +18,8 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 
+from engine.portal_lines import GRANDFATHERED, quarter
+
 D = Decimal
 ZERO = D('0')
 MAX_UNZIPPED = 120 * 1024 * 1024
@@ -292,33 +294,91 @@ def _is_pnl_statement(sheets):
     return _pnl_sheet(sheets)[0] is not None
 
 
-def _trade_sums(sh):
-    """Sum of the 'Realised P&L' column under each trades section, and the latest sale date."""
-    sums, counts, latest, section = {}, {}, None, None
-    col = None
-    for i, row in enumerate(sh.rows):
+TRADE_COLS = {'name': r'(Stock|Scrip) name|Symbol', 'isin': r'ISIN', 'quantity': r'(Quantity|Qty)', 'bought': r'Buy Date', 'cost': r'Buy Value', 'sold': r'Sell Date', 'sale_value': r'Sell Value', 'gain': r'Reali[sz]ed P&L'}
+
+
+def _day(v):
+    if isinstance(v, (datetime, date)):
+        return v.date() if isinstance(v, datetime) else v
+    text = _text(v) if v is not None else ''
+    m = re.match(r'(\d{2})[-/](\d{2})[-/](20\d{2}|19\d{2})', text)
+    if m:
+        d, mth, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    else:
+        m = re.match(r'(20\d{2}|19\d{2})-(\d{2})-(\d{2})', text)
+        if not m:
+            return None
+        y, mth, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    try:
+        return date(y, mth, d)
+    except ValueError:
+        return None
+
+
+def _trades(sh):
+    """{'intraday' | 'short' | 'long': [one dict per trade]} from the trade list under each section title."""
+    found, section, cols = {}, None, None
+    for row in sh.rows:
         texts = [_text(v) for _, v in row if isinstance(v, str)]
         title = next((t for t in texts if re.match(r'^(Intraday|Short Term|Long Term)( trades)?$', t, re.I)), None)
         if title and len(row) == 1:
-            section, col = title.split()[0].lower() if title.lower().startswith('intraday') else ('short' if title.lower().startswith('short') else 'long'), None
+            section, cols = title.split()[0].lower(), None
             continue
-        if section and any(re.fullmatch(r'Reali[sz]ed P&L', t, re.I) for t in texts) and any(re.fullmatch(r'Sell Date', t, re.I) for t in texts):
-            col = next(j for j, v in row if isinstance(v, str) and re.fullmatch(r'Reali[sz]ed P&L', _text(v), re.I))
-            sell = next(j for j, v in row if isinstance(v, str) and re.fullmatch(r'Sell Date', _text(v), re.I))
+        if section and any(re.fullmatch(TRADE_COLS['gain'], t, re.I) for t in texts) and any(re.fullmatch(TRADE_COLS['sold'], t, re.I) for t in texts):
+            cols = {k: next((j for j, v in row if isinstance(v, str) and re.fullmatch(p, _text(v), re.I)), None) for k, p in TRADE_COLS.items()}
             continue
-        if section and col is not None:
+        if section and cols:
             vals = dict(row)
-            n = _num(vals.get(col))
-            if n is None or len(row) < 4:
+            get = lambda k: vals.get(cols[k]) if cols[k] is not None else None
+            gain = _num(get('gain'))
+            if gain is None or len(row) < 4:
                 continue
-            sums[section] = sums.get(section, ZERO) + n
-            counts[section] = counts.get(section, 0) + 1
-            d = vals.get(sell)
-            m = re.match(r'(\d{2})[-/](\d{2})[-/](20\d{2})', _text(d)) if isinstance(d, str) else None
-            day = date(int(m.group(3)), int(m.group(2)), int(m.group(1))) if m else (d.date() if isinstance(d, datetime) else d if isinstance(d, date) else None)
-            if day and (latest is None or day > latest):
-                latest = day
-    return sums, counts, latest
+            found.setdefault(section, []).append({'name': _text(get('name') or '')[:120], 'isin': _text(get('isin') or '')[:12], 'quantity': _quantity(get('quantity')), 'bought': _day(get('bought')),
+                                                  'sold': _day(get('sold')), 'cost': _num(get('cost')), 'sale_value': _num(get('sale_value')), 'gain': gain})
+    return found
+
+
+def _quantity(v):
+    """A number of shares or units. Funds and coins have up to 8 decimals, so this is not rounded like money."""
+    try:
+        n = D(str(v).replace(',', '').strip())
+    except (InvalidOperation, AttributeError):
+        return None
+    return n.quantize(D('0.00000001')).normalize() if n.is_finite() and n >= 0 else None
+
+
+# --------------------------------------------------------------- the sales behind a total, in the shape the return asks for
+
+MAX_ROWS = 1000
+
+
+def _sold(key, broker, trades, warnings):
+    """One record per total: sums for the lines the form wants as sums, and single sales only where it wants them one by one.
+
+    Nothing is worked out for a report whose rows are incomplete: half a list is worse than the total alone.
+    """
+    if not trades or any(t[k] is None for t in trades for k in ('sold', 'bought', 'cost', 'sale_value')) or any(t['cost'] < 0 or t['sale_value'] < 0 for t in trades):
+        return None
+    gain = lambda t: t['sale_value'] - t['cost']
+    crypto = key == 'vda_profit'
+    old = lambda t: not crypto and t['bought'] <= GRANDFATHERED
+    off = lambda t: abs(gain(t) - t['gain']) > 1
+    if any(off(t) and not (old(t) and t['gain'] >= 0 and t['gain'] < gain(t)) for t in trades):
+        # An older share may be worked out from its 31 January 2018 value. Anything else that differs is a cost this reader does not understand.
+        warnings.append('Some gains in this report are not simply sale value less cost, so only the totals are used. Copy those sales from the report itself.')
+        return None
+    counted = lambda t: max(ZERO, t['gain']) if crypto else t['gain']      # a crypto loss reduces nothing
+    single = [t for t in trades if crypto or old(t)]
+    if len(single) > MAX_ROWS:
+        warnings.append(f'This report has {len(single)} sales to enter one by one, too many to list here. The total is used; copy the sales from the report.')
+        return None
+    quarters = [ZERO] * 5
+    for t in trades:
+        quarters[quarter(t['sold'])] += counted(t)
+    row = lambda t: {'name': t['name'], 'isin': t['isin'], 'quantity': str(t['quantity']) if t['quantity'] is not None else None, 'bought': t['bought'].isoformat(), 'sold': t['sold'].isoformat(),
+                     'cost': str(t['cost']), 'sale_value': str(t['sale_value']), 'fmv': str(t['sale_value'] - t['gain']) if off(t) and t['gain'] > 0 else None}      # what the broker took as the value on 31 January 2018
+    return {'key': key, 'broker': broker[:60], 'count': len(trades), 'sale_value': str(sum((t['sale_value'] for t in trades), ZERO)), 'cost': str(sum((t['cost'] for t in trades), ZERO)), 'expenses': '0.00',
+            'gain': str(sum((counted(t) for t in trades), ZERO)), 'quarters': [str(q) for q in quarters], 'rows': [row(t) for t in sorted(single, key=lambda t: t['sold'])]}
 
 
 def parse_pnl_statement(sheets, filename=''):
@@ -350,7 +410,9 @@ def parse_pnl_statement(sheets, filename=''):
     if not fields:
         raise ReportFailure('This stocks report has no Short Term / Long Term P&L summary we recognise.')
     # Cross-check the summary against the trade list in the same file.
-    sums, counts, latest = _trade_sums(sh)
+    trades = _trades(sh)
+    sums, counts = {k: sum((t['gain'] for t in v), ZERO) for k, v in trades.items()}, {k: len(v) for k, v in trades.items()}
+    latest = max((t['sold'] for v in trades.values() for t in v if t['sold']), default=None)
     for key, section, what in (('stcg_111a', 'short', 'short-term'), ('ltcg_112a', 'long', 'long-term'), ('intraday_profit', 'intraday', 'intraday')):
         if section in sums and summary.get(key) is not None and abs(sums[section] - summary[key]) > 1:
             warnings.append(f'The {what} total in the summary ({summary[key]}) does not match the sum of its trades ({sums[section]}). Check the report before using it.')
@@ -367,9 +429,10 @@ def parse_pnl_statement(sheets, filename=''):
         warnings.append('Lemonn is CoinSwitch’s stock app. Your crypto is in CoinSwitch’s separate crypto tax report.')
     if broker == 'Broker':
         warnings.append('We could not tell which broker this is from. Check the figures against the report before using them.')
+    sold = [] if any('does not match' in w for w in warnings) else [x for x in (_sold(key, broker, trades.get(section), warnings) for key, section in (('stcg_111a', 'short'), ('ltcg_112a', 'long'))) if x]
     title = f'{broker} · {"Capital gains statement" if broker == "Groww" else "Tax statement"} (stocks)'
     return {'broker': broker if broker != 'Broker' else (filename.rsplit('.', 1)[0][:30] or 'Broker'), 'kind': 'stocks_pnl', 'title': title,
-            'meta': {'period': period} if period else {}, 'fields': fields, 'info': info, 'warnings': warnings}
+            'meta': {'period': period} if period else {}, 'fields': fields, 'info': info, 'warnings': warnings, 'sold': sold}
 
 
 # --------------------------------------------------------------- INDmoney
@@ -425,6 +488,7 @@ def parse_indmoney(sheets):
     _add(fields, 'stcg_111a', 'Short-term gain / loss on Indian shares, equity ETFs and funds', a, s or 'STCG · Equity')
     a, s = total(lb, [('Equity', 'Indian Stocks'), ('Equity', 'ETFs'), ('Equity', 'Mutual Funds')])
     _add(fields, 'ltcg_112a', 'Long-term gain / loss on Indian shares, equity ETFs and funds', a, s or 'LTCG · Equity', 'Before the ₹1.25 lakh exemption; we apply it.')
+    sold = [x for x in (_indmoney_sums(st, 'stcg_111a', fields), _indmoney_sums(lt, 'ltcg_112a', fields)) if x]
     # Non-equity: debt / other funds and listed non-equity ETFs
     a, s = total(sb, [('Non-Equity', 'ETFs'), ('Non-Equity', 'Mutual Funds'), ('Non-Equity', 'Rights Entitlements')])
     if a:
@@ -494,7 +558,25 @@ def parse_indmoney(sheets):
     if holdings:
         info.append({'label': f'Schedule FA: {len(holdings)} foreign holding row(s) (account + each share purchase), ready to add to Foreign holdings', 'value': len(holdings), 'source': 'Schedule FA', 'count': True})
     return {'broker': 'INDmoney', 'kind': 'indmoney_tax', 'title': 'INDmoney · Consolidated tax report',
-            'meta': {'period': _period_from(fy)} if _period_from(fy) else {}, 'fields': fields, 'info': info, 'warnings': warnings, 'holdings': holdings}
+            'meta': {'period': _period_from(fy)} if _period_from(fy) else {}, 'fields': fields, 'info': info, 'warnings': warnings, 'holdings': holdings, 'sold': sold}
+
+
+def _indmoney_sums(sh, key, fields):
+    """Sale value, cost and expenses of the 'Equity' line in the summary table, when they give the same gain as the break-up."""
+    h = sh.find(r'^Asset Category$')
+    r = sh.find(r'^Equity$', h or 0) if h is not None else None
+    if r is None:
+        return None
+    cols = {k: sh.header_col(h, p) for k, p in (('sale_value', r'^Sell Value'), ('cost', r'^Buy Value'), ('expenses', r'^Expense'), ('disallowed', r'^Disallowed'))}
+    vals = dict(sh.rows[r])
+    a = {k: _num(vals.get(c)) if c is not None else None for k, c in cols.items()}
+    gain = next((f['value'] for f in fields if f['key'] == key), None)
+    if not gain or a['sale_value'] is None or a['cost'] is None or a['disallowed'] or min(a['sale_value'], a['cost'], a['expenses'] or ZERO) < 0:
+        return None
+    expenses = a['expenses'] or ZERO
+    if abs(a['sale_value'] - a['cost'] - expenses - gain) > 1:
+        return None
+    return {'key': key, 'broker': 'INDmoney', 'count': 0, 'sale_value': str(a['sale_value']), 'cost': str(a['cost']), 'expenses': str(expenses), 'gain': str(gain), 'quarters': None, 'rows': []}
 
 
 def _iso(v):
@@ -566,6 +648,8 @@ def parse_vda(sheets):
     inc = sh.header_col(h, r'Income from transfer')
     tds = sh.header_col(h, r'^TDS')
     fees = sh.header_col(h, r'Fees')
+    cols = {k: sh.header_col(h, p) for k, p in (('name', r'^Symbol|^(Coin|Token|Asset)'), ('bought', r'^Date of Acquisition'), ('sold', r'^Date of Transfer'), ('cost', r'^Cost of Acquisition'), ('sale_value', r'^Consideration'))}
+    trades = []
     profit, loss, tds_total, fee_total, n = ZERO, ZERO, ZERO, ZERO, 0
     for r in sh.rows[h + 2:]:
         vals = dict(r)
@@ -573,6 +657,8 @@ def parse_vda(sheets):
         if v is None:
             continue
         n += 1
+        get = lambda k: vals.get(cols[k]) if cols[k] is not None else None
+        trades.append({'name': _text(get('name') or '')[:120].upper(), 'isin': '', 'quantity': None, 'bought': _day(get('bought')), 'sold': _day(get('sold')), 'cost': _num(get('cost')), 'sale_value': _num(get('sale_value')), 'gain': v})
         profit += max(ZERO, v)
         loss += min(ZERO, v)
         tds_total += _num(vals.get(tds)) or ZERO if tds is not None else ZERO
@@ -599,7 +685,7 @@ def parse_vda(sheets):
                 warnings.append(f'You also have crypto {what} profit or loss ({v}). This app does not calculate crypto derivatives: ask a tax professional how to report it.')
     broker = 'CoinSwitch' if any('coinswitch' in _text(v).lower() for rows in sheets.values() for row in rows[:40] for _, v in row) or 'Boost' in sheets else 'Crypto exchange'
     return {'broker': broker, 'kind': 'vda_report', 'title': f'{broker} · Crypto tax report (Schedule VDA)',
-            'meta': {'period': _period_from(head)} if _period_from(head) else {}, 'fields': fields, 'info': info, 'warnings': warnings}
+            'meta': {'period': _period_from(head)} if _period_from(head) else {}, 'fields': fields, 'info': info, 'warnings': warnings, 'sold': [x for x in (_sold('vda_profit', broker, trades, warnings),) if x]}
 
 
 # --------------------------------------------------------------- sectioned trade reports (Zerodha-style)
@@ -667,7 +753,7 @@ def parse_sectioned(sheets, filename=''):
         broker = 'Zerodha'
     broker = broker or 'Broker'
     fields, info, warnings = [], [], []
-    sums, turnover, latest = {}, {}, None
+    sums, turnover, latest, trades = {}, {}, None, {}
     for kind, sheet, title, header, table in sections:
         if kind == 'dividends':
             col = _col(header, (r'net\s*dividend\s*amount', r'dividend\s*amount', r'^amount$'))
@@ -687,6 +773,10 @@ def parse_sectioned(sheets, filename=''):
             per_name[key] = per_name.get(key, ZERO) + v
             ex = _col(header, (r'^exit\s*date$', r'^sell\s*date$', r'^date$'))
             day = _iso(r.get(ex)) if ex else None
+            if kind in ('short', 'long'):
+                cell = lambda *p: r.get(_col(header, p))
+                trades.setdefault(kind, []).append({'name': _text(cell(*NAME_COLS) or '')[:120], 'isin': _text(cell(r'^isin$') or '')[:12], 'quantity': _quantity(cell(r'^quantity$', r'^qty$')), 'bought': _day(cell(r'^entry\s*date$', r'^buy\s*date$')),
+                                                    'sold': _day(r.get(ex)) if ex else None, 'cost': _num(cell(r'^buy\s*value$')), 'sale_value': _num(cell(r'^sell\s*value$')), 'gain': v})
             if day and (latest is None or day > latest):
                 latest = day
         turnover[kind] = turnover.get(kind, ZERO) + sum((abs(v) for v in per_name.values()), ZERO)
@@ -714,7 +804,7 @@ def parse_sectioned(sheets, filename=''):
         fy0 = y if m >= 4 else y - 1
         period = f'ty{fy0}-{str(fy0 + 1)[2:]}' if fy0 >= 2026 else f'ay{fy0 + 1}-{str(fy0 + 2)[2:]}'
     return {'broker': broker, 'kind': 'sectioned_pnl', 'title': f'{broker} · Tax P&L (trade sections)', 'meta': {'period': period} if period else {},
-            'fields': fields, 'info': info, 'warnings': warnings}
+            'fields': fields, 'info': info, 'warnings': warnings, 'sold': [x for x in (_sold(key, broker, trades.get(section), warnings) for key, section in (('stcg_111a', 'short'), ('ltcg_112a', 'long'))) if x]}
 
 
 # --------------------------------------------------------------- entry points
@@ -741,6 +831,7 @@ def extract(filename: str, body: bytes, password: str = ''):
     result['filename'] = filename[:120]
     result['sha256'] = sha256(body).hexdigest()
     result.setdefault('holdings', [])
+    result.setdefault('sold', [])
     return result
 
 

@@ -1,5 +1,125 @@
 # Changelog
 
+## 1.2.0
+
+**A new design**
+- Start answering straight away. You set a passphrase only when you choose to save.
+- **Your tax so far** sits beside the questions and updates as you type.
+- The first page works out the tax on a salary before you start anything.
+- **File it** opens one step at a time, with the portal's values inside the step that needs them.
+- Choices are shown in full instead of in drop-down lists.
+- A shared link now shows a cover picture and says plainly what TaxoraX does.
+- A new home page, larger text, stronger contrast and bigger buttons on phones.
+- If TaxoraX helped, you can support it by UPI. The app asks once, after you e-verify, and "No thanks" hides it. A small link stays at the bottom of the page.
+- Filed with TaxoraX? You can say so in a short Google form. The app asks once, after you e-verify, and "No thanks" hides it. Nothing from your return goes with it.
+
+**Easier to use**
+- Amount boxes add up for you. Type `1,05,000 + 2,800` or `12,000 x 12`, or use the **× 12** and **Add another amount** buttons under the box.
+- Problems show next to the box: letters in an amount, an empty box, or more tax deducted than you earned. The bar with the Continue button says it too.
+- Nothing looks answered before you answer it.
+- If you leave out bank interest, the app asks once. Most people have some.
+- Continue goes straight to the next question still open.
+- Crypto has its own question, apart from intraday and F&O.
+- When you change an answer in a finished return, you go straight to the new estimate. It shows the figure before the change, and one press confirms it.
+- Your estimate names your ITR form and why it is that one. A late fee comes with its reason.
+- Until you enter the tax already deducted, you see "Tax for the year" and not a large amount "to pay".
+- For a late return, the app says that rent, PPF and health insurance do not change your tax, and does not ask for them.
+- If you enter rent without HRA, the app says the rent does not count and what is missing.
+- **File it** lists the papers to have open before you start, and has a link straight to the values to copy.
+- A tax notice shows the date to pay by and, if that has passed, about how much it is today. The made-up notice says that it is made up.
+- The name of the person is shown on every page of a saved return.
+- The app says plainly that software and IT work can use the 50% method.
+- If you set aside income that had tax deducted, the app reminds you to check that tax.
+- Locking hides your figures at once, and also clears a tax notice you had checked.
+- Amounts read from a document can be taken out again in one press.
+- My returns can rename and delete a return, and explains how to use a backup.
+- A return you have not filed yet is worked out as of today. You no longer set the date yourself.
+- To-do items and help texts are in plainer words. Your own pension is asked with salary.
+- A new finished example of a salaried person.
+
+**File it: the lines behind your totals**
+- When TaxoraX has read your broker or exchange report, **File it** lists what the portal asks for behind each total. Press a figure to copy it.
+- Crypto: one line for each sale, with the dates, cost and sale value.
+- Shares: the total sale value and cost. In Schedule 112A, shares bought after 31 January 2018 go in as one line, with the fixed words the form wants. Only shares bought earlier need a line each. The app used to say that every share needs one.
+- When in the year you made the gains, which the return also asks for.
+- If the lines do not add up to the total you entered, the app says how much is missing.
+- Freelancers and small businesses can note their cash, unpaid bills and other figures for 31 March, and copy them later. They change no tax and are not needed to finish.
+
+**Fixed**
+- An amount you had typed was lost if you pressed Save or Lock before Continue.
+- The payment step could show a minus amount of tax to pay.
+- On a phone, the message about a mistake could be hidden behind the bar at the bottom, or below a pop-up's visible part.
+- Pressing Continue right after typing could do nothing, because the button moved.
+- The idea about NPS paid by your employer assumed more than the limit allows, so it promised too large a saving.
+- "Locked after 15 minutes" could appear right after you saved.
+- The filing step for professionals under 44ADA could show a lower profit than the list to copy from.
+- The old regime was offered to people filing late, who cannot choose it.
+- The estimate could leave out the late-filing fee that **File it** included, so the two showed different amounts. They now always agree.
+- **Final checks** could stay unfinished after every question was answered.
+- Choosing nine or more kinds of income gave an "Invalid input" error.
+
+**Tax rules checked against the department's latest ITR documents, and corrected**
+
+Tax that was shown too high:
+- An F&O or business loss now reduces share and property gains too, not only interest and rent. A home-loan loss does the same in the old regime.
+- Short-term losses go where they save the most, instead of always against slab-rate gains first.
+- Surcharge no longer jumps to 25% or 37% because of share gains or dividends alone.
+- With two or more properties sold, each one gets the cheaper of 12.5% and 20% with indexation.
+- Health insurance: the ₹50,000 limit applies when someone in the family is 60 or older.
+- Listed bonds are long-term after 12 months.
+- Tax you paid before filing now stops the interest from that month on.
+
+Tax that was shown too low:
+- Surcharge with farm income just above ₹50 lakh, ₹1 crore or ₹2 crore.
+- Credit for US tax when you also had foreign share gains.
+- Salary-arrears relief when one year was entered in two rows.
+- Shares sold outside the stock exchange no longer use their 31 January 2018 value.
+- Non-residents' Indian dividends are taxed at a flat 20%. The slab rates used before could be too low or too high.
+
+Advice that was wrong or missing:
+- Audit cases have until 21 November 2026 to file, and the audit report until 21 October. The department extended both dates.
+- Revising a filed return: the app now shows the 31 March 2027 date. It used to say only an updated return was left. Choosing "Already filed" with "Revised" no longer fails.
+- A revised or updated return keeps the regime of the first return, and an earlier Form 10-IEA still counts.
+- Anyone with a shop, trucks, F&O or intraday trades is told to file Form 10-IEA for the old regime.
+- A listed professional who declares less than half of receipts as profit is told an audit is needed.
+- Seniors with a shop or trucks, and non-resident seniors, are told to pay advance tax.
+- After 31 December, a refund is no longer promised. The app explains how to ask for the delay to be excused.
+- Late filers are no longer told to use losses they cannot carry forward.
+- Check my return says so when the app agrees with you and not with the department, and points to a rectification.
+- Form 67 can still be filed after the return, until 31 March 2027.
+- Non-residents cannot use 44AD or 44ADA, and the app now says so.
+- House-property losses from earlier years can be entered.
+
+**Tax year 2026–27, the first under the Income-tax Act, 2025**
+- 101 of 103 rules are now confirmed against the new Act and Rules. The other two wait for the ITR forms, so figures stay marked as a draft.
+- "What changed this year" lists the changes that affect you, with the section for each.
+- New section and form numbers are shown with the old ones beside them: 156 (old 87A), Form 130 (old Form 16).
+- Old regime with business income: chosen in the return itself. The app no longer asks for Form 10-IEA for this year.
+- Share buybacks are explained as capital gains instead of dividends.
+- Foreign tax of ₹1,00,000 or more: the app says a chartered accountant must verify Form 44 (old Form 67).
+- Arrears relief: the app says Form 39 (old Form 10E) is due by the return's due date.
+- From 1 January 2027, new returns start with this year. AY 2026–27 stays available for revised and updated returns.
+
+**Mac and Linux downloads**
+- There is now a download for each system: Windows, Mac and Linux. On a Mac you double-click `Start TaxoraX.command`; on Linux you run `./start-taxorax.sh`.
+- Both set everything up the first time, install new parts after an update, and open the browser. Closing the window stops TaxoraX.
+- On Ubuntu and Debian it works even when the `python3-venv` package is missing.
+- If scanned-PDF reading can't be installed on a computer, everything else still works.
+
+**Check my return (AY 2026–27)**
+- Open the return you filed, or the tax notice you got after it was processed (143(1)). The app shows what you filed, what the department worked out and its own figures side by side.
+- Each difference is explained by its cause, with what to do next and the dates that matter.
+- Reads the portal's "Download Form" PDF, the filed JSON and the emailed notice, including its password. The file is read on your device and not kept.
+- The app now accepts PDFs straight from the income-tax portal, which start with a few stray bytes. It used to refuse them.
+
+**Return file for the department's tool (ITR-1, AY 2026–27)**
+- "Make my return file" on the filing page creates a draft that opens in the Income Tax Department's own free filing tool, so you skip most of the typing. The tool checks it and files it.
+- It asks for your name, PAN and date of birth, uses them for that file only, and never saves them.
+- It covers salary, interest, family pension, other income and long-term share gains in the new regime. If any income doesn't fit yet, the app says so and makes no file.
+
+**Both years**
+- Listed ETFs now count as long-term after 12 months. Tick "listed" when you add the sale.
+
 ## 1.1.1 (27 December 2026)
 
 **Tax was shown too high for some people with gains.** It affects new-regime returns where total income is above ₹12 lakh only because of capital gains, crypto or winnings. Other income was between ₹4 lakh and about ₹12.7 lakh. The tax shown could be about ₹62,400 too high, or more with surcharge.
@@ -52,7 +172,7 @@ First public release.
 - Reads reports from Groww, INDmoney, Lemonn, CoinSwitch and Zerodha. The Zerodha layout has not been tried on a real file.
 
 **Rules**
-- FY 2025-26 (AY 2026-27): approved by the developer.
+- FY 2025-26 (AY 2026-27): supported.
 - Tax year 2026-27 (Income-tax Act 2025): provisional, estimates only.
 
 **Privacy**
