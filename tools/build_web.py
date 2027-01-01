@@ -33,14 +33,14 @@ BUNDLED = ('fastapi', 'pydantic', 'pyyaml', 'cryptography', 'pillow', 'charset-n
 PYPI = {'pdfplumber': '0.11.10', 'pdfminer.six': '20260107', 'openpyxl': '3.1.5', 'et-xmlfile': '2.0.0',
         'reportlab': '4.5.1', 'msoffcrypto-tool': '6.1.0', 'olefile': '0.47'}                          # pure Python
 
-SITE = 'https://servzik.github.io/TaxoraX/'
+SITE = 'https://servzik.github.io/KhudTaxBharo/'
 # The page may talk only to its own site, so nothing on it can send a return anywhere else.
 CSP = ("default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; "
        "style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'")
 
 
 def fetch(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'TaxoraX build'}), timeout=120) as r:
+    with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'KhudTaxBharo build'}), timeout=120) as r:
         return r.read()
 
 
@@ -128,13 +128,13 @@ def replace(text, old, new, count=1):
 
 # Read by search engines and by people while the app loads. The app replaces it when it is ready.
 INTRO = """<section class="boot-intro"><h2>Do your own Indian income-tax return, free</h2>
-<p>TaxoraX is a free, open-source app for filing your own Indian income-tax return (ITR). Answer plain questions and see the tax you owe or get back, line by line. Then copy each figure to the Income Tax portal, in the order it asks.</p>
+<p>KhudTaxBharo is a free, open-source app for filing your own Indian income-tax return (ITR). Answer plain questions and see the tax you owe or get back, line by line. Then copy each figure to the Income Tax portal, in the order it asks.</p>
 <ul><li><strong>Private:</strong> no account, no ads and no tracking. Your papers are read on your own device.</li>
 <li><strong>Reads your papers:</strong> Form 16, AIS, and tax reports from Groww, Zerodha, INDmoney, Lemonn, CoinSwitch or any other broker.</li>
 <li><strong>Covers most people:</strong> salary, freelance work (44ADA), small business (44AD), rent, shares, mutual funds, F&amp;O, intraday, crypto, US shares and NRI income, in ITR-1, ITR-2, ITR-3 and ITR-4.</li>
 <li><strong>Old or new regime:</strong> it compares both for your own figures.</li>
 <li><strong>Tax notices:</strong> open a 143(1) notice to see what changed, why, and what to do next.</li></ul>
-<p>It runs in the browser, and there are downloads for Windows, Mac and Linux. TaxoraX is a helper, not a tax adviser, and it is not connected to the Income Tax Department. All its code is open on GitHub.</p>"""
+<p>It runs in the browser, and there are downloads for Windows, Mac and Linux. KhudTaxBharo is a helper, not a tax adviser, and it is not connected to the Income Tax Department. All its code is open on GitHub.</p>"""
 
 
 def fact(period, key):
@@ -165,15 +165,15 @@ def build_guides(out, version):
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(title)}</title><meta name="description" content="{safe(about)}"><meta name="theme-color" content="#256b5b">
 <meta property="og:type" content="article"><meta property="og:title" content="{safe(title)}"><meta property="og:description" content="{safe(about)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{SITE}cover.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="{url}"><link rel="icon" href="../static/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../static/theme.css?v={version}"><link rel="stylesheet" href="../static/online.css?v={version}"></head>
-<body><main class="guide"><p class="guide-top"><a href="../">TaxoraX</a> · Guides</p><h1>{html.escape(title)}</h1>
-{body}<section class="guide-end"><h2>Work it out for your own figures</h2><p>TaxoraX is free and needs no account, and your figures stay on your device.</p><p><a class="btn primary" href="../">Open TaxoraX</a></p></section>
-<p class="muted small">Dates and amounts come from the tax rules in TaxoraX. Check them on the <a href="https://www.incometax.gov.in/iec/foportal/">Income Tax portal</a> before you act. TaxoraX is a helper, not a tax adviser, and is not connected to the Income Tax Department.</p></main></body></html>
+<body><main class="guide"><p class="guide-top"><a href="../"><img src="../static/favicon.svg" width="34" height="34" alt=""><img src="../static/logo.svg" width="150" height="29" alt="KhudTaxBharo"></a> Guides</p><h1>{html.escape(title)}</h1>
+{body}<section class="guide-end"><h2>Work it out for your own figures</h2><p>KhudTaxBharo is free and needs no account, and your figures stay on your device.</p><p><a class="btn primary" href="../">Open KhudTaxBharo</a></p></section>
+<p class="muted small">Dates and amounts come from the tax rules in KhudTaxBharo. Check them on the <a href="https://www.incometax.gov.in/iec/foportal/">Income Tax portal</a> before you act. KhudTaxBharo is a helper, not a tax adviser, and is not connected to the Income Tax Department.</p></main></body></html>
 """, encoding='utf-8', newline='\n')
     pages = [SITE] + [f'{SITE}guides/{g}.html' for g, _, _ in found]
     (out / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{p}</loc></url>\n' for p in pages) + '</urlset>\n', encoding='utf-8', newline='\n')
-    (out / 'llms.txt').write_text('# TaxoraX\n\n> Free, open-source app for doing your own Indian income-tax return (ITR-1 to ITR-4). Runs in the browser or on Windows, Mac and Linux. No account; figures stay on the device.\n\n'
+    (out / 'llms.txt').write_text('# KhudTaxBharo\n\n> Free, open-source app for doing your own Indian income-tax return (ITR-1 to ITR-4). Runs in the browser or on Windows, Mac and Linux. No account; figures stay on the device.\n\n'
         'It reads Form 16, AIS and broker tax reports, compares the old and new regimes, explains 143(1) notices, and lists each value to copy to the Income Tax portal. It does not file the return itself. It is a helper, not a tax adviser, and is not connected to the Income Tax Department.\n\n'
-        f'- [Open the app]({SITE})\n- [Source code](https://github.com/Servzik/TaxoraX)\n\n## Guides\n\n' + ''.join(f'- [{t}]({SITE}guides/{g}.html): {a}\n' for g, t, a in found), encoding='utf-8', newline='\n')
+        f'- [Open the app]({SITE})\n- [Source code](https://github.com/Servzik/KhudTaxBharo)\n\n## Guides\n\n' + ''.join(f'- [{t}]({SITE}guides/{g}.html): {a}\n' for g, t, a in found), encoding='utf-8', newline='\n')
     for p in (WEB / 'verify').glob('*'):      # files that prove to Google and Bing that the site is ours
         shutil.copy(p, out / p.name)
     return found
@@ -214,19 +214,19 @@ def build(out=OUT, with_runtime=True):
     page = replace(page, '  <script src="static/app.js', f'  <script src="static/boot.js?v={version}" data-version="{version}" defer></script>\n  <script src="static/app.js')
     # What WhatsApp, X, LinkedIn and others show for a shared link. They do not run scripts, and need full addresses.
     title, about = (re.search(p, page)[1] for p in ('<title>([^<]+)</title>', 'name="description" content="([^"]+)"'))
-    card = [('property', 'og:type', 'website'), ('property', 'og:site_name', 'TaxoraX'), ('property', 'og:url', SITE), ('property', 'og:title', title),
+    card = [('property', 'og:type', 'website'), ('property', 'og:site_name', 'KhudTaxBharo'), ('property', 'og:url', SITE), ('property', 'og:title', title),
             ('property', 'og:description', about), ('property', 'og:image', SITE + 'cover.jpg'), ('property', 'og:image:width', '1280'), ('property', 'og:image:height', '640'),
-            ('property', 'og:image:alt', 'TaxoraX: do your own income-tax return. A slip shows the tax on a salary of ₹15,00,000: ₹97,500.'),
+            ('property', 'og:image:alt', 'KhudTaxBharo: do your own income-tax return. A slip shows the tax on a salary of ₹15,00,000: ₹97,500.'),
             ('name', 'twitter:card', 'summary_large_image'), ('name', 'twitter:image', SITE + 'cover.jpg')]
     page = replace(page, '</title>', '</title>\n' + '\n'.join(f'  <meta {kind}="{name}" content="{text}">' for kind, name, text in card))
     shutil.copy(ROOT / 'docs' / 'images' / 'cover.jpg', out / 'cover.jpg')
     guides = build_guides(out, version)
-    facts = {'@context': 'https://schema.org', '@type': 'SoftwareApplication', 'name': 'TaxoraX', 'url': SITE, 'description': about, 'applicationCategory': 'FinanceApplication',
+    facts = {'@context': 'https://schema.org', '@type': 'SoftwareApplication', 'name': 'KhudTaxBharo', 'url': SITE, 'description': about, 'applicationCategory': 'FinanceApplication',
              'operatingSystem': 'Web, Windows, macOS, Linux', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'INR'}, 'license': 'https://www.gnu.org/licenses/agpl-3.0.html',
-             'sameAs': ['https://github.com/Servzik/TaxoraX'], 'image': SITE + 'cover.jpg', 'inLanguage': 'en-IN', 'areaServed': 'IN'}
+             'sameAs': ['https://github.com/Servzik/KhudTaxBharo'], 'image': SITE + 'cover.jpg', 'inLanguage': 'en-IN', 'areaServed': 'IN'}
     page = replace(page, '</head>', '  <script type="application/ld+json">' + json.dumps(facts, ensure_ascii=False).replace('<', '\\u003c') + '</script>\n</head>')
     page = replace(page, '</head>', f'  <link rel="stylesheet" href="static/online.css?v={version}">\n  <script src="static/online.js?v={version}" defer></script>\n</head>')
-    page = replace(page, '<p>Opening your local workspace…</p>', '<p id="boot-text">Getting TaxoraX ready in your browser…</p><div class="boot-bar"><i id="boot-bar"></i></div><p class="boot-note">The first visit downloads the tax engine. After that it opens faster.</p>' + INTRO + '<h2>Guides</h2><ul>' + ''.join(f'<li><a href="guides/{g}.html">{t}</a></li>' for g, t, _ in guides) + '</ul></section>')
+    page = replace(page, '<p>Opening your local workspace…</p>', '<p id="boot-text">Getting KhudTaxBharo ready in your browser…</p><div class="boot-bar"><i id="boot-bar"></i></div><p class="boot-note">The first visit downloads the tax engine. After that it opens faster.</p>' + INTRO + '<h2>Guides</h2><ul>' + ''.join(f'<li><a href="guides/{g}.html">{t}</a></li>' for g, t, _ in guides) + '</ul></section>')
     if '/static/' in page:
         raise SystemExit('A /static/ link was left in the page.')
     (out / 'index.html').write_text(page, encoding='utf-8', newline='\n')
@@ -243,13 +243,13 @@ def serve(port):
     class Handler(SimpleHTTPRequestHandler):
         extensions_map = {**SimpleHTTPRequestHandler.extensions_map, '.mjs': 'text/javascript', '.js': 'text/javascript', '.wasm': 'application/wasm'}
 
-        def translate_path(self, path):   # same sub-folder as GitHub Pages: /TaxoraX/
-            return super().translate_path(path[len('/TaxoraX'):] if path.startswith('/TaxoraX') else '/missing')
+        def translate_path(self, path):   # same sub-folder as GitHub Pages: /KhudTaxBharo/
+            return super().translate_path(path[len('/KhudTaxBharo'):] if path.startswith('/KhudTaxBharo') else '/missing')
 
         def log_message(self, *args):
             pass
 
-    print(f'http://127.0.0.1:{port}/TaxoraX/', flush=True)
+    print(f'http://127.0.0.1:{port}/KhudTaxBharo/', flush=True)
     ThreadingHTTPServer(('127.0.0.1', port), partial(Handler, directory=str(OUT))).serve_forever()
 
 

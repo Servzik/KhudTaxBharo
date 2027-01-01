@@ -17,7 +17,7 @@ You only need the ones that match your income.
 
 ## 2. Start your return
 
-1. Open TaxoraX, [online](https://servzik.github.io/TaxoraX/) or on your desktop, and choose **Start a return**. You don't need a passphrase yet.
+1. Open KhudTaxBharo, [online](https://servzik.github.io/KhudTaxBharo/) or on your desktop, and choose **Start a return**. You don't need a passphrase yet.
 2. Tick the kinds of income you had. To do another year, use **Change the year** above them.
 3. Use **Read documents** to fill in amounts from your PDFs and Excel files. Check each amount, then accept the ones you want.
 4. Answer the remaining questions. **Where do I find this?** shows the exact report and row. **Your tax so far** updates as you type.
@@ -36,8 +36,8 @@ To check against a return you have already filed, choose **Enter portal totals**
 ## 4. File it
 
 1. Pay any tax due first: portal → e-File → e-Pay Tax → Self-Assessment Tax (300).
-2. Open **File it** and copy each value into the portal, ticking as you go. If TaxoraX read your broker or exchange report, the sales behind each total are listed there too.
-3. Compare the portal's total income and tax with TaxoraX. If they differ, find out why before you submit.
+2. Open **File it** and copy each value into the portal, ticking as you go. If KhudTaxBharo read your broker or exchange report, the sales behind each total are listed there too.
+3. Compare the portal's total income and tax with KhudTaxBharo. If they differ, find out why before you submit.
 4. Submit, and e-verify within 30 days.
 5. In **Final checks**, answer that you have filed.
 
@@ -45,7 +45,7 @@ To check against a return you have already filed, choose **Enter portal totals**
 
 - Income covers April to March. The holdings table (Schedule FA) covers **January to December**.
 - Holdings must be listed even if you sold nothing. The table does not add to your tax.
-- Form 67 claims credit for tax paid abroad. TaxoraX shows what it is worth to you before you spend time on it.
+- Form 67 claims credit for tax paid abroad. KhudTaxBharo shows what it is worth to you before you spend time on it.
 
 ## Good to know
 

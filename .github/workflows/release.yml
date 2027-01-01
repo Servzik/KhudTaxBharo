@@ -33,15 +33,15 @@ jobs:
 
           | Your computer | Download | Then |
           |---|---|---|
-          | Windows | \`TaxoraX-Windows.zip\` | Unzip it and double-click \`Start TaxoraX.cmd\` |
-          | Mac | \`TaxoraX-Mac.zip\` | Unzip it and double-click \`Start TaxoraX.command\` ([if macOS blocks it](https://github.com/Servzik/TaxoraX#mac)) |
-          | Linux | \`TaxoraX-Linux.tar.gz\` | Unpack it and run \`./start-taxorax.sh\` |
+          | Windows | \`KhudTaxBharo-Windows.zip\` | Unzip it and double-click \`Start KhudTaxBharo.cmd\` |
+          | Mac | \`KhudTaxBharo-Mac.zip\` | Unzip it and double-click \`Start KhudTaxBharo.command\` ([if macOS blocks it](https://github.com/Servzik/KhudTaxBharo#mac)) |
+          | Linux | \`KhudTaxBharo-Linux.tar.gz\` | Unpack it and run \`./start-khudtaxbharo.sh\` |
 
-          TaxoraX is a free helper, not a tax adviser. Check its figures against the portal before you file.
+          KhudTaxBharo is a free helper, not a tax adviser. Check its figures against the portal before you file.
           EOF
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          gh release create "$GITHUB_REF_NAME" dist/* --title "TaxoraX $VERSION" --notes-file notes.md --verify-tag
+          gh release create "$GITHUB_REF_NAME" dist/* --title "KhudTaxBharo $VERSION" --notes-file notes.md --verify-tag

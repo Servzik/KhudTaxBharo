@@ -67,7 +67,7 @@ def create_app(vault_path=None):
             task.cancel()
             try: await task
             except asyncio.CancelledError: pass
-    app=FastAPI(title='TaxoraX',docs_url=None,redoc_url=None,openapi_url=None,lifespan=lifespan)
+    app=FastAPI(title='KhudTaxBharo',docs_url=None,redoc_url=None,openapi_url=None,lifespan=lifespan)
     vault=Vault(vault_path or os.environ.get('ITR_VAULT_PATH',str(ROOT/'data'/'local.vault')))
     token=secrets.token_urlsafe(32)
     state={'revision':0,'last_touch':time.monotonic(),'failures':0,'retry_after':0.0}
@@ -452,7 +452,7 @@ def create_app(vault_path=None):
             item={'id':source['id'],'url':source['url'],'status':'unreachable'}
             try:
                 if urlparse(source['url']).hostname not in allowed: return item
-                with urlopen(URLRequest(source['url'],headers={'User-Agent':'TaxoraX explicit source check'}),timeout=8) as response:
+                with urlopen(URLRequest(source['url'],headers={'User-Agent':'KhudTaxBharo explicit source check'}),timeout=8) as response:
                     if urlparse(response.url).hostname not in allowed: return item
                     raw=response.read(8*1024*1024+1)
                 if len(raw)>8*1024*1024: item['status']='too large; review manually'; return item

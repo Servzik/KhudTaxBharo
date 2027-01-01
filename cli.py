@@ -57,7 +57,7 @@ def rules_update_cmd(args):
 
 
 def main():
-    parser=argparse.ArgumentParser(description='TaxoraX — private, local income-tax workspace')
+    parser=argparse.ArgumentParser(description='KhudTaxBharo — private, local income-tax workspace')
     sub=parser.add_subparsers(dest='command',required=True)
     run=sub.add_parser('run'); run.add_argument('--port',type=int,default=8765)
     backup=sub.add_parser('backup'); backup.add_argument('--out',required=True)
@@ -125,7 +125,7 @@ def main():
         source=Path(args.source).resolve()
         if vault.exists(): parser.error('Refusing to overwrite an existing vault. Choose a fresh ITR_VAULT_PATH.')
         raw=source.read_bytes()
-        if not raw.startswith(MAGIC): parser.error('Not a TaxoraX encrypted backup.')
+        if not raw.startswith(MAGIC): parser.error('Not a KhudTaxBharo encrypted backup.')
         vault.parent.mkdir(parents=True,exist_ok=True)
         with vault.open('xb') as stream: stream.write(raw)
         print('Encrypted vault restored. Unlock with its original passphrase.')

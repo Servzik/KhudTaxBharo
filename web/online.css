@@ -5,3 +5,4 @@
 .boot-intro{margin-top:44px;padding-top:28px;border-top:1px solid var(--line)}.boot-intro li{margin-bottom:8px}
 .guide{max-width:720px;margin:0 auto;padding:36px 24px 64px}.guide h1{font-size:2rem;margin:10px 0 18px}.guide h2{margin-top:32px}.guide li{margin-bottom:8px}.guide-top{color:var(--soft);font-size:var(--s14)}.guide-top a{font-weight:700}
 .guide .answer{padding:18px 20px;border:1px solid var(--brand-line);border-radius:12px;background:var(--sheet);font-size:var(--s18)}.guide-end{margin:40px 0 28px;padding:4px 22px 8px;border-radius:12px;background:var(--brand-wash)}
+.guide-top,.guide-top a{display:flex;align-items:center;gap:10px}

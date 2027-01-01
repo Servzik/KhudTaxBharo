@@ -75,7 +75,7 @@ def _unlock(body, password):
         from msoffcrypto.exceptions import InvalidKeyError
     except ImportError:
         if ENCRYPTED in body:
-            raise ReportFailure('This Excel file is password-protected and the unlocking component is not installed. Run Start TaxoraX again, or save a copy without a password.', 'encrypted_excel') from None
+            raise ReportFailure('This Excel file is password-protected and the unlocking component is not installed. Run Start KhudTaxBharo again, or save a copy without a password.', 'encrypted_excel') from None
         return body
     try:
         office = msoffcrypto.OfficeFile(io.BytesIO(body))
@@ -101,7 +101,7 @@ def _read_xls(body):
     try:
         import xlrd
     except ImportError:
-        raise ReportFailure('This is an old-style Excel file (.xls) and its reader is not installed. Run Start TaxoraX again, or save it as .xlsx.', 'old_xls') from None
+        raise ReportFailure('This is an old-style Excel file (.xls) and its reader is not installed. Run Start KhudTaxBharo again, or save it as .xlsx.', 'old_xls') from None
     try:
         book = xlrd.open_workbook(file_contents=body, on_demand=True)
     except Exception:

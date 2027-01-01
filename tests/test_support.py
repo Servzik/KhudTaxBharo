@@ -27,7 +27,7 @@ def test_the_qr_code_pays_the_id_that_is_shown():
     for x, y, n in re.findall(r'M(\d+) (\d+)h(\d+)v1', c['qr']):
         img[int(y) + 4, int(x) + 4:int(x) + 4 + int(n)] = 0
     text, *_ = cv2.QRCodeDetector().detectAndDecode(cv2.resize(img, None, fx=10, fy=10, interpolation=cv2.INTER_NEAREST))
-    assert text == c['link'] == 'upi://pay?pa=made.up-1@examplebank&pn=TaxoraX&tn=TaxoraX&cu=INR'
+    assert text == c['link'] == 'upi://pay?pa=made.up-1@examplebank&pn=KhudTaxBharo&tn=KhudTaxBharo&cu=INR'
 
 
 @pytest.mark.parametrize('bad', ['', 'name', 'name@', '@bank', 'na me@bank', 'name@bank.com', 'a@b@c', "x'><script>@bank"])
@@ -61,7 +61,7 @@ const localStorage={{getItem:()=>{json.dumps(hidden)}}};{card};console.log(suppo
     assert out == ('shown' if shown else 'nothing')
 
 
-# ---- "Did TaxoraX help?": a form on another site, opened only by the person
+# ---- "Did KhudTaxBharo help?": a form on another site, opened only by the person
 SCREENS = (ROOT / 'ui' / 'screens.js').read_text(encoding='utf-8')
 PUBLIC_FORM = r'https://(forms\.gle/[A-Za-z0-9]+|docs\.google\.com/forms/d/e/[A-Za-z0-9_-]+/viewform)'
 
@@ -93,6 +93,16 @@ if({json.dumps(now)})answerFiled({json.dumps(now)});const html=afterFiling();con
     ({'blocked': True}, 'filed'), ({'blocked': True, 'now': 'no'}, 'nothing')])
 def test_one_question_at_a_time(given, shown):
     assert asked(**given) == shown
+
+
+@pytest.mark.skipif(not shutil.which('node'), reason='needs Node.js')
+@pytest.mark.parametrize('done,sample,shown', [(['fill'], False, False), (['verify'], True, False), (['fill', 'verify'], False, True)])
+def test_the_filed_stamp_comes_only_after_e_verifying_a_real_return(done, sample, shown):
+    block = SCREENS[SCREENS.index('function stampCard()'):SCREENS.index('const FILED_FORM = ')]
+    code = f"""const doneSteps=()=>{json.dumps(done)},isSample=()=>{json.dumps(sample)},state={{data:{{profile:{{id:'x',name:'Asha'}}}}}},document={{addEventListener(){{}}}};
+{block};const html=stampCard();console.log(html.includes('filed-stamp.png')&&!html.includes('Asha')?'shown':html);"""
+    assert subprocess.run(['node', '-e', code], capture_output=True, text=True, encoding='utf-8', timeout=20, check=True).stdout.strip() == ('shown' if shown else '')
+    assert '${stampCard()}' in (ROOT / 'ui' / 'guided.js').read_text(encoding='utf-8')
 
 
 def test_the_form_learns_nothing_from_the_app():

@@ -13,7 +13,7 @@ $taskUrl = "http://127.0.0.1:$Port"
 
 # ------------------------------------------------------------
 # Already running? Open it, unless it is running older code:
-# then stop that TaxoraX server so the new version starts below.
+# then stop that KhudTaxBharo server so the new version starts below.
 # ------------------------------------------------------------
 
 $taskRunning = $null
@@ -24,21 +24,21 @@ if ($taskRunning) {
         try { $taskCurrent = (& $taskVenvPython -c 'from api.build import code_build; print(code_build())' 2>$null | Select-Object -Last 1) } catch { }
     }
     if ($taskRunning.build -and $taskCurrent -and ($taskRunning.build -eq $taskCurrent)) {
-        Write-Host "TaxoraX is already running at $taskUrl"
+        Write-Host "KhudTaxBharo is already running at $taskUrl"
         if ($OpenBrowser) { Start-Process $taskUrl }
         exit 0
     }
-    Write-Host 'TaxoraX has been updated since it started. Restarting it with the new version...'
+    Write-Host 'KhudTaxBharo has been updated since it started. Restarting it with the new version...'
     $taskConn = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($taskConn) {
         $taskProc = Get-CimInstance Win32_Process -Filter "ProcessId=$($taskConn.OwningProcess)" -ErrorAction SilentlyContinue
         if ($taskProc -and $taskProc.CommandLine -like '*cli.py*run*') {
             Stop-Process -Id $taskConn.OwningProcess -Force
             for ($i = 0; $i -lt 20 -and (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 250 }
-            Write-Host 'Stopped the old TaxoraX server. Your saved returns are untouched; unlock the vault again after it opens.'
+            Write-Host 'Stopped the old KhudTaxBharo server. Your saved returns are untouched; unlock the vault again after it opens.'
         }
         else {
-            throw "Port $Port is used by another program. Close it, or start TaxoraX on another port: run.ps1 -Port 8766"
+            throw "Port $Port is used by another program. Close it, or start KhudTaxBharo on another port: run.ps1 -Port 8766"
         }
     }
 }
@@ -160,7 +160,7 @@ if (-not (Test-Path -LiteralPath $taskCli)) {
 
 Write-Host ''
 Write-Host '=========================================='
-Write-Host ' TaxoraX'
+Write-Host ' KhudTaxBharo'
 Write-Host " $taskUrl"
 Write-Host ' Keep this window open while you use the app.'
 Write-Host ' Close it (or press Ctrl+C) to stop.'

@@ -1177,7 +1177,7 @@ def portal_values(data, result, regime):
         for title, lines in vda['tables']:
             row('income', 'Schedule VDA', title, None, 'Choose “Capital gain” as the head of income.'
                 + (f' {vda["losses"]} of them made a loss, which the portal counts as 0.' if vda['losses'] else ''), 'type', None, lines)
-        note = ('One line for each sale: copy them from the “Schedule VDA” sheet of your exchange’s report, or let TaxoraX read that report. This is their total' if not vda['tables']
+        note = ('One line for each sale: copy them from the “Schedule VDA” sheet of your exchange’s report, or let KhudTaxBharo read that report. This is their total' if not vda['tables']
                 else f'The lines above explain {_inr(get("vda_profit") - vda["rest"])} of this. Add the other sales from the report you took them from' if not vda['complete']
                 else f'The portal adds this up, and may show {_inr(vda["on_portal"])} because it rounds each sale' if abs(vda['on_portal'] - get('vda_profit')) >= 1 else 'The portal adds this up from the lines above')
         row('income', 'Schedule VDA', 'Crypto gains (115BBH, 30%)', get('vda_profit'), note, 'check' if vda['complete'] else 'type')

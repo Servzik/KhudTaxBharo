@@ -1,4 +1,4 @@
-"""Runs the normal TaxoraX server code inside a browser tab (Pyodide).
+"""Runs the normal KhudTaxBharo server code inside a browser tab (Pyodide).
 
 There is no network server here. The page hands each request to ``handle`` and
 gets the response back in memory. Nothing in the engine, rules or vault format
@@ -15,7 +15,7 @@ VAULT = Path('/vault/local.vault')
 os.environ['ITR_VAULT_PATH'] = str(VAULT)
 VAULT.parent.mkdir(parents=True, exist_ok=True)
 
-# pdfplumber imports pypdfium2 only to draw pages as pictures, which TaxoraX does not use here.
+# pdfplumber imports pypdfium2 only to draw pages as pictures, which KhudTaxBharo does not use here.
 _pdfium = types.ModuleType('pypdfium2')
 _pdfium.PdfiumError = type('PdfiumError', (Exception,), {})
 sys.modules['pypdfium2'] = _pdfium

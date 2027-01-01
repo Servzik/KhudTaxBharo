@@ -14,7 +14,7 @@ from tools import bootstrap
 from tools.package_release import NAMES, build
 
 ROOT = Path(__file__).resolve().parents[1]
-STARTERS = [n for n in ('start-taxorax.sh', 'Start TaxoraX.command') if (ROOT / n).exists()]      # each download carries only its own
+STARTERS = [n for n in ('start-khudtaxbharo.sh', 'Start KhudTaxBharo.command') if (ROOT / n).exists()]      # each download carries only its own
 UNIX = pytest.mark.skipif(os.name == 'nt', reason='Mac and Linux only')
 
 
@@ -105,7 +105,7 @@ def test_starters_keep_unix_line_endings_and_run_permission():
         assert b'\r' not in (ROOT / name).read_bytes() and (ROOT / name).read_bytes().startswith(b'#!/bin/sh\n')
     if shutil.which('git') and (ROOT / '.git').exists():
         assert len(STARTERS) == 2
-        listed = subprocess.run(['git', 'ls-files', '-s', 'start-taxorax.sh', 'Start TaxoraX.command'], cwd=ROOT, capture_output=True, text=True).stdout.splitlines()
+        listed = subprocess.run(['git', 'ls-files', '-s', 'start-khudtaxbharo.sh', 'Start KhudTaxBharo.command'], cwd=ROOT, capture_output=True, text=True).stdout.splitlines()
         assert len(listed) == 2 and all(line.startswith('100755') for line in listed)
 
 
@@ -117,19 +117,19 @@ def fake_python(folder, name, good):
 
 @UNIX
 def test_the_starter_picks_a_new_enough_python(tmp_path):
-    app, bins = tmp_path / 'my app', tmp_path / 'bin'          # a space in the path, as in "TaxoraX 1.2"
+    app, bins = tmp_path / 'my app', tmp_path / 'bin'          # a space in the path, as in "KhudTaxBharo 1.2"
     app.mkdir(), bins.mkdir()
     for name in STARTERS:
         shutil.copy(ROOT / name, app)
     fake_python(bins, 'python3', False), fake_python(bins, 'python3.13', True)
     for tool in ('dirname', 'uname'):                         # nothing else: this computer's own Python must not be found
         (bins / tool).symlink_to(shutil.which(tool))
-    env = {'PATH': str(bins), 'HOME': str(tmp_path), 'TAXORAX_ONLY_PATH': '1'}
+    env = {'PATH': str(bins), 'HOME': str(tmp_path), 'KHUDTAXBHARO_ONLY_PATH': '1'}
     for name in STARTERS:
         out = subprocess.run([str(app / name), '--port', '9000'], capture_output=True, text=True, env=env, cwd='/')
         assert out.returncode == 0 and out.stdout.strip().endswith('python3.13 tools/bootstrap.py --port 9000'), out
     (bins / 'python3.13').unlink()
-    out = subprocess.run([str(app / 'start-taxorax.sh')], capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL)
+    out = subprocess.run([str(app / 'start-khudtaxbharo.sh')], capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL)
     assert out.returncode == 1 and '3.12' in out.stderr
 
 
@@ -155,16 +155,16 @@ def contents(path):
 
 
 @pytest.mark.parametrize('system,starter,absent', [
-    ('Windows', 'Start TaxoraX.cmd', ['start-taxorax.sh', 'Start TaxoraX.command']),
-    ('Mac', 'Start TaxoraX.command', ['Start TaxoraX.cmd', 'run.ps1']),
-    ('Linux', 'start-taxorax.sh', ['Start TaxoraX.cmd', 'run.ps1', 'Start TaxoraX.command']),
+    ('Windows', 'Start KhudTaxBharo.cmd', ['start-khudtaxbharo.sh', 'Start KhudTaxBharo.command']),
+    ('Mac', 'Start KhudTaxBharo.command', ['Start KhudTaxBharo.cmd', 'run.ps1']),
+    ('Linux', 'start-khudtaxbharo.sh', ['Start KhudTaxBharo.cmd', 'run.ps1', 'Start KhudTaxBharo.command']),
 ])
 def test_each_download_has_its_own_starter_only(downloads, system, starter, absent):
     files = contents(downloads / NAMES[system])
     inside = {name.split('/', 1)[1]: run for name, run in files.items()}
-    assert all(name.startswith('TaxoraX-9.9.9/') for name in files)
+    assert all(name.startswith('KhudTaxBharo-9.9.9/') for name in files)
     assert starter in inside and not set(absent) & set(inside)
-    assert system == 'Windows' or inside[starter] and inside['start-taxorax.sh']
+    assert system == 'Windows' or inside[starter] and inside['start-khudtaxbharo.sh']
     assert {'cli.py', 'LICENSE', 'requirements.txt', 'ui/index.html', 'tools/bootstrap.py'} <= set(inside)
 
 

@@ -2,31 +2,31 @@
 
 <img src="ui/favicon.svg" width="72" alt="">
 
-# TaxoraX
+# KhudTaxBharo
 
 **File your own Indian income-tax return.**<br>
 Plain questions in, portal-ready numbers out. Nothing leaves your device.
 
-### [Open TaxoraX in your browser](https://servzik.github.io/TaxoraX/)
+### [Open KhudTaxBharo in your browser](https://servzik.github.io/KhudTaxBharo/)
 
-Or download it: [Windows](https://github.com/Servzik/TaxoraX/releases/latest/download/TaxoraX-Windows.zip) · [Mac](https://github.com/Servzik/TaxoraX/releases/latest/download/TaxoraX-Mac.zip) · [Linux](https://github.com/Servzik/TaxoraX/releases/latest/download/TaxoraX-Linux.tar.gz)
+Or download it: [Windows](https://github.com/Servzik/KhudTaxBharo/releases/latest/download/KhudTaxBharo-Windows.zip) · [Mac](https://github.com/Servzik/KhudTaxBharo/releases/latest/download/KhudTaxBharo-Mac.zip) · [Linux](https://github.com/Servzik/KhudTaxBharo/releases/latest/download/KhudTaxBharo-Linux.tar.gz)
 
-[![Tests](https://github.com/Servzik/TaxoraX/actions/workflows/tests.yml/badge.svg)](https://github.com/Servzik/TaxoraX/actions/workflows/tests.yml)
+[![Tests](https://github.com/Servzik/KhudTaxBharo/actions/workflows/tests.yml/badge.svg)](https://github.com/Servzik/KhudTaxBharo/actions/workflows/tests.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-256b5b.svg)](LICENSE)
 ![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-256b5b.svg)
 
-[Why TaxoraX](#why-taxorax) · [How it works](#how-it-works) · [Get started](#get-started) · [What it covers](#what-it-covers) · [Privacy](#privacy) · [Accuracy](#how-the-numbers-are-checked) · [Developers](#for-developers)
+[Why KhudTaxBharo](#why-khudtaxbharo) · [How it works](#how-it-works) · [Get started](#get-started) · [What it covers](#what-it-covers) · [Privacy](#privacy) · [Accuracy](#how-the-numbers-are-checked) · [Developers](#for-developers)
 
-![The TaxoraX home page, working out the tax on a ₹15 lakh salary](docs/images/home.jpg)
+![The KhudTaxBharo home page, working out the tax on a ₹15 lakh salary](docs/images/home.jpg)
 
 </div>
 
-TaxoraX is free, with no account, no ads and no tracking. It works on computers and phones. You can start answering straight away, and set a passphrase only when you want to save.
+KhudTaxBharo is free, with no account, no ads and no tracking. It works on computers and phones. You can start answering straight away, and set a passphrase only when you want to save.
 
 > [!IMPORTANT]
-> TaxoraX is a helper, not a tax adviser. It is not connected to or approved by the Income Tax Department. Compare its figures with the portal before you file, and ask a chartered accountant about anything unusual.
+> KhudTaxBharo is a helper, not a tax adviser. It is not connected to or approved by the Income Tax Department. Compare its figures with the portal before you file, and ask a chartered accountant about anything unusual.
 
-## Why TaxoraX
+## Why KhudTaxBharo
 
 | | |
 |---|---|
@@ -72,26 +72,26 @@ Already filed, or got a tax notice? Open your ITR or the 143(1) notice to see wh
 
 <p align="center"><sub>All pictures use made-up figures.</sub></p>
 
-**Guides:** [Revise a filed return](https://servzik.github.io/TaxoraX/guides/revise-itr.html) · [143(1) notices](https://servzik.github.io/TaxoraX/guides/tax-notice-143-1.html) · [F&O losses](https://servzik.github.io/TaxoraX/guides/fno-loss-itr.html) · [Freelancers and 44ADA](https://servzik.github.io/TaxoraX/guides/freelancer-44ada.html) · [US shares and Form 67](https://servzik.github.io/TaxoraX/guides/us-shares-form-67.html) · [₹12 lakh rebate with share gains](https://servzik.github.io/TaxoraX/guides/rebate-12-lakh-share-gains.html)
+**Guides:** [Revise a filed return](https://servzik.github.io/KhudTaxBharo/guides/revise-itr.html) · [143(1) notices](https://servzik.github.io/KhudTaxBharo/guides/tax-notice-143-1.html) · [F&O losses](https://servzik.github.io/KhudTaxBharo/guides/fno-loss-itr.html) · [Freelancers and 44ADA](https://servzik.github.io/KhudTaxBharo/guides/freelancer-44ada.html) · [US shares and Form 67](https://servzik.github.io/KhudTaxBharo/guides/us-shares-form-67.html) · [₹12 lakh rebate with share gains](https://servzik.github.io/KhudTaxBharo/guides/rebate-12-lakh-share-gains.html)
 
 ## Get started
 
 ### In your browser
 
-Open **<https://servzik.github.io/TaxoraX/>**. There is nothing to install. The first visit downloads about 30 MB, so use Wi-Fi if you can. The tax engine then runs inside your browser, and your return and documents are never uploaded.
+Open **<https://servzik.github.io/KhudTaxBharo/>**. There is nothing to install. The first visit downloads about 30 MB, so use Wi-Fi if you can. The tax engine then runs inside your browser, and your return and documents are never uploaded.
 
 ### On your computer
 
 1. Install [Python 3.12 or newer](https://www.python.org/downloads/). On Windows, tick **Add python.exe to PATH** while installing.
-2. Download TaxoraX, unpack it, and start it:
+2. Download KhudTaxBharo, unpack it, and start it:
 
    | Computer | Download | Start it with |
    |---|---|---|
-   | Windows | [TaxoraX-Windows.zip](https://github.com/Servzik/TaxoraX/releases/latest/download/TaxoraX-Windows.zip) | Double-click `Start TaxoraX.cmd` |
-   | Mac | [TaxoraX-Mac.zip](https://github.com/Servzik/TaxoraX/releases/latest/download/TaxoraX-Mac.zip) | Double-click `Start TaxoraX.command` |
-   | Linux | [TaxoraX-Linux.tar.gz](https://github.com/Servzik/TaxoraX/releases/latest/download/TaxoraX-Linux.tar.gz) | Run `./start-taxorax.sh` |
+   | Windows | [KhudTaxBharo-Windows.zip](https://github.com/Servzik/KhudTaxBharo/releases/latest/download/KhudTaxBharo-Windows.zip) | Double-click `Start KhudTaxBharo.cmd` |
+   | Mac | [KhudTaxBharo-Mac.zip](https://github.com/Servzik/KhudTaxBharo/releases/latest/download/KhudTaxBharo-Mac.zip) | Double-click `Start KhudTaxBharo.command` |
+   | Linux | [KhudTaxBharo-Linux.tar.gz](https://github.com/Servzik/KhudTaxBharo/releases/latest/download/KhudTaxBharo-Linux.tar.gz) | Run `./start-khudtaxbharo.sh` |
 
-3. Wait a few minutes the first time, while it installs what it needs. TaxoraX then opens in your browser. Keep the window that appeared open while you use it, and close it to stop.
+3. Wait a few minutes the first time, while it installs what it needs. KhudTaxBharo then opens in your browser. Keep the window that appeared open while you use it, and close it to stop.
 
 <details>
 <summary><b>Windows says "protected your PC"</b></summary>
@@ -103,7 +103,7 @@ Choose **More info → Run anyway**.
 <details>
 <summary><b>Mac blocks the first start</b></summary>
 
-This happens because TaxoraX is not registered with Apple. Close the message, open **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**. You do this once. On older versions of macOS, right-click the file and choose **Open** instead.
+This happens because KhudTaxBharo is not registered with Apple. Close the message, open **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**. You do this once. On older versions of macOS, right-click the file and choose **Open** instead.
 
 </details>
 
@@ -111,9 +111,9 @@ This happens because TaxoraX is not registered with Apple. Close the message, op
 <summary><b>Linux commands</b></summary>
 
 ```bash
-tar -xzf TaxoraX-Linux.tar.gz
-cd TaxoraX-*/
-./start-taxorax.sh
+tar -xzf KhudTaxBharo-Linux.tar.gz
+cd KhudTaxBharo-*/
+./start-khudtaxbharo.sh
 ```
 
 </details>
@@ -121,7 +121,7 @@ cd TaxoraX-*/
 <details>
 <summary><b>Moving to a newer version</b></summary>
 
-Your returns are in the `data` folder inside the TaxoraX folder, so a new download starts empty. In the old version choose **My returns → Download a backup**, then restore that file in the new one.
+Your returns are in the `data` folder inside the KhudTaxBharo folder, so a new download starts empty. In the old version choose **My returns → Download a backup**, then restore that file in the new one.
 
 </details>
 
@@ -233,15 +233,15 @@ Python and FastAPI do the calculation. The interface is plain JavaScript and CSS
 
 **Guides:** [User guide](docs/MANUAL_GUIDE.md) · [Updating tax rules](docs/UPDATING_RULES.md) · [Design decisions](docs/DECISIONS.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
-## Support TaxoraX
+## Support KhudTaxBharo
 
-TaxoraX is free, and stays free. If it made filing easier, you can support the work with any amount by UPI: **`taxorax@ibl`**
+KhudTaxBharo is free, and stays free. If it made filing easier, you can support the work with any amount by UPI: **`taxorax@ibl`**
 
-The app has a QR code under **Support TaxoraX** at the bottom of each page. Your UPI app shows the developer's name before you pay. A donation does not get an 80G deduction.
+The app has a QR code under **Support KhudTaxBharo** at the bottom of each page. Your UPI app shows the developer's name before you pay. A donation does not get an 80G deduction.
 
 ## License
 
-Copyright © 2026 **[Servzik](https://github.com/Servzik)**, who created and develops TaxoraX. It is free software under the [GNU Affero General Public License v3.0](LICENSE):
+Copyright © 2026 **[Servzik](https://github.com/Servzik)**, who created and develops KhudTaxBharo. It is free software under the [GNU Affero General Public License v3.0](LICENSE):
 
 - Anyone may use, change and share it, including at work.
 - If you share it, or run a changed version that other people use over a network, you must give them your source code under the same license and keep the credit to Servzik.

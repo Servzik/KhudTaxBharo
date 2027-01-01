@@ -8,7 +8,7 @@
   const here = text => text.replace(/on this (computer|device)/g, 'in this browser').replace(/On this (computer|device)/g, 'In this browser');
   const losing = `Clearing your browsing data, or using a private window, deletes it${safari ? '. <strong>Safari also deletes it if you don’t visit for 7 days</strong>' : ''}.`;
 
-  window.TAXORAX_ONLINE.onSaved = exists => {
+  window.KHUDTAXBHARO_ONLINE.onSaved = exists => {
     write(exists ? { ...read(), changed: true } : {});
     if (exists) navigator.storage?.persist?.().catch(() => {});   // ask the browser not to clear it when space runs low
   };
@@ -35,7 +35,7 @@
     baseVault();
     document.querySelector('#vault-form')?.insertAdjacentHTML('beforebegin', exists
       ? ''
-      : `<div class="gentle-note vault-where"><strong>Where is it kept?</strong> In this browser, on this device, encrypted with your passphrase. It is never uploaded, so nobody else can open or recover it. ${losing} Download a backup after you enter your details.</div>${window.TAXORAX_ONLINE.storage ? '' : '<div class="gentle-note vault-where warn"><strong>This browser is blocking storage.</strong> You can try the example, but a return can’t be saved here. Leave the private window or allow site data.</div>'}`);
+      : `<div class="gentle-note vault-where"><strong>Where is it kept?</strong> In this browser, on this device, encrypted with your passphrase. It is never uploaded, so nobody else can open or recover it. ${losing} Download a backup after you enter your details.</div>${window.KHUDTAXBHARO_ONLINE.storage ? '' : '<div class="gentle-note vault-where warn"><strong>This browser is blocking storage.</strong> You can try the example, but a return can’t be saved here. Leave the private window or allow site data.</div>'}`);
   };
 
   const baseManage = manageReturns;
@@ -47,7 +47,7 @@
 
   openRulesUpdate = async function () {
     const info = await json('/api/rules-update/' + state.data.profile.period);
-    baseModal('Tax rules', `<p>Rules for <strong>${esc(info.label)}</strong> · version ${esc(info.version)} · last reviewed ${esc(info.last_source_review || '')}.</p><p>The online version always uses the latest published rules, so there is nothing to update here.</p><p class="field-note">To apply a change yourself before it is published, use the <a href="https://github.com/Servzik/TaxoraX/releases/latest" target="_blank" rel="noopener noreferrer">desktop version</a>.</p><button class="btn primary" data-action="close">Got it</button>`);
+    baseModal('Tax rules', `<p>Rules for <strong>${esc(info.label)}</strong> · version ${esc(info.version)} · last reviewed ${esc(info.last_source_review || '')}.</p><p>The online version always uses the latest published rules, so there is nothing to update here.</p><p class="field-note">To apply a change yourself before it is published, use the <a href="https://github.com/Servzik/KhudTaxBharo/releases/latest" target="_blank" rel="noopener noreferrer">desktop version</a>.</p><button class="btn primary" data-action="close">Got it</button>`);
   };
 
   const baseRender = render;
@@ -56,7 +56,7 @@
     document.querySelectorAll('[data-place]').forEach(box => {
       for (const node of box.childNodes) if (node.nodeType === Node.TEXT_NODE) node.nodeValue = here(node.nodeValue);
     });
-    document.querySelector('.made-by')?.insertAdjacentHTML('beforeend', ' <a href="https://github.com/Servzik/TaxoraX/releases/latest" target="_blank" rel="noopener noreferrer">Desktop version</a>');
+    document.querySelector('.made-by')?.insertAdjacentHTML('beforeend', ' <a href="https://github.com/Servzik/KhudTaxBharo/releases/latest" target="_blank" rel="noopener noreferrer">Desktop version</a>');
     if (state.session?.unlocked && read().changed && screen !== 'questions') {
       document.querySelector('#notices')?.insertAdjacentHTML('afterbegin', `<div class="backup-bar" role="status"><span><strong>Your return is saved only in this browser.</strong> ${losing}</span><button class="btn compact" type="button" data-action="backup">Download backup</button></div>`);
     }

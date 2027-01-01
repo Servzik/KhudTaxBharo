@@ -92,7 +92,7 @@ openVault = function () {
   const has = state.session.exists, saving = draftStarted();
   const title = saving ? 'Save your return' : has ? 'Open my returns' : 'Set a passphrase';
   const intro = has ? `Enter your passphrase${saving ? ' and this return is added to the ones you have saved' : ''}.`
-    : 'Your return is locked with a passphrase that only you know. You need it each time you open TaxoraX on this device.';
+    : 'Your return is locked with a passphrase that only you know. You need it each time you open KhudTaxBharo on this device.';
   modal(title, `<p>${intro}</p><form id="vault-form">
    ${saving ? input('return_name', 'Name this return', 'My return', 'text', 'Useful if you also do a family member’s return.', 'required maxlength="80"') : ''}
    ${input('passphrase', 'Passphrase', '', 'password', has ? '' : 'At least 12 characters. Four unrelated words are easy to remember and hard to guess.', `required autocomplete="${has ? 'current-password' : 'new-password'}" minlength="${has ? 1 : 12}"`)}
@@ -238,7 +238,7 @@ function welcomeView() {
     <li><div class="way-art">${scene('deductions')}</div><h3>Your estimate</h3><p>What you pay or get back, the working line by line, and which regime costs less.</p></li>
     <li><div class="way-art">${scene('finish')}</div><h3>File it</h3><p>Each value in the portal’s own order, with a copy button, up to e-verification.</p></li></ol>
    <div class="facts"><section>${MARKS.calc}<h2>What it covers</h2><ul><li>Salary, pension, HRA and arrears</li><li>Freelance work and small business</li><li>Shares, funds, property and gold</li><li>US shares and foreign tax credit</li><li>Crypto, intraday and F&amp;O</li><li>Rent, home loans, interest and dividends</li></ul></section>
-    <section>${MARKS.coins}<h2>Where your figures go</h2><p data-place>Nowhere. TaxoraX runs on this device and has no account or tracking. You choose if and when to save, and what you save is locked with your passphrase.</p><p>It is a free helper, not a tax adviser, and not connected to the Income Tax Department. Compare its figures with the portal before you file.</p></section></div>
+    <section>${MARKS.coins}<h2>Where your figures go</h2><p data-place>Nowhere. KhudTaxBharo runs on this device and has no account or tracking. You choose if and when to save, and what you save is locked with your passphrase.</p><p>It is a free helper, not a tax adviser, and not connected to the Income Tax Department. Compare its figures with the portal before you file.</p></section></div>
    <div class="examples"><p><strong>Want to look around first?</strong> Open a finished example with made-up figures.</p>${exampleButtons()}</div>
   </div>${footer()}`;
 }
@@ -386,6 +386,21 @@ function rail() {
 </div></aside>`;
 }
 
+// ---------------------------------------------------------------- the Filed stamp
+// The reward for doing it yourself. It carries no name, amount or date, and it is not the department's acknowledgement.
+function stampCard() {
+  if (isSample(state.data.profile.id) || !doneSteps().includes('verify')) return '';
+  const share = navigator.canShare && navigator.share ? '<button class="btn" data-stamp="share">Share it</button>' : '';
+  return `<section class="stamp-card" aria-labelledby="stamp-title"><img src="/static/filed-stamp.png" width="600" height="712" alt="A KhudTaxBharo stamp, postmarked: Filed by me"><div><h2 id="stamp-title">You filed it yourself.</h2><p>This stamp is yours to keep or share. It has nothing from your return on it. It is just for fun: your proof of filing is the acknowledgement (ITR-V) from the portal.</p><div class="action-group"><a class="btn primary" href="/static/filed-stamp.png" download="filed-by-me.png">Save the stamp</a>${share}</div></div></section>`;
+}
+document.addEventListener('click', async e => {
+  if (!e.target.closest('[data-stamp]')) return;
+  try {
+    const file = new File([await (await fetch('/static/filed-stamp.png')).blob()], 'filed-by-me.png', { type: 'image/png' });
+    await navigator.share(navigator.canShare({ files: [file] }) ? { files: [file], text: 'I filed my own income-tax return.' } : { text: 'I filed my own income-tax return.' });
+  } catch { /* closed without sharing */ }
+});
+
 // ---------------------------------------------------------------- did you file with it?
 // A short form on another site. It opens only when someone presses the link, and the app tells it nothing: no name, no figures, not even that it
 // was opened from here. While this is empty, nothing about it is shown. Put only the form's public link here, never the one for editing it.
@@ -396,7 +411,7 @@ const answerFiled = value => { filedNow = value; try { localStorage.setItem('tax
 const filedLink = (text, cls) => `<a class="${cls}" href="${FILED_FORM}" target="_blank" rel="noopener noreferrer" data-filed>${text}</a>`;
 function filedCard() {
   if (!FILED_FORM || filedAnswer() || isSample(state.data.profile.id) || !doneSteps().includes('verify')) return '';
-  return `<section class="support" aria-labelledby="filed-title"><div><h2 id="filed-title">You’ve filed your return. Well done!</h2><p>Did TaxoraX help? Tell us, so others know it works. This opens a short Google form in a new tab. Nothing from your return goes with it.</p></div><div class="action-group">${filedLink('Tell us', 'btn primary')}<button class="btn" data-guide="filed-no">No thanks</button></div></section>`;
+  return `<section class="support" aria-labelledby="filed-title"><div><h2 id="filed-title">You’ve filed your return. Well done!</h2><p>Did KhudTaxBharo help? Tell us, so others know it works. This opens a short Google form in a new tab. Nothing from your return goes with it.</p></div><div class="action-group">${filedLink('Tell us', 'btn primary')}<button class="btn" data-guide="filed-no">No thanks</button></div></section>`;
 }
 // One question at a time. After a "No thanks", the next one waits for another visit.
 const afterFiling = () => filedCard() || (filedNow === 'no' ? '' : supportCard());
@@ -416,24 +431,24 @@ function supportCard() {
   let refused = null;
   try { refused = localStorage.getItem('taxorax-support'); } catch { /* private window */ }
   if (!SUPPORT.upi || refused || isSample(state.data.profile.id) || !doneSteps().includes('verify')) return '';
-  return `<section class="support" aria-labelledby="support-title"><div><h2 id="support-title">Did TaxoraX make filing easier?</h2><p>It’s free, with no ads. If it helped you, you can support the work with any amount.</p></div><div class="action-group"><button class="btn primary" data-guide="support">Support TaxoraX</button><button class="btn" data-guide="support-no">No thanks</button></div></section>`;
+  return `<section class="support" aria-labelledby="support-title"><div><h2 id="support-title">Did KhudTaxBharo make filing easier?</h2><p>It’s free, with no ads. If it helped you, you can support the work with any amount.</p></div><div class="action-group"><button class="btn primary" data-guide="support">Support KhudTaxBharo</button><button class="btn" data-guide="support-no">No thanks</button></div></section>`;
 }
 
 function supportDialog() {
-  modal('Support TaxoraX', `<p>Any amount helps, and TaxoraX stays free either way.</p>
+  modal('Support KhudTaxBharo', `<p>Any amount helps, and KhudTaxBharo stays free either way.</p>
    <div class="support-pay"><figure><svg viewBox="-4 -4 ${SUPPORT.size + 8} ${SUPPORT.size + 8}" role="img" aria-label="UPI QR code for ${esc(SUPPORT.upi)}" shape-rendering="crispEdges"><path d="${SUPPORT.qr}"/></svg><figcaption>Scan with any UPI app</figcaption></figure>
     <div><p class="support-id"><span>UPI ID</span><strong>${esc(SUPPORT.upi)}</strong></p>
      <div class="action-group"><a class="btn primary support-open" href="${esc(SUPPORT.link)}">Open my UPI app</a><button class="btn" data-guide="support-copy">Copy UPI ID</button></div>
      <p class="field-note">Your UPI app shows the developer’s name before you pay.<span class="support-open"> If it won’t open from here, copy the ID and pay from the app.</span></p></div></div>
    <div class="support-ask"><span>All done?</span><button class="btn" data-guide="support-paid">I’ve paid</button></div>
-   <p class="field-note">TaxoraX is never told who pays or how much, and nothing from your return is shared. A donation does not get an 80G deduction.</p>`);
+   <p class="field-note">KhudTaxBharo is never told who pays or how much, and nothing from your return is shared. A donation does not get an 80G deduction.</p>`);
 }
 
 // A UPI payment tells nothing to a web page, so the person says it and the app takes their word.
 function supportThanks() {
   try { localStorage.setItem('taxorax-support', 'paid'); } catch { /* private window */ }
   document.querySelector('.support')?.remove();
-  modal('Thank you', `<div class="support-thanks">${scene('deductions')}<p><strong>Your support means a lot.</strong></p><p>It helps keep TaxoraX free for everyone, and up to date with each year’s tax rules.</p><p class="field-note">Your UPI app has the receipt. TaxoraX can’t see the payment.</p><button class="btn primary" data-action="close">Close</button></div>`);
+  modal('Thank you', `<div class="support-thanks">${scene('deductions')}<p><strong>Your support means a lot.</strong></p><p>It helps keep KhudTaxBharo free for everyone, and up to date with each year’s tax rules.</p><p class="field-note">Your UPI app has the receipt. KhudTaxBharo can’t see the payment.</p><button class="btn primary" data-action="close">Close</button></div>`);
 }
 
 // Back from the UPI app on a phone: point to the button, without claiming the payment went through.
@@ -451,13 +466,13 @@ document.addEventListener('visibilitychange', () => {
 // While questions are still open, a count of to-dos only repeats that. It shows once the answers are in.
 const leftToDo = () => state.guide.steps.every(k => k === 'finish' || state.data.guide.completed.includes(k)) ? (state.result?.actions || []).length : 0;
 
-const footer = () => `<footer class="site-foot"><span><button class="text-button" data-guide="rules">Tax rules and updates</button>${FILED_FORM ? ` ${filedLink('Tell us you filed', 'text-button')}` : ''}${SUPPORT.upi ? ' <button class="text-button" data-guide="support">Support TaxoraX</button>' : ''}</span><span class="made-by">Developed by <a href="https://github.com/Servzik" target="_blank" rel="noopener noreferrer">Servzik</a> <a href="https://github.com/Servzik/TaxoraX" target="_blank" rel="noopener noreferrer">Source code</a> <a href="https://github.com/Servzik/TaxoraX/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0</a></span></footer>`;
+const footer = () => `<footer class="site-foot"><span><button class="text-button" data-guide="rules">Tax rules and updates</button>${FILED_FORM ? ` ${filedLink('Tell us you filed', 'text-button')}` : ''}${SUPPORT.upi ? ' <button class="text-button" data-guide="support">Support KhudTaxBharo</button>' : ''}</span><span class="made-by">Developed by <a href="https://github.com/Servzik" target="_blank" rel="noopener noreferrer">Servzik</a> <a href="https://github.com/Servzik/KhudTaxBharo" target="_blank" rel="noopener noreferrer">Source code</a> <a href="https://github.com/Servzik/KhudTaxBharo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0</a></span></footer>`;
 
 function topBar(sample) {
   const own = !sample && !isDraft();
   const status = own ? `<span class="save-state">${ic('lock')}<span data-place>Saved on this device</span></span>`
     : draftStarted() ? '<span class="save-state unsaved"><span>Not saved</span></span><button class="btn compact primary" data-action="vault">Save</button>' : '';
-  return `<header class="top"><div class="top-in"><a class="brand" href="#" data-guide="home"><img src="/static/favicon.svg" alt="">TaxoraX</a><span class="top-year">${esc(yr().short || '')}</span>${own ? `<span class="top-who"><span class="sr-only">Return of </span>${esc(state.data.profile.name)}</span>` : ''}
+  return `<header class="top"><div class="top-in"><a class="brand" href="#" data-guide="home"><img src="/static/favicon.svg" alt=""><img class="brand-name" src="/static/logo.svg" alt="KhudTaxBharo"></a><span class="top-year">${esc(yr().short || '')}</span>${own ? `<span class="top-who"><span class="sr-only">Return of </span>${esc(state.data.profile.name)}</span>` : ''}
    <div class="top-end">${status}<button class="btn compact" data-guide="manage">My returns</button>${state.session.unlocked ? '<button class="text-button" data-guide="lock">Lock</button>' : ''}</div></div></header>`;
 }
 
@@ -481,7 +496,7 @@ render = function () {
     <div id="notices">${strip}${state.undo?.id === state.data.profile.id ? `<div class="undo-strip" role="status"><span><strong>${esc(state.undo.text)}</strong> Check them in each question.</span><button type="button" class="btn compact" data-guide="undo">Take them out again</button><button type="button" class="btn compact" data-guide="undo-keep">Keep them</button></div>` : ''}</div>${screen === 'questions' && question !== 'sources' ? '' : yearNote()}
     ${VIEWS[screen]()}${footer()}
    </main>${screen === 'questions' ? `<aside class="slip-side" aria-live="polite">${slipView()}</aside>` : ''}</div>`);
-  document.title = `${document.querySelector('#main h1')?.textContent || 'Income-tax return'} | TaxoraX`;
+  document.title = `${document.querySelector('#main h1')?.textContent || 'Income-tax return'} | KhudTaxBharo`;
   if (screen === 'questions') { decorateStep(); bindLive(); }
   if (welcome) bindWelcome();
   showUpdateBanner();
