@@ -3,6 +3,8 @@
 ## Unreleased
 
 - The online version has a new, shorter address: <https://khudtaxbharo.github.io/>.
+- The **?** beside each line of the calculation now explains it in plain words, with the sum for both regimes side by side and a link to the law.
+- One passphrase opens all your saved returns, and the app now says so. When you delete your last return, the passphrase goes with it.
 
 ## 1.3.0
 

@@ -157,6 +157,21 @@ def test_a_return_can_be_deleted_only_by_name(client):
     assert [x['id'] for x in client.get('/api/returns').json()] == [b]
 
 
+def test_one_passphrase_opens_every_return_and_goes_with_the_last_one(client):
+    phrase = {'passphrase': 'synthetic passphrase only'}
+    client.post('/api/unlock', json={**phrase, 'create': True})
+    a, b = (client.post('/api/returns', json={'name': n}).json()['data']['profile']['id'] for n in ('Mine', 'Brother'))
+    client.post('/api/lock')
+    assert client.post('/api/unlock', json=phrase).status_code == 200 and len(client.get('/api/returns').json()) == 2
+    assert not client.request('DELETE', '/api/returns/' + a, json={'name': 'Mine'}).json()['last']
+    session = client.get('/api/session').json()
+    assert session['exists'] and session['unlocked']                     # the other return is still there, under the same passphrase
+    assert client.request('DELETE', '/api/returns/' + b, json={'name': 'Brother'}).json()['last']
+    session = client.get('/api/session').json()
+    assert not session['exists'] and not session['unlocked']             # nothing is left to lock
+    assert client.post('/api/unlock', json={'passphrase': 'another synthetic phrase', 'create': True}).status_code == 200
+
+
 def test_coming_back_another_day_adds_no_work(client):
     client.post('/api/unlock', json={'passphrase': 'synthetic passphrase only', 'create': True})
     first = client.post('/api/returns', json={'name': 'Mine', 'filing_date': '2026-05-01', 'return_kind': 'original'}).json()

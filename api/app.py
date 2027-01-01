@@ -193,8 +193,11 @@ def create_app(vault_path=None):
             if return_id in SAMPLES or body.name!=data.profile.name: raise HTTPException(400,'Type the name of the return to delete it.')
             vault.data['returns']=[x for x in vault.data['returns'] if x['profile']['id']!=return_id]
             vault.data['documents']=[x for x in vault.data.get('documents',[]) if x.get('return_id')!=return_id]
-            vault.save(); state['revision']+=1
-            return {'deleted':True}
+            last=not vault.data['returns']
+            if last: vault.wipe()      # nothing is left to lock, so nobody is asked for an old passphrase again
+            else: vault.save()
+            state['revision']+=1
+            return {'deleted':True,'last':last}
 
     @app.post('/api/returns/save-draft')
     def save_draft(data:ReturnData):

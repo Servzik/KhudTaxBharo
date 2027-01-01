@@ -418,6 +418,12 @@ td small{display:block;color:var(--soft)}
 .statement-table .st-subtotal td{border-top:1px solid var(--field);font-weight:650}
 .statement-table .st-total td{border-top:1px solid var(--ink);border-bottom:4px double var(--ink);font-weight:700;font-size:var(--s18)}
 .statement-table .st-total small,.statement-table .st-subtotal small{font-weight:400;font-size:var(--s13)}
+.why-what{margin:0 0 18px}
+.why-table td{padding-block:9px}
+.why-table+h3,.table-wrap+h3{margin-top:22px}
+.why-notes{margin:18px 0 0;padding:14px 18px 14px 36px;border-radius:12px;background:var(--brand-wash)}
+.why-notes li+li{margin-top:6px}
+.why-law{margin:10px 0 0;padding-left:20px}.why-law li{margin-bottom:6px}
 .regime-cards{display:grid;gap:12px;margin-bottom:16px}
 @media (min-width:560px){.regime-cards{grid-template-columns:1fr 1fr}}
 .regime-card{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--sunk)}
