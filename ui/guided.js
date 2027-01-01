@@ -574,7 +574,7 @@ function docLabel(d,docs){const base=d.broker||(d.kind==='ais'?'AIS':d.kind==='f
 function openDocumentReader(kind){
  const broker=kind==='broker';
  modal(broker?'Read your broker reports':'Read your tax documents',`<p>Files are read <strong>on this device</strong> and are not stored. You check every amount before it is used. Pick everything at once: Form 16, AIS and broker reports are added up in one table, and nothing is counted twice.</p>
- <form id="doc-form"><div class="field"><label for="doc-file">Choose your files (you can pick several)</label><input id="doc-file" type="file" name="file" multiple accept=".pdf,.xlsx,.xls,.csv,.tsv,.txt,.htm,.html,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"><small>PDF: Form 16, AIS (scanned copies too: they take longer and you check each figure). Excel (.xlsx or old .xls, with or without a password) / CSV: Groww “Capital gains (Stocks)”, Lemonn “Tax statement for stocks”, INDmoney “Consolidated tax report”, CoinSwitch crypto P&L.</small></div>
+ <form id="doc-form"><div class="field"><label for="doc-file">Choose your files (you can pick several)</label><input id="doc-file" type="file" name="file" multiple accept=".pdf,.xlsx,.xls,.csv,.tsv,.txt,.htm,.html,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"><small>PDF: Form 16, AIS (scanned copies too: they take longer and you check each figure). Excel (.xlsx or old .xls, with or without a password) / CSV: Groww “Capital gains (Stocks)”, Lemonn “Tax statement for stocks”, INDmoney “Consolidated tax report”, CoinSwitch crypto P&L. <strong>Any other broker:</strong> add its Excel or CSV and match the columns yourself.</small></div>
  <div class="field"><label for="doc-password">A PDF password to try first (optional)</label><input id="doc-password" type="password" name="password" autocomplete="off" spellcheck="false"><small>AIS: your PAN in lowercase followed by your date of birth as DDMMYYYY. If a file needs a different password, you’ll be asked for that file alone.</small></div>
  <div class="form-actions"><button class="btn primary" type="submit">Read files</button></div>
  <p class="field-note">Nothing handy? Try samples with made-up figures: ${broker?'':'<button type="button" class="text-button" data-sample="form16-sample.pdf">Form 16</button> · <button type="button" class="text-button" data-sample="ais-locked-sample.pdf" title="Password: abcde1234f01011990">AIS (locked; password abcde1234f01011990)</button> · '}<button type="button" class="text-button" data-sample="groww-sample.xlsx">Groww</button> · <button type="button" class="text-button" data-sample="lemonn-sample.xlsx">Lemonn</button> · <button type="button" class="text-button" data-sample="zerodha-sample.xlsx">Zerodha</button> · <button type="button" class="text-button" data-sample="indmoney-sample.xlsx">INDmoney</button> · <button type="button" class="text-button" data-sample="coinswitch-sample.xlsx">CoinSwitch</button></p></form>
@@ -593,15 +593,17 @@ function openDocumentReader(kind){
     else{item.status='read';item.doc=doc;st.docs.push(doc);}
     return;}
    catch(e){if(e.code==='password_required'||e.code==='password_wrong'){item.status='locked';item.message=item.password?'That password did not open it.':isPdf(item.bytes)?'This PDF has a password.':'This Excel file has a password.';continue;}
+    if(e.code==='unknown_report'){item.status='columns';item.password=pw;item.message='New to TaxoraX. Show it which column is which.';return;}
     item.status='failed';item.message=e.message;return;}
   }
   item.password='';
  }
  function drawList(){
-  const icon={reading:'…',read:ic('check'),duplicate:'=',locked:ic('lock'),failed:'!',skipped:'–'};
-  list.innerHTML=st.items.length?`<ul class="file-list">${st.items.map((it,i)=>`<li class="file-${it.status}"><span class="file-icon" aria-hidden="true">${icon[it.status]||''}</span><span class="file-name"><strong>${esc(it.name)}</strong><small>${it.status==='read'?esc(it.doc.title)+(it.doc.meta?.ocr?' · scanned: check each figure':''):esc(it.message||'')}</small></span>${it.status==='locked'?`<span class="file-pw"><input type="password" data-pw="${i}" placeholder="Password for this file" autocomplete="off" aria-label="Password for ${esc(it.name)}"><button type="button" class="btn compact" data-unlock="${i}">Open</button><button type="button" class="text-button" data-skip="${i}">Skip</button></span>`:''}</li>`).join('')}</ul>`:'';
+  const icon={reading:'…',read:ic('check'),duplicate:'=',locked:ic('lock'),columns:'?',failed:'!',skipped:'–'};
+  list.innerHTML=st.items.length?`<ul class="file-list">${st.items.map((it,i)=>`<li class="file-${it.status}"><span class="file-icon" aria-hidden="true">${icon[it.status]||''}</span><span class="file-name"><strong>${esc(it.name)}</strong><small>${it.status==='read'?esc(it.doc.title)+(it.doc.meta?.ocr?' · scanned: check each figure':''):esc(it.message||'')}</small></span>${it.status==='columns'||it.more?`<button type="button" class="btn compact" data-columns="${i}">${it.more?'Read another list in it':'Match the columns'}</button>`:''}${it.status==='locked'?`<span class="file-pw"><input type="password" data-pw="${i}" placeholder="Password for this file" autocomplete="off" aria-label="Password for ${esc(it.name)}"><button type="button" class="btn compact" data-unlock="${i}">Open</button><button type="button" class="text-button" data-skip="${i}">Skip</button></span>`:''}</li>`).join('')}</ul>`:'';
   list.querySelectorAll('[data-unlock]').forEach(b=>b.addEventListener('click',()=>dialogTask(async()=>{const it=st.items[+b.dataset.unlock],input=list.querySelector(`[data-pw="${b.dataset.unlock}"]`);it.password=input.value;input.value='';await readItem(it);drawList();await refresh();})));
   list.querySelectorAll('[data-pw]').forEach(inp=>inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();list.querySelector(`[data-unlock="${inp.dataset.pw}"]`).click();}}));
+  list.querySelectorAll('[data-columns]').forEach(b=>b.addEventListener('click',()=>dialogTask(()=>matchColumns(st,st.items[+b.dataset.columns],review,async()=>{drawList();await refresh();}))));
   list.querySelectorAll('[data-skip]').forEach(b=>b.addEventListener('click',()=>{const it=st.items[+b.dataset.skip];it.status='skipped';it.message='Skipped';it.bytes=null;drawList();}));
  }
  async function refresh(){if(st.docs.length)await showCombinedReview(st,review,form);else review.innerHTML='';}
@@ -615,6 +617,35 @@ function openDocumentReader(kind){
  }
  form.addEventListener('submit',e=>{e.preventDefault();dialogTask(async()=>{const files=[...form.file.files];if(!files.length)throw Error('Choose at least one file.');form.file.value='';await addFiles(files);});});
  dialog.querySelectorAll('[data-sample]').forEach(b=>b.addEventListener('click',()=>dialogTask(async()=>{const res=await api('/api/examples/'+b.dataset.sample);const blob=await res.blob();await addFiles([new File([blob],b.dataset.sample)]);})));
+}
+// A file TaxoraX has never seen: the person checks which column is which, and the server adds it up.
+const COLUMN_ROLES={name:'Name of the share, fund or coin',bought:'Buy date',sold:'Sell date',cost:'Total cost',sale_value:'Total sale value',gain:'Gain or loss',gain_short:'Short-term gain',gain_long:'Long-term gain',term:'Short or long term (a word)',tds:'TDS',isin:'ISIN',quantity:'Quantity'};
+const COLUMN_LISTS={equity:['Shares and equity funds',['name','bought','sold','cost','sale_value','gain','gain_short','gain_long','term','isin','quantity']],fno:['F&O (futures and options)',['name','gain']],intraday:['Intraday (bought and sold the same day)',['name','gain']],crypto:['Crypto',['name','bought','sold','cost','sale_value','gain','tds']],dividends:['Dividends',['name','sold','gain']]};
+async function matchColumns(st,item,box,done){
+ const call=choice=>json('/api/documents/columns',{method:'POST',body:item.bytes,headers:{'X-File-Name':encodeURIComponent(item.name),'X-PDF-Password':item.password||'','Content-Type':'application/octet-stream',...(choice?{'X-Columns':encodeURIComponent(JSON.stringify(choice))}:{})}});
+ const {tables}=await call();
+ if(!tables.length){item.status='failed';item.message='No list of sales was found in this file. Type the totals from it instead.';await done();return;}
+ dialog.classList.add('wide');
+ const draw=(at,what,note='')=>{
+  const t=tables[at],roles=COLUMN_LISTS[what][1],label=r=>r==='gain'&&what==='dividends'?'Dividend amount':r==='sold'&&what==='dividends'?'Date received':COLUMN_ROLES[r];
+  box.innerHTML=`<section class="col-match" aria-labelledby="col-title"><h3 id="col-title" tabindex="-1">Match the columns: ${esc(item.name)}</h3><p>We guessed from the titles. Please check each one against your file, then press <strong>Read it</strong>.</p>
+  <div class="form-grid">${tables.length>1?select('col-table','Which list in the file?',tables.map((x,i)=>[String(i),`${x.sheet} · ${x.rows} rows · ${x.columns.slice(0,3).map(c=>c.title).join(', ')}…`]),String(at)):''}${select('col-what','What does it list?',Object.entries(COLUMN_LISTS).map(([k,v])=>[k,v[0]]),what)}${input('col-broker','Broker’s name',item.broker||'','text','Optional. Shown beside the amounts.','maxlength="40"')}</div>
+  <div class="col-roles">${roles.map(r=>`<div class="field"><label for="col-${r}">${label(r)}</label><select id="col-${r}" data-role="${r}"><option value="">Not in this file</option>${t.columns.map(c=>`<option value="${c.index}" ${t.guess[r]===c.index?'selected':''}>${esc(c.title)}${c.samples[0]?` (${esc(c.samples[0])})`:''}</option>`).join('')}</select></div>`).join('')}</div>
+  ${what==='equity'?'<p class="field-note">Only listed shares and equity funds. Debt, gold, international and foreign holdings are taxed differently: add those in their own questions.</p>':''}<p id="col-note" class="question-error" role="alert">${esc(note)}</p>
+  <div class="form-actions"><button type="button" class="btn primary" id="col-read">Read it</button><button type="button" class="text-button" id="col-cancel">Skip this file</button></div></section>`;
+  const keep=()=>{item.broker=box.querySelector('#col-broker').value.trim();box.querySelectorAll('[data-role]').forEach(s=>{if(s.value==='')delete t.guess[s.dataset.role];else t.guess[s.dataset.role]=+s.value;});};
+  box.querySelector('#col-table')?.addEventListener('change',e=>{keep();draw(+e.target.value,what);});
+  box.querySelector('#col-what').addEventListener('change',e=>{keep();draw(at,e.target.value);});
+  box.querySelector('#col-cancel').addEventListener('click',()=>{if(!item.doc){item.status='skipped';item.message='Skipped';item.bytes=null;}done();});
+  box.querySelector('#col-read').addEventListener('click',async()=>{keep();const columns=Object.fromEntries(roles.filter(r=>r in t.guess).map(r=>[r,t.guess[r]])),note=box.querySelector('#col-note');note.textContent='';
+   try{const doc=await call({table:t.id,what,columns,period:state.data.profile.period,broker:item.broker||item.name.replace(/\.[^.]+$/,'').slice(0,40)});
+    if(st.docs.some(d=>d.sha256===doc.sha256&&d.title===doc.title)){item.status='duplicate';item.message='Already read above.';}
+    else{const c=doc.check;doc.title+=` · ${c.read} row${c.read===1?'':'s'}${c.file_total?c.agrees?', matches the file’s total':', does not match the file’s total':''}`;item.status='read';item.doc=doc;item.more=tables.length>1;st.docs.push(doc);}
+    await done();}catch(e){note.textContent=e.message;note.scrollIntoView({block:'nearest'});}});
+  box.querySelector('#col-title').focus();
+ };
+ const g=tables[0].guess,words=tables[0].columns.map(c=>c.title).join(' ');
+ draw(0,/contract|strike|expiry|option/i.test(words)?'fno':/coin|token|crypto/i.test(words)||'tds' in g?'crypto':/dividend/i.test(words)?'dividends':'equity');
 }
 async function showCombinedReview(st,box,form){
  dialog.classList.add('wide');dialog.addEventListener('close',()=>dialog.classList.remove('wide'),{once:true});
