@@ -15,7 +15,7 @@ keywords = ["income-tax", "india", "itr", "tax-calculator", "privacy"]
 dependencies = ["fastapi==0.141.1", "uvicorn==0.53.0", "pydantic==2.13.5", "cryptography>=45,<49", "PyYAML==6.0.3", "pdfplumber>=0.11,<0.12", "openpyxl>=3.1,<3.2", "xlrd>=2.0,<3", "msoffcrypto-tool>=5.4,<7", "rapidocr_onnxruntime>=1.2,<1.5", "reportlab>=4,<5", "python-multipart==0.0.32"]
 
 [project.urls]
-Homepage = "https://servzik.github.io/KhudTaxBharo/"
+Homepage = "https://khudtaxbharo.github.io/"
 Source = "https://github.com/Servzik/KhudTaxBharo"
 Issues = "https://github.com/Servzik/KhudTaxBharo/issues"
 

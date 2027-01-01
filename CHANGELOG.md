@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The online version has a new, shorter address: <https://khudtaxbharo.github.io/>.
+
 ## 1.3.0
 
 **A new name and look: KhudTaxBharo**

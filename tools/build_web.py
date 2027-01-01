@@ -33,7 +33,7 @@ BUNDLED = ('fastapi', 'pydantic', 'pyyaml', 'cryptography', 'pillow', 'charset-n
 PYPI = {'pdfplumber': '0.11.10', 'pdfminer.six': '20260107', 'openpyxl': '3.1.5', 'et-xmlfile': '2.0.0',
         'reportlab': '4.5.1', 'msoffcrypto-tool': '6.1.0', 'olefile': '0.47'}                          # pure Python
 
-SITE = 'https://servzik.github.io/KhudTaxBharo/'
+SITE = 'https://khudtaxbharo.github.io/'
 # The page may talk only to its own site, so nothing on it can send a return anywhere else.
 CSP = ("default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; "
        "style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'")
@@ -174,6 +174,7 @@ def build_guides(out, version):
     (out / 'llms.txt').write_text('# KhudTaxBharo\n\n> Free, open-source app for doing your own Indian income-tax return (ITR-1 to ITR-4). Runs in the browser or on Windows, Mac and Linux. No account; figures stay on the device.\n\n'
         'It reads Form 16, AIS and broker tax reports, compares the old and new regimes, explains 143(1) notices, and lists each value to copy to the Income Tax portal. It does not file the return itself. It is a helper, not a tax adviser, and is not connected to the Income Tax Department.\n\n'
         f'- [Open the app]({SITE})\n- [Source code](https://github.com/Servzik/KhudTaxBharo)\n\n## Guides\n\n' + ''.join(f'- [{t}]({SITE}guides/{g}.html): {a}\n' for g, t, a in found), encoding='utf-8', newline='\n')
+    (out / 'robots.txt').write_text(f'User-agent: *\nAllow: /\n\nSitemap: {SITE}sitemap.xml\n', encoding='utf-8', newline='\n')
     for p in (WEB / 'verify').glob('*'):      # files that prove to Google and Bing that the site is ours
         shutil.copy(p, out / p.name)
     return found
@@ -216,7 +217,7 @@ def build(out=OUT, with_runtime=True):
     title, about = (re.search(p, page)[1] for p in ('<title>([^<]+)</title>', 'name="description" content="([^"]+)"'))
     card = [('property', 'og:type', 'website'), ('property', 'og:site_name', 'KhudTaxBharo'), ('property', 'og:url', SITE), ('property', 'og:title', title),
             ('property', 'og:description', about), ('property', 'og:image', SITE + 'cover.jpg'), ('property', 'og:image:width', '1280'), ('property', 'og:image:height', '640'),
-            ('property', 'og:image:alt', 'KhudTaxBharo: do your own income-tax return. A slip shows the tax on a salary of ₹15,00,000: ₹97,500.'),
+            ('property', 'og:image:alt', 'KhudTaxBharo: do your own income-tax return. A green stamp shows a rupee sign that a pen turns into a tick.'),
             ('name', 'twitter:card', 'summary_large_image'), ('name', 'twitter:image', SITE + 'cover.jpg')]
     page = replace(page, '</title>', '</title>\n' + '\n'.join(f'  <meta {kind}="{name}" content="{text}">' for kind, name, text in card))
     shutil.copy(ROOT / 'docs' / 'images' / 'cover.jpg', out / 'cover.jpg')
@@ -243,13 +244,10 @@ def serve(port):
     class Handler(SimpleHTTPRequestHandler):
         extensions_map = {**SimpleHTTPRequestHandler.extensions_map, '.mjs': 'text/javascript', '.js': 'text/javascript', '.wasm': 'application/wasm'}
 
-        def translate_path(self, path):   # same sub-folder as GitHub Pages: /KhudTaxBharo/
-            return super().translate_path(path[len('/KhudTaxBharo'):] if path.startswith('/KhudTaxBharo') else '/missing')
-
         def log_message(self, *args):
             pass
 
-    print(f'http://127.0.0.1:{port}/KhudTaxBharo/', flush=True)
+    print(f'http://127.0.0.1:{port}/', flush=True)
     ThreadingHTTPServer(('127.0.0.1', port), partial(Handler, directory=str(OUT))).serve_forever()
 
 

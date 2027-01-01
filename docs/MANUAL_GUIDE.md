@@ -17,7 +17,7 @@ You only need the ones that match your income.
 
 ## 2. Start your return
 
-1. Open KhudTaxBharo, [online](https://servzik.github.io/KhudTaxBharo/) or on your desktop, and choose **Start a return**. You don't need a passphrase yet.
+1. Open KhudTaxBharo, [online](https://khudtaxbharo.github.io/) or on your desktop, and choose **Start a return**. You don't need a passphrase yet.
 2. Tick the kinds of income you had. To do another year, use **Change the year** above them.
 3. Use **Read documents** to fill in amounts from your PDFs and Excel files. Check each amount, then accept the ones you want.
 4. Answer the remaining questions. **Where do I find this?** shows the exact report and row. **Your tax so far** updates as you type.
