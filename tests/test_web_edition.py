@@ -96,6 +96,43 @@ def test_a_shared_link_shows_the_cover(site):
     assert tag('og:title') == re.search('<title>([^<]+)</title>', page)[1]
 
 
+def words(page):
+    return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', re.sub(r'<script.*?</script>', ' ', page[page.index('<body'):], flags=re.S)))
+
+
+def test_search_engines_can_read_what_the_app_does(site):
+    """Most crawlers never run the tax engine, so the page says it in plain HTML before the app starts."""
+    page = (site / 'index.html').read_text(encoding='utf-8')
+    text = words(page)
+    assert len(text.split()) > 120
+    assert all(x in text for x in ('income-tax return', 'Form 16', 'F&amp;O', 'crypto', 'ITR-3', 'Free'))
+    facts = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)[1])
+    assert facts['@type'] == 'SoftwareApplication' and facts['offers']['price'] == '0' and 'aggregateRating' not in facts      # no made-up ratings
+    for g in (site / 'guides').glob('*.html'):
+        assert f'guides/{g.name}' in page
+
+
+def test_guides_are_complete_and_follow_the_rules(site):
+    guides = sorted((site / 'guides').glob('*.html'))
+    assert len(guides) == len(list((ROOT / 'web' / 'guides').glob('*.html'))) >= 6
+    sitemap = (site / 'sitemap.xml').read_text(encoding='utf-8')
+    for g in guides:
+        page = g.read_text(encoding='utf-8')
+        assert '{{' not in page and '<script' not in page, g.name
+        assert re.search(r'<title>[^<]{20,70}</title>', page) and re.search(r'name="description" content="[^"]{60,200}"', page), g.name
+        assert page.count('<h1') == 1 and 'not a tax adviser' in page and 150 < len(words(page).split()) < 600, g.name
+        assert f'https://servzik.github.io/TaxoraX/guides/{g.name}' in sitemap
+        for link in re.findall(r'href="([^"#:]+?)(?:\?[^"]*)?"', page):
+            assert (g.parent / link).resolve().exists(), (g.name, link)
+    revise = (site / 'guides' / 'revise-itr.html').read_text(encoding='utf-8')
+    assert '31 March 2027' in revise and '₹1,000' in revise and '₹5,00,000' in revise      # filled in from the approved rules
+
+
+def test_ai_tools_get_a_plain_summary(site):
+    text = (site / 'llms.txt').read_text(encoding='utf-8')
+    assert text.startswith('# TaxoraX') and 'not a tax adviser' in text and 'guides/revise-itr.html' in text
+
+
 def test_links_work_in_a_sub_folder(site):
     for f in [site / 'index.html', *(site / 'static').iterdir()]:
         text = f.read_text(encoding='utf-8')
@@ -122,3 +159,10 @@ def test_every_runtime_file_has_a_fingerprint():
     assert {p['file_name'] for p in lock['lock']['packages'].values()} <= files
     plain = lambda names: {n.lower().replace('_', '-') for n in names}
     assert plain(d for p in lock['lock']['packages'].values() for d in p['depends']) <= plain(lock['lock']['packages'])
+
+
+def test_builder_finds_the_rules_when_run_on_its_own(tmp_path):
+    """GitHub runs the builder as a program, where the project folder is not on the path by itself."""
+    code = f"import runpy; print(runpy.run_path({str(ROOT / 'tools' / 'build_web.py')!r})['fact']('ay2026-27', 'revised_end'))"
+    done = subprocess.run([sys.executable, '-c', code], cwd=tmp_path, capture_output=True, text=True, encoding='utf-8')
+    assert done.stdout.strip() == '31 March 2027', done.stderr[-300:]

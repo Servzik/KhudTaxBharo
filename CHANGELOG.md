@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
+
+**Guides**
+- Six short guides on the website: revising a return, 143(1) notices, F&O losses, freelancers, US shares, and the ₹12 lakh rebate with share gains.
 
 **Any broker's report**
 - Add an Excel or CSV file from any broker. If TaxoraX doesn't know the layout, it shows the columns with its best guess. You check them, and it adds up the sales.

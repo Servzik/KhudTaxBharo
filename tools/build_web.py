@@ -12,6 +12,9 @@ import argparse
 import hashlib
 import io
 import json
+import html
+from datetime import date
+from decimal import Decimal
 import re
 import shutil
 import sys
@@ -123,6 +126,59 @@ def replace(text, old, new, count=1):
     return text.replace(old, new)
 
 
+# Read by search engines and by people while the app loads. The app replaces it when it is ready.
+INTRO = """<section class="boot-intro"><h2>Do your own Indian income-tax return, free</h2>
+<p>TaxoraX is a free, open-source app for filing your own Indian income-tax return (ITR). Answer plain questions and see the tax you owe or get back, line by line. Then copy each figure to the Income Tax portal, in the order it asks.</p>
+<ul><li><strong>Private:</strong> no account, no ads and no tracking. Your papers are read on your own device.</li>
+<li><strong>Reads your papers:</strong> Form 16, AIS, and tax reports from Groww, Zerodha, INDmoney, Lemonn, CoinSwitch or any other broker.</li>
+<li><strong>Covers most people:</strong> salary, freelance work (44ADA), small business (44AD), rent, shares, mutual funds, F&amp;O, intraday, crypto, US shares and NRI income, in ITR-1, ITR-2, ITR-3 and ITR-4.</li>
+<li><strong>Old or new regime:</strong> it compares both for your own figures.</li>
+<li><strong>Tax notices:</strong> open a 143(1) notice to see what changed, why, and what to do next.</li></ul>
+<p>It runs in the browser, and there are downloads for Windows, Mac and Linux. TaxoraX is a helper, not a tax adviser, and it is not connected to the Income Tax Department. All its code is open on GitHub.</p>"""
+
+
+def fact(period, key):
+    """A value from the approved rules, written for a sentence, so a guide can never disagree with the app."""
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from api.rules import load_pack
+    from engine.compute import rupees
+    value = load_pack(period)['rules'][key]['value']
+    if re.fullmatch(r'\d{4}-\d\d-\d\d', str(value)):
+        day = date.fromisoformat(value)
+        return f'{day.day} {day:%B %Y}'
+    return rupees(value) if Decimal(str(value)) >= 1000 else str(value)
+
+
+def build_guides(out, version):
+    """web/guides/*.html -> plain pages with no scripts, plus the site map and the summary for AI tools."""
+    (out / 'guides').mkdir()
+    found = []
+    for source in sorted((WEB / 'guides').glob('*.html')):
+        text = re.sub(r'\{\{([\w-]+)\.(\w+)\}\}', lambda m: fact(m[1], m[2]), source.read_text(encoding='utf-8'))
+        title, about = (re.search(rf'<!-- {k}: (.+?) -->', text)[1] for k in ('title', 'about'))
+        found.append((source.stem, title, about))
+        body = re.sub(r'<!-- .+? -->\n', '', text)
+        url, safe = f'{SITE}guides/{source.stem}.html', lambda s: html.escape(s, quote=True)
+        (out / 'guides' / source.name).write_text(f"""<!doctype html>
+<html lang="en-IN"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(title)}</title><meta name="description" content="{safe(about)}"><meta name="theme-color" content="#256b5b">
+<meta property="og:type" content="article"><meta property="og:title" content="{safe(title)}"><meta property="og:description" content="{safe(about)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{SITE}cover.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="{url}"><link rel="icon" href="../static/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../static/theme.css?v={version}"><link rel="stylesheet" href="../static/online.css?v={version}"></head>
+<body><main class="guide"><p class="guide-top"><a href="../">TaxoraX</a> · Guides</p><h1>{html.escape(title)}</h1>
+{body}<section class="guide-end"><h2>Work it out for your own figures</h2><p>TaxoraX is free and needs no account, and your figures stay on your device.</p><p><a class="btn primary" href="../">Open TaxoraX</a></p></section>
+<p class="muted small">Dates and amounts come from the tax rules in TaxoraX. Check them on the <a href="https://www.incometax.gov.in/iec/foportal/">Income Tax portal</a> before you act. TaxoraX is a helper, not a tax adviser, and is not connected to the Income Tax Department.</p></main></body></html>
+""", encoding='utf-8', newline='\n')
+    pages = [SITE] + [f'{SITE}guides/{g}.html' for g, _, _ in found]
+    (out / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{p}</loc></url>\n' for p in pages) + '</urlset>\n', encoding='utf-8', newline='\n')
+    (out / 'llms.txt').write_text('# TaxoraX\n\n> Free, open-source app for doing your own Indian income-tax return (ITR-1 to ITR-4). Runs in the browser or on Windows, Mac and Linux. No account; figures stay on the device.\n\n'
+        'It reads Form 16, AIS and broker tax reports, compares the old and new regimes, explains 143(1) notices, and lists each value to copy to the Income Tax portal. It does not file the return itself. It is a helper, not a tax adviser, and is not connected to the Income Tax Department.\n\n'
+        f'- [Open the app]({SITE})\n- [Source code](https://github.com/Servzik/TaxoraX)\n\n## Guides\n\n' + ''.join(f'- [{t}]({SITE}guides/{g}.html): {a}\n' for g, t, a in found), encoding='utf-8', newline='\n')
+    for p in (WEB / 'verify').glob('*'):      # files that prove to Google and Bing that the site is ours
+        shutil.copy(p, out / p.name)
+    return found
+
+
 def build(out=OUT, with_runtime=True):
     if out.exists():
         shutil.rmtree(out)
@@ -164,8 +220,13 @@ def build(out=OUT, with_runtime=True):
             ('name', 'twitter:card', 'summary_large_image'), ('name', 'twitter:image', SITE + 'cover.jpg')]
     page = replace(page, '</title>', '</title>\n' + '\n'.join(f'  <meta {kind}="{name}" content="{text}">' for kind, name, text in card))
     shutil.copy(ROOT / 'docs' / 'images' / 'cover.jpg', out / 'cover.jpg')
+    guides = build_guides(out, version)
+    facts = {'@context': 'https://schema.org', '@type': 'SoftwareApplication', 'name': 'TaxoraX', 'url': SITE, 'description': about, 'applicationCategory': 'FinanceApplication',
+             'operatingSystem': 'Web, Windows, macOS, Linux', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'INR'}, 'license': 'https://www.gnu.org/licenses/agpl-3.0.html',
+             'sameAs': ['https://github.com/Servzik/TaxoraX'], 'image': SITE + 'cover.jpg', 'inLanguage': 'en-IN', 'areaServed': 'IN'}
+    page = replace(page, '</head>', '  <script type="application/ld+json">' + json.dumps(facts, ensure_ascii=False).replace('<', '\\u003c') + '</script>\n</head>')
     page = replace(page, '</head>', f'  <link rel="stylesheet" href="static/online.css?v={version}">\n  <script src="static/online.js?v={version}" defer></script>\n</head>')
-    page = replace(page, '<p>Opening your local workspace…</p>', '<p id="boot-text">Getting TaxoraX ready in your browser…</p><div class="boot-bar"><i id="boot-bar"></i></div><p class="boot-note">The first visit downloads the tax engine. After that it opens faster.</p>')
+    page = replace(page, '<p>Opening your local workspace…</p>', '<p id="boot-text">Getting TaxoraX ready in your browser…</p><div class="boot-bar"><i id="boot-bar"></i></div><p class="boot-note">The first visit downloads the tax engine. After that it opens faster.</p>' + INTRO + '<h2>Guides</h2><ul>' + ''.join(f'<li><a href="guides/{g}.html">{t}</a></li>' for g, t, _ in guides) + '</ul></section>')
     if '/static/' in page:
         raise SystemExit('A /static/ link was left in the page.')
     (out / 'index.html').write_text(page, encoding='utf-8', newline='\n')

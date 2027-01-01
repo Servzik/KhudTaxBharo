@@ -72,6 +72,8 @@ Already filed, or got a tax notice? Open your ITR or the 143(1) notice to see wh
 
 <p align="center"><sub>All pictures use made-up figures.</sub></p>
 
+**Guides:** [Revise a filed return](https://servzik.github.io/TaxoraX/guides/revise-itr.html) · [143(1) notices](https://servzik.github.io/TaxoraX/guides/tax-notice-143-1.html) · [F&O losses](https://servzik.github.io/TaxoraX/guides/fno-loss-itr.html) · [Freelancers and 44ADA](https://servzik.github.io/TaxoraX/guides/freelancer-44ada.html) · [US shares and Form 67](https://servzik.github.io/TaxoraX/guides/us-shares-form-67.html) · [₹12 lakh rebate with share gains](https://servzik.github.io/TaxoraX/guides/rebate-12-lakh-share-gains.html)
+
 ## Get started
 
 ### In your browser
