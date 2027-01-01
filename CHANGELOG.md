@@ -1,10 +1,17 @@
 # Changelog
 
-## Unreleased
+## 1.3.1
 
-- The online version has a new, shorter address: <https://khudtaxbharo.github.io/>.
+**Easier to understand**
 - The **?** beside each line of the calculation now explains it in plain words, with the sum for both regimes side by side and a link to the law.
-- One passphrase opens all your saved returns, and the app now says so. When you delete your last return, the passphrase goes with it.
+- The lines have simpler names, such as **Tax for the year** and **Left to pay, or refund**.
+
+**Your passphrase**
+- One passphrase opens all your saved returns, and the app now says so.
+- When you delete your last return, the passphrase goes with it.
+
+**New address**
+- The online version is now at <https://khudtaxbharo.github.io/>.
 
 ## 1.3.0
 
