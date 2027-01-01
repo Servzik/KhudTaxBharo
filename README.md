@@ -138,7 +138,7 @@ Either way, **download a backup** and keep it somewhere safe. A backup from one 
 | File | Which ones |
 |---|---|
 | Form 16 and AIS (PDF) | Password-protected ones too, and scanned ones in the computer version |
-| Broker and exchange tax reports | Groww, Zerodha, INDmoney, Lemonn and CoinSwitch |
+| Broker and exchange tax reports | Groww, Zerodha, INDmoney, Lemonn and CoinSwitch. For any other, add its Excel or CSV file and match the columns yourself |
 | Filed returns and tax notices | ITRs (PDF or JSON) and 143(1) intimations, for **Check my return** |
 
 For anything you type yourself, **Where do I find this?** gives the steps for Groww, Zerodha, INDmoney, Upstox, Angel One, CAMS / KFintech, crypto exchanges, AIS and Form 26AS.

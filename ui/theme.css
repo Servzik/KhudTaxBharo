@@ -569,11 +569,15 @@ button.pf-cell:hover{background:var(--brand-wash)}
 .file-name strong{display:block;overflow-wrap:anywhere}
 .file-name small{display:block;color:var(--soft)}
 .file-read .file-icon{color:var(--leaf)}
+.file-columns .file-icon{color:var(--amber-ink)}
+.col-match{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.col-roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 18px}
+.col-roles select{width:100%}
 .file-failed .file-icon{color:var(--chilli)}
 .file-skipped,.file-duplicate{opacity:.65}
 .file-pw{display:flex;flex-wrap:wrap;gap:8px}
 .file-pw input{width:190px;min-height:40px}
-@media (max-width:640px){.file-list li{grid-template-columns:24px minmax(0,1fr)}.file-pw{grid-column:2}}
+@media (max-width:640px){.file-list li{grid-template-columns:24px minmax(0,1fr)}.file-pw,.file-list li>.btn{grid-column:2;justify-self:start}}
 .rules-preview{margin:18px 0;padding:16px 18px;background:var(--sunk);border-radius:8px}
 .law-changes ul{margin:10px 0 0;padding-left:18px}
 .source-links{font-size:var(--s13)}

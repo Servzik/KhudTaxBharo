@@ -827,7 +827,7 @@ def extract(filename: str, body: bytes, password: str = ''):
         raise ReportFailure('We don’t recognise this report yet'
                             + (f' (sheets: {", ".join(list(sheets)[:6])}; it starts “{first[:70]}”)' if sheets else '') + '. '
                             'Supported: stock tax P&L statements with Short Term / Long Term P&L rows (Groww, Lemonn), trade-section reports like Zerodha’s Tax P&L, the INDmoney consolidated tax report, '
-                            'and crypto reports with a “Schedule VDA” sheet (CoinSwitch). For anything else, use “Where do I find this?” and type the totals.')
+                            'and crypto reports with a “Schedule VDA” sheet (CoinSwitch). For anything else, match the columns yourself or type the totals.', 'unknown_report')
     result['filename'] = filename[:120]
     result['sha256'] = sha256(body).hexdigest()
     result.setdefault('holdings', [])

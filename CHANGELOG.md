@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+**Any broker's report**
+- Add an Excel or CSV file from any broker. If TaxoraX doesn't know the layout, it shows the columns with its best guess. You check them, and it adds up the sales.
+- Works for shares and equity funds, F&O, intraday, crypto and dividends.
+- It works out short and long term from the dates, and leaves out sales from another year.
+- If a row can't be read, or the total doesn't match the file's own, nothing is ticked and it says why.
+
 ## 1.2.0
 
 **A new design**

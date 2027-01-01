@@ -289,6 +289,26 @@ def create_app(vault_path=None):
             password=''; body=bytearray()
         return sanitize_tree(json.loads(json.dumps(result,default=str)))
 
+    @app.post('/api/documents/columns')
+    async def documents_columns(request:Request):
+        # A report we do not know: first its columns with our best guess, then its totals once the person has checked them. Nothing is stored.
+        from parsers.broker_reports import ReportFailure
+        from parsers.columns import read, tables
+        from urllib.parse import unquote
+        body=bytearray()
+        async for chunk in request.stream():
+            body.extend(chunk)
+            if len(body)>MAX_BYTES: raise HTTPException(413,'File exceeds 15 MB.')
+        name,password=unquote(request.headers.get('x-file-name','report.csv')),request.headers.get('x-pdf-password','')
+        try:
+            choice=json.loads(unquote(request.headers.get('x-columns','')) or 'null')
+            if choice is None: out={'tables':await asyncio.to_thread(tables,name,bytes(body),password)}
+            else: out=await asyncio.to_thread(read,name,bytes(body),choice,choice.get('period'),password)
+        except (ReportFailure,ValueError,AttributeError) as exc:
+            return JSONResponse({'detail':str(exc) if isinstance(exc,ReportFailure) else 'That choice does not fit this file.','code':getattr(exc,'code',None)},status_code=422)
+        finally: password=''; body=bytearray()
+        return sanitize_tree(json.loads(json.dumps(out,default=str)))
+
     @app.post('/api/documents/apply')
     def documents_apply(body:DocumentApply):
         try: return summary(apply_document(body.data,body.values,body.source,body.holdings,body.sold))
