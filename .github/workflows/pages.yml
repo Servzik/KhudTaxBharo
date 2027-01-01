@@ -1,6 +1,6 @@
 name: Online version
 
-# Tests the code, builds the in-browser edition and publishes it at https://servzik.github.io/TaxoraX/
+# Tests the code, builds the in-browser edition and publishes it at https://servzik.github.io/KhudTaxBharo/
 on:
   push:
     branches: [main]

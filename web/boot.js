@@ -1,7 +1,7 @@
 'use strict';
 // Online edition. There is no server: requests to /api/ are answered by the Python engine in a
 // background worker of this same page (engine.js), so nothing a person types leaves the browser.
-window.TAXORAX_ONLINE = { storage: true, onSaved: null };
+window.KHUDTAXBHARO_ONLINE = { storage: true, onSaved: null };
 (() => {
   const version = document.currentScript.dataset.version;
   const waiting = new Map();
@@ -17,7 +17,7 @@ window.TAXORAX_ONLINE = { storage: true, onSaved: null };
     const main = document.createElement('main'), h = document.createElement('h1'), p = document.createElement('p'), b = document.createElement('button'), q = document.createElement('p'), a = document.createElement('a');
     main.className = 'boot'; h.textContent = title; p.textContent = text;
     b.className = 'btn primary'; b.textContent = 'Try again'; b.onclick = () => location.reload();
-    a.href = 'https://github.com/Servzik/TaxoraX/releases/latest'; a.textContent = 'get the desktop version'; a.rel = 'noopener noreferrer';
+    a.href = 'https://github.com/Servzik/KhudTaxBharo/releases/latest'; a.textContent = 'get the desktop version'; a.rel = 'noopener noreferrer';
     q.append('Or ', a, '.');
     main.append(h, p, b, q);
     el('app').replaceChildren(main);
@@ -29,18 +29,18 @@ window.TAXORAX_ONLINE = { storage: true, onSaved: null };
   });
 
   async function begin() {
-    if (!window.Worker || !window.WebAssembly || !window.indexedDB) return stop('This browser is too old for TaxoraX', 'Update it, or open this page in a recent Chrome, Edge, Firefox or Safari.');
-    if (!(await alone())) return stop('TaxoraX is already open in another tab', 'Use that tab, or close it and try again. One tab at a time keeps your saved return safe.');
+    if (!window.Worker || !window.WebAssembly || !window.indexedDB) return stop('This browser is too old for KhudTaxBharo', 'Update it, or open this page in a recent Chrome, Edge, Firefox or Safari.');
+    if (!(await alone())) return stop('KhudTaxBharo is already open in another tab', 'Use that tab, or close it and try again. One tab at a time keeps your saved return safe.');
     const engine = new URL(`static/engine.js?v=${version}`, document.baseURI).href;
     // A worker made from a blob inherits this page's security policy, which allows connections to this site only.
     const blob = URL.createObjectURL(new Blob([`import ${JSON.stringify(engine)};`], { type: 'text/javascript' }));
     worker = new Worker(blob, { type: 'module' });
-    worker.onerror = () => stop('TaxoraX could not start', 'Check your internet connection and try again.');
+    worker.onerror = () => stop('KhudTaxBharo could not start', 'Check your internet connection and try again.');
     worker.onmessage = ({ data }) => {
       if (data.type === 'progress') progress(data.text, data.done);
-      else if (data.type === 'ready') { window.TAXORAX_ONLINE.storage = data.storage; opened(); }
-      else if (data.type === 'failed') stop('TaxoraX could not start', 'Check your internet connection and try again. (' + data.detail.slice(0, 200) + ')');
-      else if (data.type === 'saved') window.TAXORAX_ONLINE.onSaved?.(data.exists);
+      else if (data.type === 'ready') { window.KHUDTAXBHARO_ONLINE.storage = data.storage; opened(); }
+      else if (data.type === 'failed') stop('KhudTaxBharo could not start', 'Check your internet connection and try again. (' + data.detail.slice(0, 200) + ')');
+      else if (data.type === 'saved') window.KHUDTAXBHARO_ONLINE.onSaved?.(data.exists);
       else if (data.type === 'response') {
         const { resolve, reject } = waiting.get(data.id);
         waiting.delete(data.id);

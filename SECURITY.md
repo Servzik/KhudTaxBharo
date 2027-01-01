@@ -14,7 +14,7 @@ Please report security problems privately: open the **Security** tab of this rep
 - Form 16, AIS and broker reports are read on your device. Document passwords stay in memory and are not saved.
 - The vault locks after a period without activity.
 - There are no analytics, and no fonts or scripts are loaded from other sites.
-- "Tell us you filed" is a link to a Google form. It opens in a new tab only when you press it, and nothing from your return goes with it. Google can see that your device visited, as any website can. The form does not ask for your email address or need you to sign in, and TaxoraX receives only what you write there.
+- "Tell us you filed" is a link to a Google form. It opens in a new tab only when you press it, and nothing from your return goes with it. Google can see that your device visited, as any website can. The form does not ask for your email address or need you to sign in, and KhudTaxBharo receives only what you write there.
 
 **Desktop**
 
@@ -23,7 +23,7 @@ Please report security problems privately: open the **Security** tab of this rep
 
 **Online**
 
-- There is no TaxoraX server. The page downloads the program, and everything runs inside your browser.
+- There is no KhudTaxBharo server. The page downloads the program, and everything runs inside your browser.
 - The encrypted vault is kept in that browser's storage (IndexedDB), on that device. Nobody can read or recover it without your passphrase, including the developer.
 - A content security policy blocks the page, and its background worker, from connecting to any other site.
 - Every third-party file is served from the same site and must match a recorded SHA-256 fingerprint when the site is built.

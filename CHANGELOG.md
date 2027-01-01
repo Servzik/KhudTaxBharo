@@ -1,9 +1,18 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
+
+**A new name and look: KhudTaxBharo**
+- TaxoraX is now **KhudTaxBharo**, “do your own tax” in Hindi. Another app was already called TaxoraX.
+- A new hand-drawn logo and app icon: a stamp with a rupee that turns into a tick.
+- After you e-verify, you get a “Filed by me” stamp to keep or share.
+- Returns and backups saved under the old name open as before.
+
+**Guides**
+- Six short guides on the website: revising a return, 143(1) notices, F&O losses, freelancers, US shares, and the ₹12 lakh rebate with share gains.
 
 **Any broker's report**
-- Add an Excel or CSV file from any broker. If TaxoraX doesn't know the layout, it shows the columns with its best guess. You check them, and it adds up the sales.
+- Add an Excel or CSV file from any broker. If KhudTaxBharo doesn't know the layout, it shows the columns with its best guess. You check them, and it adds up the sales.
 - Works for shares and equity funds, F&O, intraday, crypto and dividends.
 - It works out short and long term from the dates, and leaves out sales from another year.
 - If a row can't be read, or the total doesn't match the file's own, nothing is ticked and it says why.

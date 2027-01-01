@@ -1,4 +1,4 @@
-"""Start TaxoraX on Windows, Mac or Linux: set it up the first time, then open it in the browser.
+"""Start KhudTaxBharo on Windows, Mac or Linux: set it up the first time, then open it in the browser.
 
     python3 tools/bootstrap.py [--port 8765] [--no-browser] [--offline]
 
@@ -54,26 +54,26 @@ def make_venv():
     except OSError:
         pass
     shutil.rmtree(str(folder), ignore_errors=True)
-    raise SystemExit('Python could not set up a private folder for TaxoraX. On Ubuntu or Debian, run this and start again:\n\n    sudo apt install python3-venv\n')
+    raise SystemExit('Python could not set up a private folder for KhudTaxBharo. On Ubuntu or Debian, run this and start again:\n\n    sudo apt install python3-venv\n')
 
 
 def prepare(offline=False):
     """Create the private Python folder once, and install the parts again whenever requirements.txt changes."""
     if not venv_python().exists():
-        print('Setting up TaxoraX. This happens once and takes a few minutes.', flush=True)
+        print('Setting up KhudTaxBharo. This happens once and takes a few minutes.', flush=True)
         make_venv()
     needs, stamp = ROOT / 'requirements.txt', ROOT / '.venv' / '.itr-deps-ready'
     wanted = hashlib.sha256(needs.read_bytes()).hexdigest().upper()
     if stamp.exists() and stamp.read_text(encoding='utf-8-sig').strip().upper() == wanted:
         return
-    print('Installing the parts TaxoraX needs (first start, or after an update)...', flush=True)
+    print('Installing the parts KhudTaxBharo needs (first start, or after an update)...', flush=True)
     source = ['--no-index', '--find-links', ROOT / 'wheelhouse'] if offline else []
     install = [venv_python(), '-m', 'pip', 'install', '--disable-pip-version-check'] + source + ['-r']
     if run(*(install + [needs])) != 0:
         lite = ROOT / '.venv' / 'without-ocr.txt'
         lite.write_text('\n'.join(l for l in needs.read_text(encoding='utf-8').splitlines() if not l.startswith('rapidocr')) + '\n', encoding='utf-8')
         if run(*(install + [lite])) != 0:
-            raise SystemExit('The parts could not be installed. Check your internet connection and start TaxoraX again.')
+            raise SystemExit('The parts could not be installed. Check your internet connection and start KhudTaxBharo again.')
         print('\nEverything is ready except reading scanned (photo) PDFs, which this computer does not support. Digital PDFs work.\n', flush=True)
     stamp.write_text(wanted, encoding='utf-8')
 
@@ -84,7 +84,7 @@ def current_build():
 
 
 def session(port):
-    """What a running TaxoraX says about itself, or None."""
+    """What a running KhudTaxBharo says about itself, or None."""
     try:
         with urllib.request.urlopen('http://127.0.0.1:%d/api/session' % port, timeout=2) as answer:
             found = json.loads(answer.read().decode())
@@ -100,7 +100,7 @@ def port_in_use(port):
 
 
 def stop_old_copy(port):
-    """Stop a TaxoraX server left over from before an update. Only a process that is running our cli.py."""
+    """Stop a KhudTaxBharo server left over from before an update. Only a process that is running our cli.py."""
     if os.name == 'nt' or not shutil.which('lsof'):
         return False
     pids = subprocess.run(['lsof', '-ti', 'tcp:%d' % port, '-sTCP:LISTEN'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.decode().split()
@@ -131,8 +131,8 @@ def _stop(number, frame):
 
 def main(argv=None):
     if tuple(sys.version_info[:2]) < (3, 12):
-        raise SystemExit('TaxoraX needs Python 3.12 or newer. This is Python %d.%d. Get a newer one from https://www.python.org/downloads/ and start again.' % tuple(sys.version_info[:2]))
-    parser = argparse.ArgumentParser(description='Start TaxoraX.')
+        raise SystemExit('KhudTaxBharo needs Python 3.12 or newer. This is Python %d.%d. Get a newer one from https://www.python.org/downloads/ and start again.' % tuple(sys.version_info[:2]))
+    parser = argparse.ArgumentParser(description='Start KhudTaxBharo.')
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--no-browser', action='store_true', help='do not open the browser')
     parser.add_argument('--offline', action='store_true', help='install from the wheelhouse folder instead of the internet')
@@ -142,15 +142,15 @@ def main(argv=None):
     running = session(args.port)
     if running:
         if running.get('build') == current_build():
-            print('TaxoraX is already running at ' + url, flush=True)
+            print('KhudTaxBharo is already running at ' + url, flush=True)
             if not args.no_browser:
                 open_browser(url)
             return 0
-        print('TaxoraX was updated since it started. Restarting it...', flush=True)
+        print('KhudTaxBharo was updated since it started. Restarting it...', flush=True)
         if not stop_old_copy(args.port):
-            raise SystemExit('An older TaxoraX is still open. Close its window, then start TaxoraX again.')
+            raise SystemExit('An older KhudTaxBharo is still open. Close its window, then start KhudTaxBharo again.')
     elif port_in_use(args.port):
-        raise SystemExit('Another program is using port %d. Close it, or start TaxoraX with: --port %d' % (args.port, args.port + 1))
+        raise SystemExit('Another program is using port %d. Close it, or start KhudTaxBharo with: --port %d' % (args.port, args.port + 1))
 
     for name in ('SIGTERM', 'SIGHUP'):                    # stopped by the system, or its window closed: take the server down too
         if hasattr(signal, name):
@@ -159,11 +159,11 @@ def main(argv=None):
     try:
         for _ in range(240):
             if server.poll() is not None:
-                raise SystemExit('TaxoraX could not start. The lines above say why.')
+                raise SystemExit('KhudTaxBharo could not start. The lines above say why.')
             if session(args.port):
                 break
             time.sleep(0.25)
-        print('\n==========================================\n TaxoraX is ready: %s\n Keep this window open while you use it.\n Close it, or press Ctrl+C, to stop.\n==========================================\n' % url, flush=True)
+        print('\n==========================================\n KhudTaxBharo is ready: %s\n Keep this window open while you use it.\n Close it, or press Ctrl+C, to stop.\n==========================================\n' % url, flush=True)
         if not args.no_browser:
             open_browser(url)
         return server.wait()

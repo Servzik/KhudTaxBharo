@@ -20,7 +20,7 @@ _LEMONN = ('lemonn', 'Lemonn', 'Lemonn app (CoinSwitch’s stock app) → its re
 _UPSTOX = ('upstox', 'Upstox', 'Upstox app or website → Reports → Tax P&L (capital gains) → FY {fy} → download.')
 _ANGEL = ('angelone', 'Angel One', 'Angel One app or website → Reports → Tax reports → Capital gains → FY {fy} → download (some reports are emailed to you).')
 _OTHER = ('other', 'Other broker', 'Look for “Tax P&L”, “Capital gains statement” or “Tax report” under Reports, and pick FY {fy}.')
-_AIS = ('ais', 'AIS', 'incometax.gov.in → Services → Annual Information Statement (AIS) → FY {fy}. Or let TaxoraX read the AIS PDF: “Read my AIS” in About your income.')
+_AIS = ('ais', 'AIS', 'incometax.gov.in → Services → Annual Information Statement (AIS) → FY {fy}. Or let KhudTaxBharo read the AIS PDF: “Read my AIS” in About your income.')
 
 MULTI = 'Use more than one app? Add each app’s figure together. A loss is a minus number.'
 

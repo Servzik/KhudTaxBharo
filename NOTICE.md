@@ -1,15 +1,15 @@
 # Notices
 
-TaxoraX
+KhudTaxBharo
 Copyright © 2026 [Servzik](https://github.com/Servzik)
 
-TaxoraX is free software under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only), without any warranty. Servzik may also offer it under a separate commercial license.
+KhudTaxBharo is free software under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only), without any warranty. Servzik may also offer it under a separate commercial license.
 
 ## Government material
 
-`itr_mapping/ay2026-27/official/` holds the ITR-1 and ITR-3 JSON schemas published by the Income Tax Department of India on its [downloads page](https://www.incometax.gov.in/iec/foportal/downloads/income-tax-returns). They belong to the department, are included unchanged for reference and testing, and are **not** covered by the TaxoraX license.
+`itr_mapping/ay2026-27/official/` holds the ITR-1 and ITR-3 JSON schemas published by the Income Tax Department of India on its [downloads page](https://www.incometax.gov.in/iec/foportal/downloads/income-tax-returns). They belong to the department, are included unchanged for reference and testing, and are **not** covered by the KhudTaxBharo license.
 
-TaxoraX is an independent project. It is not affiliated with, endorsed by or approved by the Income Tax Department, the CBDT or the Government of India.
+KhudTaxBharo is an independent project. It is not affiliated with, endorsed by or approved by the Income Tax Department, the CBDT or the Government of India.
 
 ## Names
 

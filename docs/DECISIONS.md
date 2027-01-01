@@ -9,7 +9,7 @@
 - **Documents propose, people confirm.** Amounts read from a file are shown with their source before they are used. Amounts from a scan start unticked.
 - **Unknown layouts are refused.** A reader does not guess at a report it does not recognise.
 - **Say what is not covered.** Cases the app cannot calculate are flagged instead of silently left out.
-- **A draft, not an upload file.** The official schema needs a software ID issued to registered vendors. TaxoraX does not have one and never writes one. For a simple ITR-1 it makes a draft for the department's own filing tool, which adds its own ID, checks the return and files it. For other returns it helps you fill in the portal.
+- **A draft, not an upload file.** The official schema needs a software ID issued to registered vendors. KhudTaxBharo does not have one and never writes one. For a simple ITR-1 it makes a draft for the department's own filing tool, which adds its own ID, checks the return and files it. For other returns it helps you fill in the portal.
 - **All income or no file.** The tool silently drops a total that has no details behind it. So the draft holds every rupee of income with its details, or it is not made. Credits without details are listed for you to add.
-- **PAN is used once.** The tool cannot add a name, PAN or birth date later, so TaxoraX asks for them when it makes the draft and never saves them.
+- **PAN is used once.** The tool cannot add a name, PAN or birth date later, so KhudTaxBharo asks for them when it makes the draft and never saves them.
 - **Optional local AI only extracts text.** It is off by default, runs on the same computer, and never calculates tax.

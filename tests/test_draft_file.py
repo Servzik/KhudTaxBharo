@@ -22,7 +22,7 @@ SCHEMA = json.loads((Path(__file__).parents[1] / 'itr_mapping/ay2026-27/official
 LATE = date(2026, 12, 27)
 WHO = dict(first_name='Test', last_name='Sample', pan='AAAPS0000A', dob='1990-01-01')
 # Left out on purpose. The software ID belongs to registered software makers, so the department's tool adds its own;
-# the rest is typed in the tool, so TaxoraX never asks for it.
+# the rest is typed in the tool, so KhudTaxBharo never asks for it.
 LEFT_OUT = {'/CreationInfo/SWCreatedBy', '/CreationInfo/JSONCreatedBy', '/PersonalInfo/Address', '/PersonalInfo/SecondaryAdd', '/PersonalInfo/EmployerCategory',
             '/Verification/Declaration/FatherName', '/Verification/Place'}
 

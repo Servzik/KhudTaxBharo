@@ -1,4 +1,4 @@
-/* TaxoraX design system. One file, one set of tokens, always light.
+/* KhudTaxBharo design system. One file, one set of tokens, always light.
    Rules of the house:
    - Green is for actions and for what is done. Amber is only for something that needs the person.
    - White cards on a soft green page. A card is one thing; do not put a card inside a card.
@@ -66,7 +66,11 @@ td .help-button{min-width:28px;text-align:center}
 .top{position:sticky;top:0;z-index:20;background:rgba(247,250,246,.86);-webkit-backdrop-filter:saturate(140%) blur(10px);backdrop-filter:saturate(140%) blur(10px);border-bottom:1px solid var(--line)}
 .top-in{display:flex;align-items:center;gap:16px;max-width:1240px;min-height:64px;margin:auto;padding:8px 24px}
 .brand{display:flex;align-items:center;gap:10px;color:var(--ink);font:700 var(--s18)/1 var(--display);letter-spacing:-.02em;text-decoration:none}
-.brand img{width:30px;height:30px;border-radius:8px;box-shadow:0 2px 6px #14283e30}
+.brand img{width:34px;height:34px}
+.brand .brand-name{width:150px;height:auto}
+.stamp-card{display:grid;grid-template-columns:190px minmax(0,1fr);gap:28px;align-items:center;margin:24px 0;padding:24px 28px;border:1px solid var(--brand-line);border-radius:16px;background:var(--tint)}
+.stamp-card img{width:100%;height:auto;transform:rotate(-3deg);filter:drop-shadow(0 4px 6px #14283e33)}
+@media (max-width:640px){.stamp-card{grid-template-columns:1fr;justify-items:center;text-align:center}.stamp-card img{max-width:200px}.stamp-card .action-group{justify-content:center}.brand .brand-name{width:124px}}
 .top-year{padding:3px 11px;border:1px solid var(--leaf-line);border-radius:20px;background:var(--leaf-wash);color:var(--leaf);font-size:var(--s13);font-weight:650;white-space:nowrap}
 .top-end .btn{white-space:nowrap}
 .top-who{overflow:hidden;max-width:220px;text-overflow:ellipsis;white-space:nowrap;font-weight:600}

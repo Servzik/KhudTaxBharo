@@ -44,7 +44,7 @@ def qr_path(text):
 
 
 def script(upi):
-    link = f'upi://pay?pa={upi}&pn=TaxoraX&tn=TaxoraX&cu=INR' if upi else ''
+    link = f'upi://pay?pa={upi}&pn=KhudTaxBharo&tn=KhudTaxBharo&cu=INR' if upi else ''
     qr, size = qr_path(link) if upi else ('', 0)
     config = json.dumps({'upi': upi, 'link': link, 'qr': qr, 'size': size})
     return ("'use strict';\n// Where donations go. Written by tools/set_upi.py, which keeps the ID and the QR code the same: do not edit by hand.\n"

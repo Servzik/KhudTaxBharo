@@ -8,7 +8,7 @@ Thanks for helping. Bug reports, corrections to tax rules and readers for more b
 
 ## License of your contribution
 
-TaxoraX is published under AGPL-3.0, and Servzik may also offer it under a commercial license. By opening a pull request you confirm that:
+KhudTaxBharo is published under AGPL-3.0, and Servzik may also offer it under a commercial license. By opening a pull request you confirm that:
 
 - the work is yours, or you have the right to submit it;
 - it may be published under AGPL-3.0;
@@ -33,7 +33,7 @@ On macOS or Linux, use `.venv/bin/python`.
 .venv\Scripts\python tools\build_web.py --serve 8777
 ```
 
-Then open <http://127.0.0.1:8777/TaxoraX/>. It uses the same `ui/`, `api/`, `engine/` and `rules/` as the desktop app; `web/` holds only what differs. Pushing to `main` publishes it once the tests pass.
+Then open <http://127.0.0.1:8777/KhudTaxBharo/>. It uses the same `ui/`, `api/`, `engine/` and `rules/` as the desktop app; `web/` holds only what differs. Pushing to `main` publishes it once the tests pass.
 
 ## Changing a tax rule
 
@@ -53,4 +53,4 @@ Then open <http://127.0.0.1:8777/TaxoraX/>. It uses the same `ui/`, `api/`, `eng
 - Words on screen are for someone filing for the first time. Say where a number is found and what to do next.
 - All tests should pass before you open a pull request.
 
-To check TaxoraX against your own 143(1) intimation, put a case in `tests/private/`. Git ignores that folder, so it stays on your computer. Copy the format from `tests/golden/ay2026-27/cases.json` and add `"period": "ay2026-27"`.
+To check KhudTaxBharo against your own 143(1) intimation, put a case in `tests/private/`. Git ignores that folder, so it stays on your computer. Copy the format from `tests/golden/ay2026-27/cases.json` and add `"period": "ay2026-27"`.

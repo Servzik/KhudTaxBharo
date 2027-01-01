@@ -43,7 +43,7 @@ def rebate_risk(result):
 def export_xlsx(data,result,regime):
     sheet=worksheet(data,result,regime); result=in_law(result,data.profile.period)
     wb=Workbook(); ws=wb.active; ws.title='Draft worksheet'
-    ws.append(['TAXORAX — DRAFT COMPUTATION WORKSHEET'])
+    ws.append(['KHUDTAXBHARO — DRAFT COMPUTATION WORKSHEET'])
     ws.append([safe_cell(sheet['title'])]); ws.append([sheet['notice']])
     ws.append(['Schedule','Field','INR','Rule reference','Status'])
     for row in sheet['rows']:
@@ -109,7 +109,7 @@ def export_pdf(data,result,regime):
     def para(s):
         clean=redact(s).translate(str.maketrans({'₹':'INR ','−':'-','→':'->','–':'-','—':'-','≤':'<=','≥':'>='}))
         return Paragraph(escape(clean),styles['BodyText'])
-    story=[Paragraph('TAXORAX · DRAFT',styles['Title']),para(sheet['title']),Spacer(1,10),para(sheet['notice']),Spacer(1,14)]
+    story=[Paragraph('KHUDTAXBHARO · DRAFT',styles['Title']),para(sheet['title']),Spacer(1,10),para(sheet['notice']),Spacer(1,14)]
     rows=[[para('Schedule'),para('Field'),para('Amount (INR)')]]
     for row in sheet['rows']: rows.append([para(row['schedule']),para(row['field']),para(f"{row['amount']:,.2f}")])
     table=Table(rows,colWidths=[82,285,120],repeatRows=1,hAlign='LEFT')
