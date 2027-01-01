@@ -88,8 +88,8 @@ def test_a_shared_link_shows_the_cover(site):
     from PIL import Image
     page = (site / 'index.html').read_text(encoding='utf-8')
     tag = lambda name: re.search(rf'<meta (?:property|name)="{name}" content="([^"]+)">', page)[1]
-    assert tag('og:image') == tag('twitter:image') == 'https://servzik.github.io/KhudTaxBharo/cover.jpg'
-    assert tag('og:url') == 'https://servzik.github.io/KhudTaxBharo/' and tag('twitter:card') == 'summary_large_image'
+    assert tag('og:image') == tag('twitter:image') == 'https://khudtaxbharo.github.io/cover.jpg'
+    assert tag('og:url') == 'https://khudtaxbharo.github.io/' and tag('twitter:card') == 'summary_large_image'
     assert (tag('og:image:width'), tag('og:image:height')) == ('1280', '640') and tag('og:image:alt')
     assert Image.open(site / 'cover.jpg').size == (1280, 640) and (site / 'cover.jpg').stat().st_size < 300_000
     assert tag('description') == tag('og:description') and 'worksheet' not in tag('description')
@@ -121,11 +121,15 @@ def test_guides_are_complete_and_follow_the_rules(site):
         assert '{{' not in page and '<script' not in page, g.name
         assert re.search(r'<title>[^<]{20,70}</title>', page) and re.search(r'name="description" content="[^"]{60,200}"', page), g.name
         assert page.count('<h1') == 1 and 'not a tax adviser' in page and 150 < len(words(page).split()) < 600, g.name
-        assert f'https://servzik.github.io/KhudTaxBharo/guides/{g.name}' in sitemap
+        assert f'https://khudtaxbharo.github.io/guides/{g.name}' in sitemap
         for link in re.findall(r'href="([^"#:]+?)(?:\?[^"]*)?"', page):
             assert (g.parent / link).resolve().exists(), (g.name, link)
     revise = (site / 'guides' / 'revise-itr.html').read_text(encoding='utf-8')
     assert '31 March 2027' in revise and '₹1,000' in revise and '₹5,00,000' in revise      # filled in from the approved rules
+
+
+def test_search_engines_find_the_site_map(site):
+    assert 'Sitemap: https://khudtaxbharo.github.io/sitemap.xml' in (site / 'robots.txt').read_text(encoding='utf-8')
 
 
 def test_ai_tools_get_a_plain_summary(site):
