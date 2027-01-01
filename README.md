@@ -43,10 +43,34 @@ TaxoraX is free, with no account, no ads and no tracking. It works on computers 
 
 ## How it works
 
-1. **Your details.** Answer one kind of income at a time, or let it read your Form 16, AIS and any broker's report. **Your tax so far** updates as you type, and every amount tells you where to find it.
-2. **Your estimate.** See what you pay or get back, line by line. It compares the old and new regimes, lists what is left to do, and suggests legal ways to save tax.
-3. **File it.** Copy each value in the order the portal asks for it, up to e-verification. A simple ITR-1 can also be opened in the department's own filing tool, which saves most of the typing.
-4. **Check my return.** Already filed, or got a tax notice? Open your ITR or the 143(1) notice to see what changed, why, and what to do next.
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/questions.jpg" alt="The salary question, with the tax so far shown beside it">
+<h3>1. Your details</h3>
+Answer one kind of income at a time, or let it read your Form 16, AIS and any broker's report. <b>Your tax so far</b> updates as you type, and every amount tells you where to find it.
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/estimate.jpg" alt="The estimate, showing a refund and how it was worked out">
+<h3>2. Your estimate</h3>
+See what you pay or get back, with the working line by line. It compares the old and new regimes, lists what is left to do, and suggests legal ways to save tax.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/file-it.jpg" alt="The filing guide, with a copy button beside each portal value">
+<h3>3. File it</h3>
+Copy each value in the order the portal asks for it, and tick off the steps up to e-verification. Sales from your broker and exchange reports are listed the way the portal wants them. A simple ITR-1 can also be opened in the department's own filing tool, which saves most of the typing.
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/check.jpg" alt="A tax notice explained, with what was filed next to what the department worked out">
+<h3>4. Check my return</h3>
+Already filed, or got a tax notice? Open your ITR or the 143(1) notice to see what changed, why, and what to do next.
+</td>
+</tr>
+</table>
+
+<p align="center"><sub>All pictures use made-up figures.</sub></p>
 
 ## Get started
 
