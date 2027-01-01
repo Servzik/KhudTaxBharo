@@ -50,13 +50,17 @@
     baseModal('Tax rules', `<p>Rules for <strong>${esc(info.label)}</strong> · version ${esc(info.version)} · last reviewed ${esc(info.last_source_review || '')}.</p><p>The online version always uses the latest published rules, so there is nothing to update here.</p><p class="field-note">To apply a change yourself before it is published, use the <a href="https://github.com/Servzik/KhudTaxBharo/releases/latest" target="_blank" rel="noopener noreferrer">desktop version</a>.</p><button class="btn primary" data-action="close">Got it</button>`);
   };
 
+  const about = document.querySelector('.boot-intro');      // the part of the first page that search engines read, kept at the end of the home page
   const baseRender = render;
   render = function () {
+    const was = state.data && window.KHUDTAXBHARO_ONLINE.before();
     baseRender();
+    if (about && document.querySelector('.hero')) document.querySelector('.site-foot')?.before(about);
     document.querySelectorAll('[data-place]').forEach(box => {
       for (const node of box.childNodes) if (node.nodeType === Node.TEXT_NODE) node.nodeValue = here(node.nodeValue);
     });
     document.querySelector('.made-by')?.insertAdjacentHTML('beforeend', ' <a href="https://github.com/Servzik/KhudTaxBharo/releases/latest" target="_blank" rel="noopener noreferrer">Desktop version</a>');
+    if (was) window.KHUDTAXBHARO_ONLINE.after(was);
     if (state.session?.unlocked && read().changed && screen !== 'questions') {
       document.querySelector('#notices')?.insertAdjacentHTML('afterbegin', `<div class="backup-bar" role="status"><span><strong>Your return is saved only in this browser.</strong> ${losing}</span><button class="btn compact" type="button" data-action="backup">Download backup</button></div>`);
     }

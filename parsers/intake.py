@@ -5,8 +5,6 @@ from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 import csv, json, re, zipfile
 
-import pdfplumber
-from openpyxl import load_workbook
 from engine.catalog import FIELDS, SIGNED
 from engine.models import Entry, Evidence
 
@@ -94,6 +92,7 @@ def parse_file(filename,body,password=''):
         entries=parse_rows(csv.DictReader(StringIO(text),delimiter='\t' if suffix=='.tsv' else ','),filename,digest)
         adapter='canonical-table-v1'
     elif suffix=='.xlsx':
+        from openpyxl import load_workbook
         try:
             with zipfile.ZipFile(BytesIO(body)) as z:
                 if sum(x.file_size for x in z.infolist())>60*1024*1024: raise ParseFailure('Workbook expands beyond the safe intake limit.')
@@ -115,6 +114,7 @@ def parse_file(filename,body,password=''):
     elif suffix=='.json':
         entries,warnings=parse_json(body,filename,digest); adapter='canonical-json-v1'
     elif suffix=='.pdf':
+        import pdfplumber      # here, not at the top: the online edition downloads it after the page has opened
         try:
             with pdfplumber.open(BytesIO(body),password=password or None) as pdf:
                 if len(pdf.pages)>200: raise ParseFailure('PDF has more than 200 pages; split it first.')

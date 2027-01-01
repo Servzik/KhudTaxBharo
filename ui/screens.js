@@ -244,6 +244,13 @@ function welcomeView() {
   </div>${footer()}`;
 }
 
+// The tax on a salary alone. tools/build_web.py uses it too, for the home page that is shown before the engine is there.
+function quickOut(p) {
+  const n = p.result.regimes.new, line = id => Number(n.trace.find(x => x.id === id)?.amount || 0), rebate = line('rebate');
+  const rows = [['Taxable, after standard deduction', n.total_income], ['Tax at slab rates', line('normal_tax')], ...(rebate ? [['Rebate', -Math.abs(rebate)]] : []), ...(line('surcharge') ? [['Surcharge', line('surcharge')]] : []), ['Health and education cess', line('cess')]];
+  return `<dl>${rows.map(([l, a]) => `<div><dt>${l}</dt><dd>${signed(Number(a))}</dd></div>`).join('')}<div class="total"><dt>Tax for the year</dt><dd>${inr(n.annual_tax)}</dd></div></dl>`;
+}
+
 function bindWelcome() {
   const form = document.querySelector('#quick');
   if (!form) return;
@@ -255,9 +262,7 @@ function bindWelcome() {
     try {
       const p = await json('/api/preview', { method: 'POST', body: JSON.stringify({ profile: { id: DRAFT, period: state.data.profile.period, residency: 'ROR', residency_confirmed: true, business_mode: 'none', foreign_assets: false, income_types: [] }, entries: [{ category: 'salary', amount: String(v), evidence: { confirmed: true } }] }) });
       if (mine !== run) return;
-      const n = p.result.regimes.new, line = id => Number(n.trace.find(x => x.id === id)?.amount || 0), tax = line('normal_tax'), rebate = line('rebate');
-      const rows = [['Taxable, after standard deduction', n.total_income], ['Tax at slab rates', tax], ...(rebate ? [['Rebate', -Math.abs(rebate)]] : []), ...(line('surcharge') ? [['Surcharge', line('surcharge')]] : []), ['Health and education cess', line('cess')]];
-      out.innerHTML = `<dl>${rows.map(([l, a]) => `<div><dt>${l}</dt><dd>${signed(Number(a))}</dd></div>`).join('')}<div class="total"><dt>Tax for the year</dt><dd>${inr(n.annual_tax)}</dd></div></dl>`;
+      out.innerHTML = quickOut(p);
     } catch (e) { if (mine === run) out.innerHTML = `<p>${esc(e.message)}</p>`; }
   };
   box.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(work, 300); });
