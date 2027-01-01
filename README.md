@@ -15,7 +15,7 @@ Or download it: [Windows](https://github.com/Servzik/TaxoraX/releases/latest/dow
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-256b5b.svg)](LICENSE)
 ![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-256b5b.svg)
 
-[How it works](#how-it-works) · [Get started](#get-started) · [What it covers](#what-it-covers) · [Privacy](#privacy) · [Accuracy](#how-the-numbers-are-checked) · [Developers](#for-developers)
+[Why TaxoraX](#why-taxorax) · [How it works](#how-it-works) · [Get started](#get-started) · [What it covers](#what-it-covers) · [Privacy](#privacy) · [Accuracy](#how-the-numbers-are-checked) · [Developers](#for-developers)
 
 ![The TaxoraX home page, working out the tax on a ₹15 lakh salary](docs/images/home.jpg)
 
@@ -26,6 +26,34 @@ TaxoraX is free, with no account, no ads and no tracking. It works on computers 
 > [!IMPORTANT]
 > TaxoraX is a helper, not a tax adviser. It is not connected to or approved by the Income Tax Department. Compare its figures with the portal before you file, and ask a chartered accountant about anything unusual.
 
+## Why TaxoraX
+
+<table>
+<tr>
+<td width="55%" valign="middle">
+<img src="docs/images/any-broker.jpg" alt="A broker's file TaxoraX has never seen, with each column already matched: buy date, sell date, cost, sale value and gain">
+</td>
+<td width="45%" valign="middle">
+<h3>Bring a report from any broker</h3>
+Groww, Zerodha, INDmoney, Lemonn and CoinSwitch files are read straight away. <b>For any other broker, add the Excel or CSV file.</b> TaxoraX guesses which column is which, you check it, and it adds up every sale: short term, long term, intraday, F&amp;O, crypto and dividends.
+<br><br>
+If the total doesn't match the file's own, nothing is filled in, and it tells you why.
+</td>
+</tr>
+</table>
+
+| | |
+|---|---|
+| **Private by design** | No account, no ads, no tracking. Your papers are read on your own device and your figures never leave it. |
+| **Free for everyone** | No paid plan and no locked features. F&O, crypto, foreign shares, freelance and NRI returns are all included. |
+| **Shows its working** | Open any line of the tax to see how it was worked out and the rule behind it. |
+| **Finds the lower tax the law allows** | It compares the old and new regimes, puts your losses where they save the most, and picks the cheaper of the two methods for each older property you sold. |
+| **Explains tax notices** | Open a 143(1) notice to see what the department changed, why, and what to do next. |
+| **Tells you when it isn't sure** | Where the law can be read in two ways, it says so and shows what the difference could cost you. Where it can't work something out, it tells you plainly. |
+| **Guides you to the finish** | Copy each value in the portal's own order, with the dates, late fees and interest that apply to you. |
+| **Ready for the new Act** | The Income-tax Act, 2025 is in, with the new section and form numbers shown beside the old ones. |
+| **Open and tested** | All the code is here to read. Over 750 automatic checks run on Windows, Mac and Linux. |
+
 ## How it works
 
 <table>
@@ -33,7 +61,7 @@ TaxoraX is free, with no account, no ads and no tracking. It works on computers 
 <td width="50%" valign="top">
 <img src="docs/images/questions.jpg" alt="The salary question, with the tax so far shown beside it">
 <h3>1. Your details</h3>
-Answer one kind of income at a time, or let it read your Form 16, AIS and broker reports. <b>Your tax so far</b> updates as you type, and every amount tells you where to find it.
+Answer one kind of income at a time, or let it read your Form 16, AIS and any broker's report. <b>Your tax so far</b> updates as you type, and every amount tells you where to find it.
 </td>
 <td width="50%" valign="top">
 <img src="docs/images/estimate.jpg" alt="The estimate, showing a refund and how it was worked out">
