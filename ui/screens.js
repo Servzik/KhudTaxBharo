@@ -91,8 +91,8 @@ openNewProfile = async function () {
 openVault = function () {
   const has = state.session.exists, saving = draftStarted();
   const title = saving ? 'Save your return' : has ? 'Open my returns' : 'Set a passphrase';
-  const intro = has ? `Enter your passphrase${saving ? ' and this return is added to the ones you have saved' : ''}.`
-    : 'Your return is locked with a passphrase that only you know. You need it each time you open KhudTaxBharo on this device.';
+  const intro = has ? saving ? 'Enter your passphrase, and this return is added to the ones you have saved.' : 'Enter your passphrase. It opens all the returns you have saved.'
+    : 'Your returns are locked with one passphrase that only you know. Every return you save on this device opens with it, so you need only one.';
   modal(title, `<p>${intro}</p><form id="vault-form">
    ${saving ? input('return_name', 'Name this return', 'My return', 'text', 'Useful if you also do a family member’s return.', 'required maxlength="80"') : ''}
    ${input('passphrase', 'Passphrase', '', 'password', has ? '' : 'At least 12 characters. Four unrelated words are easy to remember and hard to guess.', `required autocomplete="${has ? 'current-password' : 'new-password'}" minlength="${has ? 1 : 12}"`)}
@@ -133,7 +133,7 @@ vaultSubmit = async function (event) {
 manageReturns = function () {
   const open = state.session.unlocked, has = state.session.exists;
   modal('My returns', `${draftStarted() ? '<div class="next-question"><span><strong>The return you are working on is not saved.</strong> Save it first. Then you can start another one here.</span><button class="btn compact" data-action="vault">Save it</button></div>' : ''}
-   ${open ? `<p class="muted">One return for each person and year.</p><div class="record-list">${state.returns.map(p => `<div><span><strong>${esc(p.name)}</strong><small>${esc((state.session.years || []).find(y => y.id === p.period)?.year_line || p.period)}</small></span>${p.id === state.data.profile.id ? '<span class="tag green">Open now</span>' : `<button class="btn compact" data-guide="load" data-id="${esc(p.id)}">Open</button>`}</div>`).join('')}</div>
+   ${open ? `<p class="muted">${state.returns.length ? 'One return for each person and year. Your one passphrase opens them all.' : 'You have no saved returns.'}</p><div class="record-list">${state.returns.map(p => `<div><span><strong>${esc(p.name)}</strong><small>${esc((state.session.years || []).find(y => y.id === p.period)?.year_line || p.period)}</small></span>${p.id === state.data.profile.id ? '<span class="tag green">Open now</span>' : `<button class="btn compact" data-guide="load" data-id="${esc(p.id)}">Open</button>`}</div>`).join('')}</div>
      ${isSample(state.data.profile.id) || isDraft() ? '' : `<p class="open-return">${esc(state.data.profile.name)}: <button class="text-button" data-guide="rename">Rename</button> <button class="text-button" data-guide="delete-return">Delete</button></p>`}
      <div class="form-actions"><button class="btn primary" data-action="new-profile">New return</button></div>
      <div class="gentle-note"><strong>Keep a backup.</strong> It is one locked file with all your returns. To use it on another computer or browser, choose <b>Save</b> or <b>My returns</b> there, then <b>I have a backup</b>, and enter the same passphrase.<br><button class="btn compact" data-action="backup">Download a backup</button></div>`
@@ -153,13 +153,14 @@ function renameReturn() {
 
 function deleteReturn() {
   const name = state.data.profile.name;
-  modal('Delete this return?', `<p><strong>${esc(name)}</strong> and everything in it will be removed from this device. This cannot be undone, except from a backup.</p><form>${input('name', `Type ${esc(name)} to delete it`, '', 'text', '', 'required autocomplete="off"')}<div class="form-actions"><button type="button" class="btn" data-action="close">Keep it</button><button class="btn danger">Delete it</button></div></form>`);
+  modal('Delete this return?', `<p><strong>${esc(name)}</strong> and everything in it will be removed from this device. This cannot be undone, except from a backup.</p>${state.returns.length === 1 ? '<p>It is your only saved return, so your passphrase goes too. You choose a new one the next time you save.</p>' : ''}<form>${input('name', `Type ${esc(name)} to delete it`, '', 'text', '', 'required autocomplete="off"')}<div class="form-actions"><button type="button" class="btn" data-action="close">Keep it</button><button class="btn danger">Delete it</button></div></form>`);
   dialog.querySelector('form').addEventListener('submit', async e => { e.preventDefault(); await dialogTask(async () => {
     const typed = new FormData(e.target).get('name').trim();
     if (typed !== name) throw Error('That is not the same name.');
-    await json('/api/returns/' + state.data.profile.id, { method: 'DELETE', body: JSON.stringify({ name }) });
-    await refreshReturns(); dialog.close(); screen = 'home';
-    await loadReturn(state.returns[0]?.id || 'demo-simple'); notice('Deleted.');
+    const { last } = await json('/api/returns/' + state.data.profile.id, { method: 'DELETE', body: JSON.stringify({ name }) });
+    if (last) { state.session.exists = state.session.unlocked = false; forgetReturn(); } else await refreshReturns();
+    dialog.close(); screen = 'home';
+    await loadReturn(state.returns[0]?.id || 'demo-simple'); notice(last ? 'Deleted, and your passphrase with it.' : 'Deleted.');
   }); });
 }
 const exampleButtons = () => `<div class="action-group"><button class="btn" data-guide="load" data-id="demo-salary">Salaried, ₹12 lakh</button><button class="btn" data-guide="load" data-id="demo-simple">Freelancer earning ₹14 lakh</button><button class="btn" data-guide="load" data-id="demo">Freelancer with investments</button></div>`;
