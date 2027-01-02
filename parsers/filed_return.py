@@ -11,7 +11,6 @@ from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
 
-import pdfplumber
 
 from .intake import MAX_BYTES, ParseFailure
 from .portal import at
@@ -149,6 +148,7 @@ def _lines(page):
 
 
 def _read_pdf(body, password):
+    import pdfplumber      # here, not at the top: the online edition downloads it after the page has opened
     try:
         with pdfplumber.open(BytesIO(body), password=password or '') as pdf:
             if len(pdf.pages) > 300:

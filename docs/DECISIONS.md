@@ -2,6 +2,7 @@
 
 - **Local only.** Tax data never goes to a server. The desktop app listens on `127.0.0.1`, and saved returns stay in an encrypted vault.
 - **Online without a server.** The online version runs the same Python code in the browser through Pyodide, so there is one tax engine, not two. The vault file is the same too, and moves between versions as a backup. A hosted database was rejected: it would hold other people's tax records.
+- **The page first, the engine after.** `tools/build_web.py` draws the home page with the app's own code and puts it in `index.html`, so it shows before Python is there. `web/boot.js` keeps what a person types and presses until then. `web/engine.js` starts with only what the home page needs; heavy libraries are imported inside the functions that use them, never at the top of a file, or the start would need them again.
 - **Rules are data.** Rates, limits and dates live in `rules/`, one pack per year, with sources and effective dates. Old packs are kept, so an old return can always be recalculated.
 - **Approval is tied to content.** A pack counts as approved only while its files are byte-for-byte what was approved. Any edit returns it to unapproved.
 - **Python calculates, the browser displays.** All money uses `Decimal`.

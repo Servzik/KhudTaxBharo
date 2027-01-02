@@ -1,6 +1,8 @@
 """Online edition: the in-page bridge answers like the server, and the built page keeps its promises."""
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -195,3 +197,80 @@ def test_the_stamp_makes_no_official_claim():
     assert not re.search(r'caps\("[^"]*(INDIA|REVENUE|BHARAT|GOVT)', drawing)
     card = (ROOT / 'ui' / 'screens.js').read_text(encoding='utf-8')
     assert 'your proof of filing is the acknowledgement (ITR-V) from the portal' in card
+
+
+
+def test_every_library_is_in_exactly_one_part():
+    """engine.js downloads the libraries in parts. One that is in no part would be missing only when somebody needs it."""
+    from tools.build_web import LOCK, UNUSED, norm
+    parts = {k: re.findall(r"'([^']+)'", v) for k, v in re.findall(r'^  (\w+): \[(.*?)\],$', (ROOT / 'web' / 'engine.js').read_text(encoding='utf-8'), re.M)}
+    assert list(parts) == ['start', 'save', 'read', 'write']
+    packages, covered = {norm(k): [norm(d) for d in p['depends']] for k, p in json.loads(LOCK.read_text(encoding='utf-8'))['lock']['packages'].items()}, set()
+    def add(name):
+        if name not in covered and name not in UNUSED:
+            covered.add(name)
+            for d in packages[name]:
+                add(d)
+    for names in parts.values():
+        assert not covered & set(names)
+        for name in names:
+            add(name)
+    assert covered == set(packages) - UNUSED
+
+
+def test_the_pdf_reader_works_without_the_tables_it_leaves_out(tmp_path):
+    """The online edition drops the Chinese, Japanese and Korean tables. Form 16, AIS and the notice must still read the same."""
+    import zipfile as z, pdfminer
+    from tools.build_web import without_cjk
+    folder = Path(pdfminer.__file__).parent
+    with z.ZipFile(tmp_path / 'full.whl', 'w') as w:
+        for f in folder.rglob('*'):
+            if f.is_file() and '__pycache__' not in f.parts:
+                w.write(f, 'pdfminer/' + f.relative_to(folder).as_posix())
+    small = tmp_path / 'small.whl'
+    small.write_bytes(without_cjk((tmp_path / 'full.whl').read_bytes()))
+    assert small.stat().st_size < 400_000 < (tmp_path / 'full.whl').stat().st_size
+    read = "import sys; sys.path[:0]=[sys.argv[1], *sys.argv[2].split('|')]; import pdfplumber, pdfminer, io; from pathlib import Path; assert 'small' not in sys.argv[1] or 'small' in pdfminer.__file__; exec(chr(10).join(['def text(f):','  try: return [p.extract_text() for p in pdfplumber.open(f).pages]','  except Exception as e: return type(e).__name__'])); print([(f.name, text(f)) for d in sys.argv[3:] for f in sorted(Path(d).rglob('*.pdf'))])"
+    full, trimmed = (subprocess.run([sys.executable, '-c', read, first, '', str(ROOT / 'examples'), str(ROOT / 'tests' / 'fixtures')], capture_output=True, text=True, encoding='utf-8', errors='replace', env={**os.environ, 'PYTHONIOENCODING': 'utf-8'}, timeout=90) for first in (str(ROOT), str(small)))
+    assert full.returncode == trimmed.returncode == 0, trimmed.stderr[-600:]
+    assert full.stdout == trimmed.stdout and len(full.stdout) > 2000
+
+
+@pytest.mark.skipif(not shutil.which('node'), reason='needs Node.js')
+def test_the_home_page_is_there_before_the_engine(site):
+    page = (site / 'index.html').read_text(encoding='utf-8')
+    app = page[page.index('<div id="app"'):page.index('<template id="home-returning">')]
+    assert 'Do your own income-tax return' in app and 'data-guide="start"' in app and 'id="quick-salary"' in app
+    assert '₹97,500' in app and 'Free, with no account. Your figures stay in this browser.' in app      # worked out by the real engine when the site is built
+    assert 'undefined' not in app and '[object' not in app and 'NaN' not in app and 'days left' not in app
+    assert 'Open my returns' in page[page.index('<template id="home-returning">'):page.index('</template>')]
+    assert 'token' not in app.lower() and re.search(r'data-until="\d{4}-\d\d-\d\d"', app)
+    assert len(page) < 40_000
+
+
+LIGHT_START = r"""
+import json, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+class Later:      # as in the browser, where these arrive a little after the page
+    def find_spec(self, name, path=None, target=None):
+        if name.split('.')[0] in {'pdfplumber', 'pdfminer', 'openpyxl', 'reportlab', 'xlrd', 'msoffcrypto', 'olefile', 'PIL', 'cryptography', 'charset_normalizer'}: raise ModuleNotFoundError('not here yet: ' + name)
+sys.meta_path.insert(0, Later())
+from fastapi.testclient import TestClient
+from api.app import create_app
+c = TestClient(create_app(Path(sys.argv[2])), base_url='http://127.0.0.1')
+s = c.get('/api/session').json(); c.headers['X-ITR-Token'] = s['token']
+body = {'profile': {'id': 'draft', 'period': s['suggested']}, 'entries': [{'category': 'salary', 'amount': '1500000', 'evidence': {'confirmed': True}}]}
+first = c.post('/api/preview', json=body)
+out = {'returns': c.get('/api/returns').status_code, 'demo': c.get('/api/returns/demo-simple').status_code, 'preview': first.status_code, 'tax': first.json()['result']['regimes']['new']['annual_tax'],
+       'guided': c.post('/api/guided/apply', json={'data': first.json()['data'], 'step': 'salary', 'values': {'salary': '1800000'}}).status_code, 'rules': c.get('/api/rules/' + s['suggested']).status_code}
+print(json.dumps(out))
+"""
+
+
+def test_the_first_minute_needs_none_of_the_heavy_parts(tmp_path):
+    """The online edition downloads the document readers, the PDF writer and the encryption after the page is in use."""
+    done = subprocess.run([sys.executable, '-c', LIGHT_START, str(ROOT), str(tmp_path / 'local.vault')], capture_output=True, text=True, encoding='utf-8', timeout=60)
+    assert done.returncode == 0, done.stderr[-800:]
+    out = json.loads(done.stdout.strip().splitlines()[-1])
+    assert out.pop('tax') == '97500' and out.pop('returns') == 423 and set(out.values()) == {200}, out      # 423: nothing is unlocked yet

@@ -14,7 +14,6 @@ from hashlib import sha256
 from io import BytesIO
 import re
 
-import pdfplumber
 
 from .intake import MAX_BYTES, ParseFailure
 
@@ -52,6 +51,7 @@ def read_lines(body: bytes, password: str = ''):
         raise ParseFailure('The file is larger than 15 MB.')
     if not body.startswith(b'%PDF'):
         raise ParseFailure('Please choose the PDF file itself (Form 16 from your employer, or AIS downloaded from the portal).')
+    import pdfplumber      # here, not at the top: the online edition downloads it after the page has opened
     try:
         with pdfplumber.open(BytesIO(body), password=password or '') as pdf:
             if len(pdf.pages) > 300:

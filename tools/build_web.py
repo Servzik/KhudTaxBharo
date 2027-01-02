@@ -17,7 +17,9 @@ from datetime import date
 from decimal import Decimal
 import re
 import shutil
+import subprocess
 import sys
+import tempfile
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -85,21 +87,43 @@ def update_lock():
     print(f'{LOCK.relative_to(ROOT)}: {len(files)} files, {len(packages)} packages')
 
 
+UNUSED = {'httpx', 'jinja2', 'markupsafe'}      # fastapi lists them for features this app does not have
+
+
+def without_cjk(wheel):
+    """The PDF reader without its character tables for Chinese, Japanese and Korean: 6.4 of its 6.6 MB. A PDF that asks for one is read without it."""
+    source, buffer = zipfile.ZipFile(io.BytesIO(wheel)), io.BytesIO()
+    with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for entry in source.infolist():
+            if not (entry.filename.startswith('pdfminer/cmap/') and entry.filename.endswith('.gz')):
+                info = zipfile.ZipInfo(entry.filename, (2026, 1, 1, 0, 0, 0))
+                info.compress_type = zipfile.ZIP_DEFLATED
+                z.writestr(info, source.read(entry))
+    return buffer.getvalue()
+
+
 def runtime(target):
     lock = json.loads(LOCK.read_text(encoding='utf-8'))
+    packages = {k: {**p, 'depends': [d for d in p['depends'] if norm(d) not in UNUSED]} for k, p in lock['lock']['packages'].items() if norm(k) not in UNUSED}
+    by_file, needed = {p['file_name']: p for p in packages.values()}, {p['file_name'] for p in packages.values()} | set(CORE)
     CACHE.mkdir(parents=True, exist_ok=True)
     target.mkdir(parents=True)
     total = 0
     for f in lock['files']:
+        if f['file'] not in needed:
+            continue
         cached = CACHE / f"{f['sha256'][:12]}-{f['file']}"
         data = cached.read_bytes() if cached.exists() else fetch(f['url'])
         if sha(data) != f['sha256']:
             raise SystemExit(f"{f['file']} does not match its recorded fingerprint. Nothing was built.")
         if not cached.exists():
             cached.write_bytes(data)
+        if f['file'].startswith('pdfminer'):
+            data = without_cjk(data)
+            by_file[f['file']]['sha256'] = sha(data)
         (target / f['file']).write_bytes(data)
         total += len(data)
-    (target / 'pyodide-lock.json').write_text(json.dumps(lock['lock']), encoding='utf-8')
+    (target / 'pyodide-lock.json').write_text(json.dumps({**lock['lock'], 'packages': packages}), encoding='utf-8')
     return total
 
 
@@ -126,8 +150,9 @@ def replace(text, old, new, count=1):
     return text.replace(old, new)
 
 
-# Read by search engines and by people while the app loads. The app replaces it when it is ready.
-INTRO = """<section class="boot-intro"><h2>Do your own Indian income-tax return, free</h2>
+# Read by search engines and AI tools, which do not run the app. It stays at the end of the home page.
+LOADING = '<p id="boot-text">Getting the tax engine ready…</p><div class="boot-bar"><i></i></div><p class="boot-note">It downloads once, on the first visit. Then it carries on by itself.</p>'
+INTRO = """<details class="boot-intro quiet-details"><summary>More about KhudTaxBharo, and short tax guides</summary><h2>Do your own Indian income-tax return, free</h2>
 <p>KhudTaxBharo is a free, open-source app for filing your own Indian income-tax return (ITR). Answer plain questions and see the tax you owe or get back, line by line. Then copy each figure to the Income Tax portal, in the order it asks.</p>
 <ul><li><strong>Private:</strong> no account, no ads and no tracking. Your papers are read on your own device.</li>
 <li><strong>Reads your papers:</strong> Form 16, AIS, and tax reports from Groww, Zerodha, INDmoney, Lemonn, CoinSwitch or any other broker.</li>
@@ -180,6 +205,35 @@ def build_guides(out, version):
     return found
 
 
+def home_page(static):
+    """The home page as the app itself draws it, so it is on screen before the tax engine is. None without Node.js."""
+    node = shutil.which('node')
+    if not node:
+        print('Node.js was not found: the page will show a loading screen first.')
+        return None
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from fastapi.testclient import TestClient
+    from api.app import create_app
+    from api.rules import load_pack
+    with tempfile.TemporaryDirectory() as folder, TestClient(create_app(Path(folder) / 'none.vault'), base_url='http://127.0.0.1') as client:
+        session = client.get('/api/session').json()
+        client.headers['X-ITR-Token'] = session['token']
+        home = client.get('/api/returns/demo-simple').json()
+        tax = client.post('/api/preview', json={'profile': {'id': 'draft', 'period': session['suggested'], 'residency': 'ROR', 'residency_confirmed': True, 'business_mode': 'none', 'foreign_assets': False, 'income_types': []},
+                                                'entries': [{'category': 'salary', 'amount': '1500000', 'evidence': {'confirmed': True}}]}).json()
+    given = {'folder': str(static), 'scripts': ['app.js', 'guided.js', 'scenes.js', 'support.js', 'explain.js', 'screens.js'], 'session': session, 'home': home, 'tax': tax}
+    done = subprocess.run([node, str(WEB / 'home.js')], input=json.dumps(given), capture_output=True, text=True, encoding='utf-8', timeout=60)
+    if done.returncode:
+        raise SystemExit('The home page could not be drawn:\n' + done.stderr[-1500:])
+    drawn = json.loads(done.stdout)
+    actions = re.compile(r'(<div class="hero-actions">)(.*?)(</div>)', re.S)
+    page = re.sub(r'<footer.*?</footer>', '', drawn['first'], flags=re.S)      # its links go to other sites, and the page itself promises not to
+    page = replace(page, '<div id="quick-out" aria-live="polite"></div>', f'<div id="quick-out" aria-live="polite">{drawn["tax"]}</div>')
+    page = re.sub(r'on this (?:computer|device)', 'in this browser', page)
+    return {'page': page, 'returning': actions.search(drawn['returning'])[2], 'until': load_pack(session['suggested'])['rules']['belated_end']['value']}
+
+
 def build(out=OUT, with_runtime=True):
     if out.exists():
         shutil.rmtree(out)
@@ -222,12 +276,20 @@ def build(out=OUT, with_runtime=True):
     page = replace(page, '</title>', '</title>\n' + '\n'.join(f'  <meta {kind}="{name}" content="{text}">' for kind, name, text in card))
     shutil.copy(ROOT / 'docs' / 'images' / 'cover.jpg', out / 'cover.jpg')
     guides = build_guides(out, version)
+    about = INTRO + '<h3>Guides</h3><ul>' + ''.join(f'<li><a href="guides/{g}.html">{t}</a></li>' for g, t, _ in guides) + '</ul></details>'
     facts = {'@context': 'https://schema.org', '@type': 'SoftwareApplication', 'name': 'KhudTaxBharo', 'url': SITE, 'description': about, 'applicationCategory': 'FinanceApplication',
              'operatingSystem': 'Web, Windows, macOS, Linux', 'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'INR'}, 'license': 'https://www.gnu.org/licenses/agpl-3.0.html',
              'sameAs': ['https://github.com/Servzik/KhudTaxBharo'], 'image': SITE + 'cover.jpg', 'inLanguage': 'en-IN', 'areaServed': 'IN'}
     page = replace(page, '</head>', '  <script type="application/ld+json">' + json.dumps(facts, ensure_ascii=False).replace('<', '\\u003c') + '</script>\n</head>')
     page = replace(page, '</head>', f'  <link rel="stylesheet" href="static/online.css?v={version}">\n  <script src="static/online.js?v={version}" defer></script>\n</head>')
-    page = replace(page, '<p>Opening your local workspace…</p>', '<p id="boot-text">Getting KhudTaxBharo ready in your browser…</p><div class="boot-bar"><i id="boot-bar"></i></div><p class="boot-note">The first visit downloads the tax engine. After that it opens faster.</p>' + INTRO + '<h2>Guides</h2><ul>' + ''.join(f'<li><a href="guides/{g}.html">{t}</a></li>' for g, t, _ in guides) + '</ul></section>')
+    page = replace(page, '<p>Opening your local workspace…</p>', LOADING + about)
+    home = home_page(static)
+    if home:
+        whole = re.search(r'<div id="app">.*?</main></div>', page, re.S)[0]
+        main = replace(home['page'], '</main>', about + '</main>')
+        page = replace(page, whole, f'<div id="app" data-until="{home["until"]}">{main}</div>\n  <template id="home-returning">{home["returning"]}</template>\n'
+                       f'  <div class="boot-line" aria-hidden="true"><i></i></div>\n  <div class="boot-wait" id="boot-wait" role="status" hidden><strong>One moment</strong>{LOADING}</div>')
+        page = replace(page, '<body>', '<body data-screen="home">')
     if '/static/' in page:
         raise SystemExit('A /static/ link was left in the page.')
     (out / 'index.html').write_text(page, encoding='utf-8', newline='\n')

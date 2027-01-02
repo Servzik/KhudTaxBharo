@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+**The online version opens much faster**
+- The home page is there at once. You can read it and type while the tax engine downloads behind it, and anything you press early is done as soon as it can be.
+- The first visit downloads about 15 MB instead of 22. The document readers, the encryption and the PDF writer arrive in the background.
+- If a part can't be downloaded, it says so, and you can try again without losing anything.
+
 ## 1.3.1
 
 **Easier to understand**

@@ -2,9 +2,7 @@
 from pathlib import Path
 from threading import RLock
 import base64, json, os
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
-from cryptography.exceptions import InvalidTag
+# The cryptography library is imported where it is used: the online edition downloads it after the page has opened.
 
 MAGIC=b'ITR-LOCAL-VAULT-v1\n'
 
@@ -22,6 +20,7 @@ class Vault:
 
     @staticmethod
     def derive(passphrase,salt):
+        from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
         return Scrypt(salt=salt,length=32,n=2**15,r=8,p=1).derive(passphrase.encode('utf-8'))
 
     def create(self,passphrase):
@@ -34,6 +33,8 @@ class Vault:
             self.save()
 
     def unlock(self,passphrase):
+        from cryptography.exceptions import InvalidTag
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
         with self.mutex:
             raw=self.path.read_bytes()
             if not raw.startswith(MAGIC) or len(raw)<len(MAGIC)+44: raise ValueError('Invalid vault format')
@@ -48,6 +49,7 @@ class Vault:
             self.key,self.salt,self.data=key,salt,data
 
     def save(self):
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
         with self.mutex:
             if not self.unlocked: raise ValueError('Vault is locked')
             self.path.parent.mkdir(parents=True,exist_ok=True)

@@ -78,7 +78,7 @@ Already filed, or got a tax notice? Open your ITR or the 143(1) notice to see wh
 
 ### In your browser
 
-Open **<https://khudtaxbharo.github.io/>**. There is nothing to install. The first visit downloads about 30 MB, so use Wi-Fi if you can. The tax engine then runs inside your browser, and your return and documents are never uploaded.
+Open **<https://khudtaxbharo.github.io/>**. There is nothing to install. The page opens at once, while the tax engine downloads behind it (about 15 MB, on the first visit). The engine then runs inside your browser, and your return and documents are never uploaded.
 
 ### On your computer
 

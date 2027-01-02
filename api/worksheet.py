@@ -1,12 +1,6 @@
 from decimal import Decimal
 from io import BytesIO
 from xml.sax.saxutils import escape
-from openpyxl import Workbook
-from openpyxl.styles import Font, PatternFill, Alignment
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-from reportlab.lib import colors
-from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.lib.pagesizes import A4
 from engine.period import info as period_info, law_text
 from .privacy import redact
 
@@ -41,6 +35,8 @@ def rebate_risk(result):
 
 
 def export_xlsx(data,result,regime):
+    from openpyxl import Workbook      # here, not at the top: the online edition downloads it later
+    from openpyxl.styles import Font, PatternFill, Alignment
     sheet=worksheet(data,result,regime); result=in_law(result,data.profile.period)
     wb=Workbook(); ws=wb.active; ws.title='Draft worksheet'
     ws.append(['KHUDTAXBHARO — DRAFT COMPUTATION WORKSHEET'])
@@ -103,6 +99,10 @@ def export_xlsx(data,result,regime):
 
 
 def export_pdf(data,result,regime):
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+    from reportlab.lib import colors
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.lib.pagesizes import A4
     sheet=worksheet(data,result,regime); result=in_law(result,data.profile.period); out=BytesIO()
     styles=getSampleStyleSheet()
     styles['BodyText'].fontSize=9; styles['BodyText'].leading=13

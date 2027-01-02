@@ -8,7 +8,6 @@ from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 
-import pdfplumber
 from pydantic import BaseModel, ConfigDict, Field
 from engine.models import Entry, Evidence
 from engine.catalog import FIELDS, SIGNED
@@ -70,6 +69,7 @@ def read_pages(filename, body, password=''):
         raise ParseFailure('Choose a non-empty file up to 15 MB.')
     suffix = Path(filename).suffix.lower()
     if suffix == '.pdf':
+        import pdfplumber      # here, not at the top: the online edition downloads it after the page has opened
         try:
             with pdfplumber.open(BytesIO(body), password=password or None) as pdf:
                 if len(pdf.pages)>40: raise ParseFailure('Local AI intake supports up to 40 pages. Split the document.')

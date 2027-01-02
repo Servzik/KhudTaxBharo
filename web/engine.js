@@ -26,7 +26,38 @@ async function store(mode, work) {
   } finally { db.close(); }
 }
 
-let bridge, queue = Promise.resolve();
+// What is downloaded when. The page needs only "start". The rest follows in this order while it is already in use.
+const PACKAGES = {
+  start: ['fastapi', 'pydantic', 'pyyaml'],
+  save: ['cryptography'],
+  read: ['pdfplumber', 'pdfminer-six', 'pillow', 'charset-normalizer', 'openpyxl', 'et-xmlfile', 'xlrd', 'msoffcrypto-tool', 'olefile'],
+  write: ['reportlab'],
+};
+const LATER = ['save', 'read', 'write'];
+// What a request needs beyond the start. One that is not listed waits for everything, so a new request can never run too early.
+// Returns, backups and the like need no entry of their own: they work only after /api/unlock, which waits for "save".
+const NEEDS = [
+  [/^\/api\/(session|preview|residency|check-return|draft-file|lock|backup|restore|wipe|returns|returns\/[^/]+|guided\/.+|rules\/.+|rules-update\/.+|examples\/.+)$/, []],
+  [/^\/api\/unlock$/, ['save']],
+];
+
+let py, bridge, queue = Promise.resolve();
+const loading = {}, here = new Set();
+
+function load(group) {
+  return loading[group] ??= py.loadPackage(PACKAGES[group], { messageCallback() {}, errorCallback() {} }).then(() => {
+    const got = Object.keys(py.loadedPackages).map(name => name.toLowerCase().replaceAll('_', '-'));      // "Pillow", "pydantic_core"
+    if (!PACKAGES[group].every(name => got.includes(name))) throw Error('Some of it was not downloaded.');
+    here.add(group);
+  }).catch(error => { loading[group] = undefined; throw error; });      // so that the next request tries again
+}
+// Resolves to false when a part cannot be downloaded.
+async function partsFor(path) {
+  const missing = (NEEDS.find(([pattern]) => pattern.test(path))?.[1] || LATER).filter(group => !here.has(group));
+  if (!missing.length) return true;
+  const slow = setTimeout(() => postMessage({ type: 'fetching', on: true }), 300);
+  try { for (const group of missing) await load(group); return true; } catch { return false; } finally { clearTimeout(slow); postMessage({ type: 'fetching', on: false }); }
+}
 
 async function begin() {
   let vault = null, storage = true;
@@ -35,10 +66,9 @@ async function begin() {
   say('Downloading the tax engine…', 0.1);
   const { loadPyodide } = await import(new URL('pyodide/pyodide.mjs', base).href);
   const appZip = fetch(new URL(`app.zip?v=${version}`, base)).then(r => { if (!r.ok) throw Error('The app could not be downloaded.'); return r.arrayBuffer(); });
-  const py = await loadPyodide({ indexURL: new URL('pyodide/', base).href });
-  say('Loading the document readers…', 0.45);
-  const lock = await (await fetch(new URL('pyodide/pyodide-lock.json', base))).json();
-  await py.loadPackage(Object.keys(lock.packages), { messageCallback() {} });
+  py = await loadPyodide({ indexURL: new URL('pyodide/', base).href });
+  say('Loading the tax engine…', 0.6);
+  await load('start');
   say('Loading the tax rules…', 0.8);
   py.unpackArchive(await appZip, 'zip', { extractDir: '/app' });
   py.runPython("import sys; sys.path.insert(0, '/app')");
@@ -48,11 +78,29 @@ async function begin() {
   postMessage({ type: 'ready', storage });
 }
 
-const started = begin().catch(error => { postMessage({ type: 'failed', detail: String(error?.message || error) }); throw error; });
+const failed = error => postMessage({ type: 'failed', detail: String(error?.message || error) });
+let up = false;
+// When Python itself cannot be downloaded, its loader may neither finish nor say so. So every download of the start is watched.
+const download = self.fetch.bind(self);
+self.fetch = async (...request) => {
+  try {
+    const response = await download(...request);
+    if (!response.ok && !up) failed(Error(`${response.status} ${new URL(response.url).pathname.split('/').pop()}`));
+    return response;
+  } catch (error) { if (!up) failed(error); throw error; }
+};
+const started = begin().then(() => { up = true; }, error => { failed(error); throw error; });
+
+// The rest, while the page is already in use. Someone who asked their browser for less data gets each part only when it is needed.
+started.then(async () => { if (!navigator.connection?.saveData) for (const group of LATER) await load(group).catch(() => {}); }, () => {});
 
 async function answer({ id, method, path, query, headers, body }) {
   try {
     await started;
+    if (!(await partsFor(path))) {
+      const detail = new TextEncoder().encode(JSON.stringify({ detail: 'This part of the app could not be downloaded. Check your internet connection and try again.' })).buffer;
+      return postMessage({ type: 'response', id, status: 503, headers: [['content-type', 'application/json']], body: detail }, [detail]);
+    }
     const result = await bridge.handle(method, path, query, headers, new Uint8Array(body));
     let [status, outHeaders, outBody] = result.toJs();
     result.destroy();
