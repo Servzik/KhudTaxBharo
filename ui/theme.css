@@ -224,8 +224,11 @@ td .help-button{min-width:28px;text-align:center}
 .examples{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-top:26px;border-top:1px solid var(--line)}
 .examples p{flex:1 1 260px;margin:0;color:var(--soft)}
 .site-foot{max-width:1240px;margin:auto;padding:22px 24px 34px;color:var(--soft);font-size:var(--s13);border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between}
-.site-foot a,.site-foot .text-button{display:inline-block;padding:4px 0;font-size:inherit}
-.made-by a+a{margin-left:14px}
+.site-foot a,.site-foot .text-button{display:inline-flex;align-items:center;gap:6px;padding:4px 0;font-size:inherit}
+.site-foot .ic{width:17px;height:17px;color:var(--brand);transition:transform .2s ease-out}
+.site-foot :is(a,button):hover .ic{transform:translateY(-2px) scale(1.12)}
+.made-by{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px}
+.made-by span{margin-right:-10px}
 .work .site-foot{margin-top:36px;padding-inline:0}
 
 /* ---------- home ---------- */
@@ -682,7 +685,7 @@ dialog::backdrop{background:#123f3499}
  .choice input,.check input,.source-choice input,.doc-table input[type=checkbox],.pf-tick,.fstep>input{width:24px;height:24px}
  .pf-row{grid-template-columns:26px minmax(0,1fr)!important}
  .where>summary{padding:11px 0}
- .site-foot .text-button,.site-foot a{min-height:44px;display:inline-flex;align-items:center}
+ .site-foot .text-button,.site-foot a{min-height:44px}
  .small,small,.pf-what small,.t-text small,.doc-text small,.source-choice small,.field small,.needs{font-size:var(--s14)}
 }
 @media (max-width:640px){

@@ -73,6 +73,16 @@ def test_a_device_that_asks_for_less_motion_gets_none():
         assert re.search(rf'function {name}\([^)]*\) {{\n  if \([^\n]*still\(\)', motion), name
 
 
+def test_every_link_in_the_foot_has_a_symbol():
+    screens = (ROOT / 'ui' / 'screens.js').read_text(encoding='utf-8')
+    foot = screens[screens.index('const footer = '):].split('\n')[0]
+    links = re.findall(r'(?:<button[^>]*>|<a [^>]*>|filedLink\()(.{0,24})', foot)
+    assert len(links) == 6 and all('ic(' in x for x in links), links
+    for name in re.findall(r"ic\('(\w+)'\)", foot):
+        assert re.search(rf'^  {name}: ', screens, re.M), name      # an unknown name would draw three dots
+    assert 'desktop' not in (ROOT / 'web' / 'online.js').read_text(encoding='utf-8').lower()      # the online version does not send people elsewhere
+
+
 def test_nothing_moves_for_ever():
     """Things that keep moving by themselves make some people dizzy. The rings rest until the mouse is over them."""
     assert 'infinite' not in CSS

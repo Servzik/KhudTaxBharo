@@ -7,6 +7,7 @@
 - It is printed in five inks that melt into each other, like a banknote, and each step has its own.
 - Your refund or tax to pay is larger, and is the one thing on the page with the full border.
 - Every question, button and figure is where it was.
+- The links at the foot of the page have symbols. The one to the desktop version is gone from there; the downloads are still on GitHub.
 
 **It moves when you do**
 - Type an amount and a coin flies to your tax slip, where the figures roll to their new value.

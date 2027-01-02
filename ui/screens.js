@@ -26,6 +26,11 @@ const ICONS = {
   file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M9 15l2 2 4-4"/>',
   doc: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 18v-6M9.5 14.5L12 12l2.5 2.5"/>',
   rules: '<path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-3 6a3 3 0 0 0 6 0zM19 8l-3 6a3 3 0 0 0 6 0z"/>',
+  told: '<path d="M4 4h16v12h-7l-5 4v-4H4z"/><path d="M8.5 10l2.5 2.5 4.5-5"/>',
+  heart: '<path d="M12 20S4 15.3 4 9.7A4.2 4.2 0 0 1 12 7.6 4.2 4.2 0 0 1 20 9.7C20 15.3 12 20 12 20z"/>',
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>',
+  code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15"/>',
+  licence: '<circle cx="12" cy="9" r="5.5"/><path d="M8.7 13.6L7.5 21l4.5-2.6 4.5 2.6-1.2-7.4"/><path d="M10 9l1.5 1.5L14.2 7.7"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/>',
@@ -498,7 +503,7 @@ document.addEventListener('visibilitychange', () => {
 // While questions are still open, a count of to-dos only repeats that. It shows once the answers are in.
 const leftToDo = () => state.guide.steps.every(k => k === 'finish' || state.data.guide.completed.includes(k)) ? (state.result?.actions || []).length : 0;
 
-const footer = () => `<footer class="site-foot"><span><button class="text-button" data-guide="rules">Tax rules and updates</button>${FILED_FORM ? ` ${filedLink('Tell us you filed', 'text-button')}` : ''}${SUPPORT.upi ? ' <button class="text-button" data-guide="support">Support KhudTaxBharo</button>' : ''}</span><span class="made-by">Developed by <a href="https://github.com/Servzik" target="_blank" rel="noopener noreferrer">Servzik</a> <a href="https://github.com/Servzik/KhudTaxBharo" target="_blank" rel="noopener noreferrer">Source code</a> <a href="https://github.com/Servzik/KhudTaxBharo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0</a></span></footer>`;
+const footer = () => `<footer class="site-foot"><span><button class="text-button" data-guide="rules">${ic('rules')}Tax rules and updates</button>${FILED_FORM ? ` ${filedLink(ic('told') + 'Tell us you filed', 'text-button')}` : ''}${SUPPORT.upi ? ' <button class="text-button" data-guide="support">' + ic('heart') + 'Support KhudTaxBharo</button>' : ''}</span><span class="made-by"><span>Developed by</span> <a href="https://github.com/Servzik" target="_blank" rel="noopener noreferrer">${ic('person')}Servzik</a> <a href="https://github.com/Servzik/KhudTaxBharo" target="_blank" rel="noopener noreferrer">${ic('code')}Source code</a> <a href="https://github.com/Servzik/KhudTaxBharo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">${ic('licence')}AGPL-3.0</a></span></footer>`;
 
 function topBar(sample) {
   const own = !sample && !isDraft();
