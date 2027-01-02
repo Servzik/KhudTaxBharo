@@ -51,6 +51,7 @@ window.KHUDTAXBHARO_ONLINE = { storage: true, onSaved: null };
   online.after = was => {
     if (shown) return;
     shown = true;
+    started();
     for (const type of ['click', 'submit', 'input']) window.removeEventListener(type, early, true);
     card.remove(); document.querySelector('.boot-line')?.remove();
     const box = el('quick-salary');
@@ -62,7 +63,7 @@ window.KHUDTAXBHARO_ONLINE = { storage: true, onSaved: null };
   };
 
   function stop(title, text) {
-    shown = true; card?.remove();
+    shown = true; card?.remove(); document.querySelector('.boot-line')?.remove();
     const main = document.createElement('main'), h = document.createElement('h1'), p = document.createElement('p'), b = document.createElement('button'), q = document.createElement('p'), a = document.createElement('a');
     main.className = 'boot'; h.textContent = title; p.textContent = text;
     b.className = 'btn primary'; b.textContent = 'Try again'; b.onclick = () => location.reload();
@@ -71,6 +72,21 @@ window.KHUDTAXBHARO_ONLINE = { storage: true, onSaved: null };
     main.append(h, p, b, q);
     el('app').replaceChildren(main);
   }
+
+  // One script lost on a weak connection would leave a page that looks right and does nothing. Load it again once by itself; after that, say so.
+  let broken = false;
+  function lost() {
+    if (broken) return;
+    broken = true;
+    let again = false;
+    try { again = !sessionStorage.getItem('taxorax-again'); if (again) sessionStorage.setItem('taxorax-again', 'yes'); } catch { /* private window: ask the person instead */ }
+    if (again) location.reload(); else stop('Part of KhudTaxBharo did not arrive', 'Check your internet connection and try again.');
+  }
+  window.addEventListener('error', event => { if (event.target?.tagName === 'SCRIPT') lost(); }, true);      // this script runs first, so it sees the others fail
+  window.addEventListener('load', () => { if ([...document.querySelectorAll('link[rel=stylesheet]')].some(x => !x.sheet)) lost(); });
+  const started = () => { try { sessionStorage.removeItem('taxorax-again'); } catch { /* private window */ } };
+  // The engine is there, so the page must follow. If it has not after this long, something else went wrong.
+  const watch = () => setTimeout(() => { if (!shown) lost(); }, 30000);
 
   // A part that is still on its way, such as the document reader, was asked for.
   function fetching(on) {
@@ -94,7 +110,7 @@ window.KHUDTAXBHARO_ONLINE = { storage: true, onSaved: null };
     worker.onerror = () => stop('KhudTaxBharo could not start', 'Check your internet connection and try again.');
     worker.onmessage = ({ data }) => {
       if (data.type === 'progress') progress(data.text, data.done);
-      else if (data.type === 'ready') { window.KHUDTAXBHARO_ONLINE.storage = data.storage; opened(); }
+      else if (data.type === 'ready') { window.KHUDTAXBHARO_ONLINE.storage = data.storage; opened(); watch(); }
       else if (data.type === 'failed') stop('KhudTaxBharo could not start', 'Check your internet connection and try again. (' + data.detail.slice(0, 200) + ')');
       else if (data.type === 'fetching') fetching(data.on);
       else if (data.type === 'saved') window.KHUDTAXBHARO_ONLINE.onSaved?.(data.exists);

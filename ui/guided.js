@@ -64,7 +64,10 @@ function uiAmount(raw){
  for(const part of text.replace(/^\+\s*/,'').split('+')){const times=part.trim().match(/^(.+?)\s*[x×*]\s*(\d{1,3})$/i),v=oneAmount(times?times[1]:part);if(!isFinite(v))return NaN;total+=v*(times?Number(times[2]):1);}
  return Math.round(total*100)/100;
 }
-function oneAmount(raw){let s=String(raw??'').trim().replace(/[−–—]/g,'-');if(!s)return NaN;let neg=false;if(/^\(.*\)$/.test(s)){neg=true;s=s.slice(1,-1).trim();}s=s.replace(/^(₹|rs\.?|inr)\s*/i,'');if(s.startsWith('-')){neg=!neg;s=s.slice(1).trim();}s=s.replace(/^(₹|rs\.?|inr)\s*/i,'').replace(/\/-$/,'').trim();const m=s.match(/^((?:\d[\d,]*)?\.?\d+)\s*(k|thousand|l|lacs?|lakhs?|cr|crores?)?$/i);if(!m)return NaN;const unit={k:1e3,thousand:1e3,l:1e5,lac:1e5,lacs:1e5,lakh:1e5,lakhs:1e5,cr:1e7,crore:1e7,crores:1e7}[(m[2]||'').toLowerCase()]||1;const v=Math.round(Number(m[1].replace(/,/g,''))*unit*100)/100;return neg?-v:v;}
+// What is sent to the engine: the number this page understood. Adding a zero to 12,00,000 makes 12,00,0000, which the engine refuses.
+const AMOUNT_LIMIT=99999999999999;      // the same as in engine/amounts.py
+function plainAmount(raw){const v=uiAmount(raw);return isFinite(v)&&Math.abs(v)<=AMOUNT_LIMIT?String(v):String(raw??'').trim();}
+function oneAmount(raw){let s=String(raw??'').trim().replace(/[−–—]/g,'-');if(!s)return NaN;let neg=false;if(/^\(.*\)$/.test(s)){neg=true;s=s.slice(1,-1).trim();}s=s.replace(/^(₹|rs\.?|inr)\s*/i,'');if(s.startsWith('-')){neg=!neg;s=s.slice(1).trim();}s=s.replace(/^(₹|rs\.?|inr)\s*/i,'').replace(/\/-$/,'').replace(/(\d)[.,]$/,'$1').trim();const m=s.match(/^((?:\d[\d,]*)?\.?\d+)\s*(k|thousand|l|lacs?|lakhs?|cr|crores?)?$/i);if(!m)return NaN;const unit={k:1e3,thousand:1e3,l:1e5,lac:1e5,lacs:1e5,lakh:1e5,lakhs:1e5,cr:1e7,crore:1e7,crores:1e7}[(m[2]||'').toLowerCase()]||1;const v=Math.round(Number(m[1].replace(/,/g,''))*unit*100)/100;return neg?-v:v;}
 function amountWords(raw){
  const v=uiAmount(raw);if(!String(raw).trim()||!isFinite(v))return '';
  const a=Math.abs(v),sign=v<0?'minus ':'';
@@ -92,6 +95,8 @@ function boxProblem(input){
  if(!text)return null;
  if(!isFinite(v))return ['error','Type a number, like 5,00,000 or 5 lakh.'];
  if(v<0&&!state.guide.fields[key]?.signed)return ['error','This can’t be less than zero. Remove the minus sign.'];
+ if(Math.abs(v)>AMOUNT_LIMIT)return ['error','That is more than this app can work with. Check for extra digits.'];
+ if(Math.abs(v)>=1e9&&key!=='tds')return ['hint',`That is ${amountWords(text).slice(2)}. Is the number of zeros right?`];
  if(['rent_annual_value','rent_paid'].includes(key)&&v>0&&v<36000)return ['hint',`${inr(v)} for the whole year? If that is one month, press “× 12” above.`];
  if(key==='rent_paid'&&v>0&&['hra_received','hra_salary'].some(k=>!(uiAmount(document.querySelector('#amount-'+k)?.value)>0)))return ['rent','Rent counts only together with the next two boxes. Both are on your payslip. No HRA line there? Then leave the rent out.'];
  if(key==='salary'&&v>0&&v<60000)return ['hint',`${inr(v)} for the whole year? If that is one month, press “× 12” above.`];
@@ -440,7 +445,7 @@ function applyFocus(){
 function todoJump(text){const key=todoKey(text);return key?` <button type="button" class="text-button" data-guide="jump" data-key="${key}" data-todo="${esc(text)}">Go there</button>`:'';}
 function regimeView(){
  const c=state.result?.plan?.regimes;if(!c)return '';
- const chosen=c.chosen,card=(k,label)=>`<div class="regime-card ${c.cheaper===k?'win':''} ${chosen===k?'chosen':''}"><span class="regime-name">${label}</span><strong>${inr(k==='new'?c.new_tax:c.old_tax)}</strong><small>tax for the year</small>${c.cheaper===k&&c.eligible?`<em class="regime-tag win">Saves ${inr(c.difference)}</em>`:''}${chosen===k?'<em class="regime-tag chosen">Your return</em>':''}</div>`;
+ const chosen=c.chosen,card=(k,label)=>`<div class="regime-card ${c.cheaper===k?'win':''} ${chosen===k?'chosen':''}"><span class="regime-name">${label}</span><strong style="--len:${inr(k==='new'?c.new_tax:c.old_tax).length}">${inr(k==='new'?c.new_tax:c.old_tax)}</strong><small>tax for the year</small>${c.cheaper===k&&c.eligible?`<em class="regime-tag win">Saves ${inr(c.difference)}</em>`:''}${chosen===k?'<em class="regime-tag chosen">Your return</em>':''}</div>`;
  let verdict;
  if(c.cheaper==='same')verdict='Both regimes cost the same on your figures. The new regime needs no proofs, so it is the simpler choice.';
  else if(c.cheaper==='new')verdict=`The <strong>new regime</strong> is cheaper by <strong>${inr(c.difference)}</strong>. `+(c.impossible?'Even with more deductions, the old regime would not catch up.':c.break_even?`The old regime would only win with about <strong>${inr(c.break_even)}</strong> more in deductions than you entered.`:'');
@@ -770,7 +775,7 @@ function resultView(){
  return `<div class="result-head"><div><h1>Your estimate</h1><p class="result-who">${esc(who.name)}, ${esc(yr().fy_label)}. Your form is <strong>${esc((r.form||'').replace(' candidate',''))}</strong>${formWhy()}.</p></div><span class="status-pill ${status[0]}">${status[1]}</span></div>
  ${parkedNotice()}<section class="result-hero ${tdsOdd(r)?'due':refund?'refund':bal>0?'due':'zero'}" aria-label="Result">${RINGS}
   <p class="result-label">${tdsOdd(r)?'Check the tax deducted first. This is only right if that amount is':bal===0?'Nothing more to pay':refund?'Your estimated refund':'You still need to pay'}</p>
-  <p class="result-amount"><span data-roll="result" data-to="${Number(amt)}">${inr(amt)}</span></p>
+  <p class="result-amount" style="--len:${inr(amt).length}"><span data-roll="result" data-to="${Number(amt)}">${inr(amt)}</span></p>
   ${wasText?`<p class="result-was">${wasText}</p>`:''}<p class="result-note">On taxable income of ${inr(n.total_income)}. ${final?'Worked out from your answers and this year’s rules. Compare it with the portal before you submit.':actions.length?'An estimate until the items below are done.':'Compare with the portal’s computation before you submit.'}</p>
   ${sumView(n)}
   ${again?`<p class="result-again"><strong>You changed ${esc(names[state.data.guide.recheck]||'an answer')}.</strong> Is everything here, and checked against your papers?</p>`:''}<div class="result-actions">${again?`<button class="btn primary" data-guide="checked-again">Yes, everything is right</button>`:first?`<button class="btn primary" data-guide="jump" data-key="${first}" data-todo="${esc(firstText)}">${/^(Tick that|Do the final checks)/.test(firstText)?'Do the final checks':'Finish: '+esc(names[first]||'next question')}</button>`:`<button class="btn primary" data-guide="file">How to file</button>`}<button class="btn" data-guide="questions">Edit my answers</button></div>
@@ -823,7 +828,7 @@ async function persistData(data){
 const answeredBefore=()=>state.guide.steps.every(k=>state.data.guide.completed.includes(k)||k==='finish'&&!!state.data.guide.recheck);
 function questionBody(form){
  const f=new FormData(form),values={},answers={};
- for(const [key,value] of f){if(key.startsWith('amount-')&&!state.guide.fields[key.slice(7)].locked&&!form.elements.namedItem(key)?.closest('[hidden]'))values[key.slice(7)]=value;if(key.startsWith('answer-')&&value!=='')answers[key.slice(7)]=value;}
+ for(const [key,value] of f){if(key.startsWith('amount-')&&!state.guide.fields[key.slice(7)].locked&&!form.elements.namedItem(key)?.closest('[hidden]'))values[key.slice(7)]=plainAmount(value);if(key.startsWith('answer-')&&value!=='')answers[key.slice(7)]=value;}
  form.querySelectorAll('fieldset[data-open]').forEach(x=>{if(!x.querySelector('input:checked')&&x.id!=='answer-residency')answers[x.id.slice(7)]=x.dataset.open;});      // left for later
  if(question==='finish'){answers.income_complete=f.has('income_complete')?'yes':'no';answers.reconciled=answers.income_complete;}
  const body={data:state.data,step:question,values,answers};if(question==='sources')body.sources=f.getAll('source');

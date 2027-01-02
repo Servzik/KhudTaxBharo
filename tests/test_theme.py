@@ -65,10 +65,9 @@ def test_the_design_is_light_on_every_device():
     assert 'prefers-color-scheme' not in CSS and 'color-scheme:light;' in CSS
 
 
-def test_all_motion_can_be_stopped():
+def test_a_device_that_asks_for_less_motion_gets_none():
     everything = '{animation:none!important;transition:none!important}'
-    assert '@media (prefers-reduced-motion:reduce){*,*::before,*::after' + everything in CSS      # the device asks for it
-    assert 'body.still :is(*,*::before,*::after)' + everything in CSS                            # the link in the footer
+    assert '@media (prefers-reduced-motion:reduce){*,*::before,*::after' + everything in CSS
     motion = (ROOT / 'ui' / 'motion.js').read_text(encoding='utf-8')
     for name in ('flyCoin', 'petals', 'playAgain'):
         assert re.search(rf'function {name}\([^)]*\) {{\n  if \([^\n]*still\(\)', motion), name

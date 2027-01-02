@@ -1,22 +1,10 @@
 'use strict';
 // Motion. It answers something the person did, or shows what changed: a coin flies from the box to the tax slip, a figure rolls to
 // its new value, a step is ticked. Only the rings turn all the time, slowly. A step's picture plays twice and then rests.
-// Nothing waits for it. The real figure is always in the page, so a screen reader never hears the numbers in between.
+// A device that asks for less motion gets none. Nothing waits for it. The real figure is always in the page, so a screen reader never hears the numbers in between.
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-let stopped = false;
-try { stopped = localStorage.getItem('taxorax-still') === 'yes'; } catch { /* private window */ }
-const still = () => stopped || calm.matches;
+const still = () => calm.matches;
 const RINGS = '<span class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
-const motionButton = () => `<button class="text-button" data-motion>${stopped ? 'Start the motion' : 'Stop the motion'}</button>`;
-
-document.addEventListener('click', e => {
-  const button = e.target.closest('[data-motion]');
-  if (!button) return;
-  stopped = !stopped;
-  try { stopped ? localStorage.setItem('taxorax-still', 'yes') : localStorage.removeItem('taxorax-still'); } catch { /* private window */ }
-  button.textContent = stopped ? 'Start the motion' : 'Stop the motion';
-  enliven();
-});
 
 // ---------------------------------------------------------------- figures that roll to their new value
 let shownFigures = {};
@@ -109,7 +97,6 @@ document.addEventListener('pointerover', e => {
 });
 let was = { id: '', place: '', done: new Set(), ticks: new Set(), stamp: null, bars: {} };
 function enliven() {
-  document.body.classList.toggle('still', stopped);
   document.querySelectorAll('.scene,.rings').forEach(x => watcher?.observe(x));
   // The page is drawn again on every answer. One clock for all rings keeps them from jumping back.
   document.querySelectorAll('.rings i').forEach(x => x.getAnimations().forEach(a => { a.startTime = 0; }));

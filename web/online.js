@@ -1,4 +1,15 @@
 'use strict';
+// boot.js watches for lost scripts. If it is the one that was lost, this script, the last to run, steps in.
+if (!window.KHUDTAXBHARO_ONLINE) {
+  let again = false;
+  try { again = !sessionStorage.getItem('taxorax-again'); if (again) sessionStorage.setItem('taxorax-again', 'yes'); } catch { /* private window */ }
+  if (again) location.reload();
+  else {
+    document.getElementById('boot-text').textContent = 'Part of KhudTaxBharo did not arrive. Check your internet connection, then reload this page.';
+    document.getElementById('boot-wait').hidden = false;
+  }
+  throw Error('boot.js did not arrive');
+}
 // What differs on screen in the online edition: where the vault lives, and how not to lose it.
 (() => {
   const KEY = 'taxorax-backup';

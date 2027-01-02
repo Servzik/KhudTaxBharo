@@ -180,7 +180,7 @@ function slipView(payload = state) {
   const html = `<section class="slip" aria-label="Your tax"><h2>${state.guide.steps.every(k => payload.data.guide.completed.includes(k)) ? 'Your tax' : 'Your tax so far'}</h2>
    ${s.income.length ? '' : '<p class="empty-line">Your income appears here as you type it.</p>'}
    <dl>${[...s.income, ...s.rows].map(([k, label, v, cls]) => `<div class="${cls || ''} ${moved(k)}"><dt>${label}</dt><dd data-roll="slip-${k}" data-to="${v}">${signed(v)}</dd></div>`).join('')}
-   <div class="total ${s.balance < 0 && !s.odd ? 'refund' : ''} ${moved('balance')}">${s.odd ? '<dt>Check the tax deducted</dt><dd>?</dd>' : `<dt>${s.label}</dt><dd data-roll="slip-balance" data-to="${Math.abs(s.balance)}">${inr(Math.abs(s.balance))}</dd>`}</div></dl>
+   <div class="total ${s.balance < 0 && !s.odd ? 'refund' : ''} ${moved('balance')}">${s.odd ? '<dt>Check the tax deducted</dt><dd>?</dd>' : `<dt>${s.label}</dt><dd data-roll="slip-balance" data-to="${Math.abs(s.balance)}" style="--len:${inr(Math.abs(s.balance)).length}">${inr(Math.abs(s.balance))}</dd>`}</div></dl>
    <p>${s.known ? `${payload.result.comparison_choice === 'old' ? 'Old' : 'New'} regime. It changes with each answer until you finish.` : 'Tax your employer or bank already took (TDS) comes off in a later step.'}</p></section>`;
   slipBefore = now;
   return html;
@@ -188,25 +188,57 @@ function slipView(payload = state) {
 const runningTotal = (payload = state) => { const s = slipRows(payload); return s.odd ? '<small>Check the</small><strong>tax deducted</strong>' : `<small>${s.label}${s.known ? ' so far' : ''}</small><strong data-roll="running" data-to="${Math.abs(s.balance)}">${inr(Math.abs(s.balance))}</strong>${s.known && s.late ? `<small>${s.balance < 0 ? 'after' : 'with'} late fee</small>` : ''}`; };
 
 // Recalculate while typing. Nothing is kept until Continue: this only redraws the slip.
-let liveTimer, liveRun = 0;
+// One sum at a time. What is typed meanwhile is worked out once, when that one is done, so a slow phone never falls behind.
+function oneAtATime(work) {
+  let busy = false, late = false;
+  return async function next() {
+    if (busy) { late = true; return; }
+    busy = true;
+    try { await work(); } finally { busy = false; if (late) { late = false; next(); } }
+  };
+}
+// The figures shown belong to an earlier amount. Fade them and say why, so nobody takes them for the answer.
+const noteOf = slip => [...(slip?.querySelectorAll('p') || [])].at(-1);
+function figuresWait(slip, why) {
+  const note = noteOf(slip);
+  if (!note) return;
+  note.dataset.usual ??= note.textContent;
+  note.textContent = why;
+  slip.classList.add('waiting');
+}
+function figuresReady(slip) {
+  const note = noteOf(slip);
+  if (note?.dataset.usual !== undefined) { note.textContent = note.dataset.usual; delete note.dataset.usual; }
+  slip?.classList.remove('waiting');
+}
+const whyNot = e => e instanceof TypeError || /fetch/i.test(e.message) ? 'The sum could not be done just now. Change the amount to try again.' : e.message;
+const SLOW = 900;      // after this long, say that it is being worked out
+
+let liveTimer;
 function bindLive() {
   const form = document.querySelector('#guide-form');
   if (!form) return;
-  form.addEventListener('input', () => {
-    clearTimeout(liveTimer);
-    const run = ++liveRun;
-    liveTimer = setTimeout(async () => {
-      if (saving || !form.isConnected) return;      // Continue was pressed: the page has moved on
-      try {
-        const payload = await json('/api/guided/apply', { method: 'POST', body: JSON.stringify(questionBody(form)) });
-        if (run !== liveRun || saving || !form.isConnected) return;
-        const side = document.querySelector('.slip-side'), bar = document.querySelector('.running');
-        if (side) side.innerHTML = slipView(payload);
-        if (bar) bar.innerHTML = runningTotal(payload);
-        answered(document.activeElement);
-      } catch { /* A half-typed amount is not an error yet; Continue reports it. */ }
-    }, 400);
+  const wait = why => {
+    figuresWait(document.querySelector('.slip-side .slip'), why);
+    const bar = document.querySelector('.running');
+    if (bar) bar.innerHTML = '<small>Not updated</small><strong>…</strong>';
+  };
+  const gone = () => saving || !form.isConnected;      // Continue was pressed: the page has moved on
+  const work = oneAtATime(async () => {
+    if (gone()) return;
+    const wrong = [...form.querySelectorAll('.amount-input input:not([readonly])')].filter(x => !x.closest('[hidden]')).map(boxProblem).find(p => p?.[0] === 'error');
+    if (wrong) { wait(`Not updated yet. ${wrong[1]}`); return; }
+    const slow = setTimeout(() => { if (!gone()) wait('Working it out…'); }, SLOW);
+    try {
+      const payload = await json('/api/guided/apply', { method: 'POST', body: JSON.stringify(questionBody(form)) });
+      if (gone()) return;
+      const side = document.querySelector('.slip-side'), bar = document.querySelector('.running');
+      if (side) side.innerHTML = slipView(payload);
+      if (bar) bar.innerHTML = runningTotal(payload);
+      answered(document.activeElement);
+    } catch (e) { if (!gone()) wait(`Not updated yet. ${whyNot(e)}`); } finally { clearTimeout(slow); }
   });
+  form.addEventListener('input', () => { clearTimeout(liveTimer); liveTimer = setTimeout(work, 400); });
 }
 
 // ---------------------------------------------------------------- welcome
@@ -239,30 +271,32 @@ function welcomeView() {
 function quickOut(p) {
   const n = p.result.regimes.new, line = id => Number(n.trace.find(x => x.id === id)?.amount || 0), rebate = line('rebate');
   const rows = [['Taxable, after standard deduction', n.total_income], ['Tax at slab rates', line('normal_tax')], ...(rebate ? [['Rebate', -Math.abs(rebate)]] : []), ...(line('surcharge') ? [['Surcharge', line('surcharge')]] : []), ['Health and education cess', line('cess')]];
-  return `<dl>${rows.map(([l, a]) => `<div><dt>${l}</dt><dd data-roll="try-${l}" data-to="${Number(a)}">${signed(Number(a))}</dd></div>`).join('')}<div class="total"><dt>Tax for the year</dt><dd data-roll="try-total" data-to="${Number(n.annual_tax)}">${inr(n.annual_tax)}</dd></div></dl>`;
+  return `<dl>${rows.map(([l, a]) => `<div><dt>${l}</dt><dd data-roll="try-${l}" data-to="${Number(a)}">${signed(Number(a))}</dd></div>`).join('')}<div class="total"><dt>Tax for the year</dt><dd data-roll="try-total" data-to="${Number(n.annual_tax)}" style="--len:${inr(n.annual_tax).length}">${inr(n.annual_tax)}</dd></div></dl>`;
 }
 
 function bindWelcome() {
   const form = document.querySelector('#quick');
   if (!form) return;
   const box = form.querySelector('input'), out = form.querySelector('#quick-out');
-  let run = 0, timer;
-  const work = async () => {
-    const v = uiAmount(box.value), mine = ++run;
-    if (!isFinite(v) || v < 0) { out.innerHTML = '<p>Type an amount, for example 15,00,000 or 15 lakh.</p>'; return; }
+  let timer;
+  const readable = v => isFinite(v) && v >= 0 && v <= AMOUNT_LIMIT;
+  const work = oneAtATime(async () => {
+    const v = uiAmount(box.value);
+    if (!readable(v)) { figuresWait(form, v > AMOUNT_LIMIT ? 'That is more than this app can work with. Check for extra digits.' : 'Type an amount, for example 15,00,000 or 15 lakh.'); return; }
+    const slow = setTimeout(() => figuresWait(form, 'Working it out…'), SLOW);
     try {
       const p = await json('/api/preview', { method: 'POST', body: JSON.stringify({ profile: { id: DRAFT, period: state.data.profile.period, residency: 'ROR', residency_confirmed: true, business_mode: 'none', foreign_assets: false, income_types: [] }, entries: [{ category: 'salary', amount: String(v), evidence: { confirmed: true } }] }) });
-      if (mine !== run) return;
       out.innerHTML = quickOut(p);
+      figuresReady(form);
       rollFigures(out);
-    } catch (e) { if (mine === run) out.innerHTML = `<p>${esc(e.message)}</p>`; }
-  };
+    } catch (e) { figuresWait(form, whyNot(e)); } finally { clearTimeout(slow); }
+  });
   box.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(work, 300); });
   box.addEventListener('blur', () => { const v = uiAmount(box.value); if (isFinite(v) && box.value.trim()) box.value = moneyInput(String(v)); });
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const v = uiAmount(box.value);
-    if (!isFinite(v) || v < 0) { box.focus(); return; }
+    if (!readable(v)) { box.focus(); return; }
     try {
       if (state.session.unlocked) { await newReturnDialog(); return; }
       await newDraft(state.data.profile.period, ['salary'], String(v));
@@ -464,7 +498,7 @@ document.addEventListener('visibilitychange', () => {
 // While questions are still open, a count of to-dos only repeats that. It shows once the answers are in.
 const leftToDo = () => state.guide.steps.every(k => k === 'finish' || state.data.guide.completed.includes(k)) ? (state.result?.actions || []).length : 0;
 
-const footer = () => `<footer class="site-foot"><span><button class="text-button" data-guide="rules">Tax rules and updates</button>${FILED_FORM ? ` ${filedLink('Tell us you filed', 'text-button')}` : ''}${SUPPORT.upi ? ' <button class="text-button" data-guide="support">Support KhudTaxBharo</button>' : ''} ${motionButton()}</span><span class="made-by">Developed by <a href="https://github.com/Servzik" target="_blank" rel="noopener noreferrer">Servzik</a> <a href="https://github.com/Servzik/KhudTaxBharo" target="_blank" rel="noopener noreferrer">Source code</a> <a href="https://github.com/Servzik/KhudTaxBharo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0</a></span></footer>`;
+const footer = () => `<footer class="site-foot"><span><button class="text-button" data-guide="rules">Tax rules and updates</button>${FILED_FORM ? ` ${filedLink('Tell us you filed', 'text-button')}` : ''}${SUPPORT.upi ? ' <button class="text-button" data-guide="support">Support KhudTaxBharo</button>' : ''}</span><span class="made-by">Developed by <a href="https://github.com/Servzik" target="_blank" rel="noopener noreferrer">Servzik</a> <a href="https://github.com/Servzik/KhudTaxBharo" target="_blank" rel="noopener noreferrer">Source code</a> <a href="https://github.com/Servzik/KhudTaxBharo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0</a></span></footer>`;
 
 function topBar(sample) {
   const own = !sample && !isDraft();

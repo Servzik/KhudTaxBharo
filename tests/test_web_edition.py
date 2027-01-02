@@ -248,6 +248,16 @@ def test_the_home_page_is_there_before_the_engine(site):
     assert len(page) < 40_000
 
 
+def test_a_lost_script_is_noticed(site):
+    """One script that never arrived left a page that looked ready and did nothing."""
+    boot = (site / 'static' / 'boot.js').read_text(encoding='utf-8')
+    page = (site / 'index.html').read_text(encoding='utf-8')
+    assert re.search(r"addEventListener\('error', event => \{ if \(event\.target\?\.tagName === 'SCRIPT'\) lost\(\); \}, true\)", boot)
+    assert re.findall(r'<script src="static/(\w+)\.js', page)[0] == 'boot'      # it must run before the others to see them fail
+    last = re.findall(r'<script src="static/(\w+)\.js', page)[-1]
+    assert last == 'online' and 'if (!window.KHUDTAXBHARO_ONLINE) {' in (site / 'static' / 'online.js').read_text(encoding='utf-8')      # and when boot itself is the lost one
+
+
 LIGHT_START = r"""
 import json, sys
 from pathlib import Path
