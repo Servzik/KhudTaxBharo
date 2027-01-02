@@ -235,8 +235,13 @@ function bindLive() {
     if (wrong) { wait(`Not updated yet. ${wrong[1]}`); return; }
     const slow = setTimeout(() => { if (!gone()) wait('Working it out…'); }, SLOW);
     try {
-      const payload = await json('/api/guided/apply', { method: 'POST', body: JSON.stringify(questionBody(form)) });
+      const asked = JSON.stringify(questionBody(form)), payload = await json('/api/guided/apply', { method: 'POST', body: asked });
       if (gone()) return;
+      if (JSON.stringify(questionBody(form)) !== asked) {      // the box has moved on: this is the answer to an earlier amount
+        wait('Working it out…');
+        clearTimeout(liveTimer); liveTimer = setTimeout(work);
+        return;
+      }
       const side = document.querySelector('.slip-side'), bar = document.querySelector('.running');
       if (side) side.innerHTML = slipView(payload);
       if (bar) bar.innerHTML = runningTotal(payload);
@@ -291,6 +296,7 @@ function bindWelcome() {
     const slow = setTimeout(() => figuresWait(form, 'Working it out…'), SLOW);
     try {
       const p = await json('/api/preview', { method: 'POST', body: JSON.stringify({ profile: { id: DRAFT, period: state.data.profile.period, residency: 'ROR', residency_confirmed: true, business_mode: 'none', foreign_assets: false, income_types: [] }, entries: [{ category: 'salary', amount: String(v), evidence: { confirmed: true } }] }) });
+      if (uiAmount(box.value) !== v) { figuresWait(form, 'Working it out…'); clearTimeout(timer); timer = setTimeout(work); return; }      // as in bindLive
       out.innerHTML = quickOut(p);
       figuresReady(form);
       rollFigures(out);
