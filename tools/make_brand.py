@@ -254,24 +254,25 @@ def waves(c=GREEN, opacity=.15, w=240, rows=6, gap=11):
     return sheet(w, gap*rows, f'<path fill="none" stroke="{c}" stroke-opacity="{opacity}" stroke-width="9" d="{d}"/>')
 
 
+INKS = GREEN, '#0e6a86', '#4a4f9f', '#a8346b', '#d08a1c'      # green, peacock, indigo, rani, marigold: the same as in ui/theme.css
+
+
 def frame(c=GREEN, paper=PAPER, side=136, edge=34, wave=17):
-    """The woven border of the stamp, cut for border-image: four corners, and sides that repeat after whole waves."""
+    """The woven border of the stamp, cut for border-image: four corners, and sides that repeat after whole waves. Each of its three threads has its own ink."""
     def strand(k, f):
         pts = [(x, edge/2 + 6*math.sin(2*PI*(x/wave + f/3))) for x in (edge/2 + i*1.4167 for i in range(73))]
         return trace([(side-y, x) if k == 1 else (x, side-y) if k == 2 else (y, x) if k == 3 else (x, y) for x, y in pts])
-    woven = ''.join(strand(k, f) for k in range(4) for f in range(3))
+    woven = ''.join(f'<path stroke="{ink}" stroke-width="13" d="{"".join(strand(k, f) for k in range(4))}"/>' for f, ink in enumerate((INKS[4], INKS[1], c)))
     corner = ''.join(f'<path fill="{c}" d="M{x} {y}h320v320h-320z"/><circle cx="{x+160}" cy="{y+160}" r="60" fill="{paper}"/>' for x in (10, side*10-330) for y in (10, side*10-330))
-    return sheet(side, side, f'<g fill="none" stroke="{c}"><path stroke-width="30" d="M15 15h{side*10-30}v{side*10-30}h-{side*10-30}z"/><path stroke-width="16" d="M310 310h{side*10-620}v{side*10-620}h-{side*10-620}z"/><path stroke-width="12" d="{woven}"/></g>{corner}')
+    return sheet(side, side, f'<g fill="none"><path stroke="{c}" stroke-width="30" d="M15 15h{side*10-30}v{side*10-30}h-{side*10-30}z"/><path stroke="{c}" stroke-width="16" d="M310 310h{side*10-620}v{side*10-620}h-{side*10-620}z"/>{woven}</g>{corner}')
 
 
-def rings(c=GREEN, size=600):
-    """The engraved rings of a banknote: one wavy circle, turned a little each time."""
-    out, r = '', size/2
-    for i, (share, petals, amp, turns) in enumerate(((.80, 30, .14, 8), (.56, 22, .12, 6), (.36, 16, .14, 5))):
-        n = petals*16
-        d = trace([(r + r*share*(1+amp*math.cos(petals*t))*math.cos(t), r + r*share*(1+amp*math.cos(petals*t))*math.sin(t)) for t in (k*2*PI/n for k in range(n+1))])
-        out += f'<path id="r{i}" d="{d}z"/>' + ''.join(f'<use href="#r{i}" transform="rotate({360/petals/turns*k:.3f} {size*5} {size*5})"/>' for k in range(1, turns))
-    return sheet(size, size, f'<g fill="none" stroke="{c}" stroke-width="10">{out}</g>')
+def ring(size=600, petals=30, amp=.14, turns=4):
+    """One engraved ring of a banknote, its ink changing from side to side. The page lays two over each other and turns them opposite ways."""
+    r, n = size/2, petals*16
+    d = trace([(r + r*.86*(1+amp*math.cos(petals*t))*math.cos(t), r + r*.86*(1+amp*math.cos(petals*t))*math.sin(t)) for t in (k*2*PI/n for k in range(n+1))])
+    stops = ''.join(f'<stop offset="{k/4:g}" stop-color="{ink}"/>' for k, ink in enumerate(INKS))
+    return sheet(size, size, f'<linearGradient id="i" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="{size*10}" y2="{size*7}">{stops}</linearGradient><g fill="none" stroke="url(#i)" stroke-width="11"><path id="r" d="{d}z"/>' + ''.join(f'<use href="#r" transform="rotate({360/petals/turns*k:.3f} {size*5} {size*5})"/>' for k in range(1, turns)) + '</g>')
 
 
 def picture(html, size, clear=False):
@@ -291,7 +292,7 @@ def picture(html, size, clear=False):
 
 
 COVER = """<div style="position:relative;width:1280px;height:640px;overflow:hidden;color:#15302a;background:#e4eee8 url('{waves}')">
-<div style="position:absolute;inset:26px;overflow:hidden;border:34px solid;border-image:url('{frame}') 34 round;background:#fcfefb"><img src="{rings}" style="position:absolute;right:-118px;top:-76px;width:700px;opacity:.4"></div>
+<div style="position:absolute;inset:26px;overflow:hidden;border:34px solid;border-image:url('{frame}') 34 round;background:#fcfefb"><img src="{ring}" style="position:absolute;right:-158px;top:-76px;width:700px;opacity:.5"><img src="{ring}" style="position:absolute;right:-158px;top:-76px;width:700px;opacity:.5;transform:rotate(1.5deg) scaleX(-1)"></div>
 <div style="position:absolute;left:104px;top:104px">{logo}</div>
 <h1 style="position:absolute;left:108px;top:266px;font:600 72px/1.1 'Sitka Heading','Iowan Old Style',Georgia,serif;letter-spacing:-.02em;color:#123f34">Do your own<br>income-tax return</h1>
 <p style="position:absolute;left:110px;top:450px;font:400 31px/1.4 'Segoe UI Variable Text','Segoe UI',sans-serif;color:#45605a">Free and private. No account.<br>Your figures stay on your device.</p>
@@ -305,7 +306,7 @@ def main():
     write('ui/logo.svg', logo())
     write('ui/paper-waves.svg', waves())
     write('ui/paper-frame.svg', frame())
-    write('ui/paper-rings.svg', rings())
+    write('ui/paper-ring.svg', ring())
     filed = picture(f'<div style="padding:8px">{master(584, extra=postmark(), pen=False)}</div>', (600, 712), clear=True)
     filed.putalpha(filed.getchannel('A').point(lambda a: 0 if a < 40 else a))      # no shadow in the file: it would be a grey box in a chat. The app draws its own.
     filed = filed.quantize(160, method=2)
@@ -314,7 +315,7 @@ def main():
     filed.putpalette(bytes(table), 'RGBA')
     filed.save(ROOT / 'ui/filed-stamp.png', optimize=True)
     address = lambda drawing: 'data:image/svg+xml,' + quote(drawing)
-    cover = picture(COVER.format(logo=logo(470), stamp=master(400), waves=address(waves()), frame=address(frame()), rings=address(rings())), (1280, 640)).convert('RGB')
+    cover = picture(COVER.format(logo=logo(470), stamp=master(400), waves=address(waves()), frame=address(frame()), ring=address(ring())), (1280, 640)).convert('RGB')
     cover.save(ROOT / 'docs/images/cover.jpg', quality=90, optimize=True, progressive=True)
     for f in ('ui/filed-stamp.png', 'docs/images/cover.jpg'): print(f, (ROOT / f).stat().st_size // 1024, 'KB')
 

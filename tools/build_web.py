@@ -222,7 +222,7 @@ def home_page(static):
         home = client.get('/api/returns/demo-simple').json()
         tax = client.post('/api/preview', json={'profile': {'id': 'draft', 'period': session['suggested'], 'residency': 'ROR', 'residency_confirmed': True, 'business_mode': 'none', 'foreign_assets': False, 'income_types': []},
                                                 'entries': [{'category': 'salary', 'amount': '1500000', 'evidence': {'confirmed': True}}]}).json()
-    given = {'folder': str(static), 'scripts': ['app.js', 'guided.js', 'scenes.js', 'support.js', 'explain.js', 'screens.js'], 'session': session, 'home': home, 'tax': tax}
+    given = {'folder': str(static), 'scripts': ['app.js', 'guided.js', 'scenes.js', 'support.js', 'explain.js', 'motion.js', 'screens.js'], 'session': session, 'home': home, 'tax': tax}
     done = subprocess.run([node, str(WEB / 'home.js')], input=json.dumps(given), capture_output=True, text=True, encoding='utf-8', timeout=60)
     if done.returncode:
         raise SystemExit('The home page could not be drawn:\n' + done.stderr[-1500:])
@@ -262,7 +262,7 @@ def build(out=OUT, with_runtime=True):
     page = (ROOT / 'ui' / 'index.html').read_text(encoding='utf-8')
     for name in ('theme.css',):
         page = replace(page, f'href="/static/{name}"', f'href="static/{name}?v={version}"')
-    for name in ('app.js', 'guided.js', 'scenes.js', 'support.js', 'explain.js', 'screens.js'):
+    for name in ('app.js', 'guided.js', 'scenes.js', 'support.js', 'explain.js', 'motion.js', 'screens.js'):
         page = replace(page, f'src="/static/{name}"', f'src="static/{name}?v={version}"')
     page = replace(page, 'href="/static/favicon.svg"', 'href="static/favicon.svg"')
     page = replace(page, '<meta charset="UTF-8">', f'<meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="{CSP}"><meta name="referrer" content="no-referrer">')

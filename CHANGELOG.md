@@ -4,10 +4,19 @@
 
 **A new look: stamp paper**
 - The whole app now looks like the paper its stamp logo is printed on: fine wavy lines, woven borders, engraved rings and a tax slip with punched edges.
+- It is printed in five inks that melt into each other, like a banknote, and each step has its own.
 - Your refund or tax to pay is larger, and is the one thing on the page with the full border.
+- Every question, button and figure is where it was.
+
+**It moves when you do**
+- Type an amount and a coin flies to your tax slip, where the figures roll to their new value.
+- Each step has a small picture that acts out what the step is about, then rests.
+- Your refund counts up, and when you have e-verified, your stamp comes down in a shower of marigold petals.
+- **Stop the motion** at the foot of the page turns it all off. It is off by itself if your device asks for less motion.
+
+**Easier to read**
 - Lists and tables on the **Check my return** page are on plain sheets, so they are easier to read.
 - Small phones: nothing is wider than the screen, and the document list uses the full width.
-- Every question, button and figure is where it was.
 
 **The online version opens much faster**
 - The home page is there at once. You can read it and type while the tax engine downloads behind it, and anything you press early is done as soon as it can be.

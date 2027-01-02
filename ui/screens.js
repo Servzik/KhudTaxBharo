@@ -176,16 +176,16 @@ let slipBefore = {};
 function slipView(payload = state) {
   const s = slipRows(payload), now = Object.fromEntries([...s.income, ...s.rows].map(x => [x[0], x[2]]));
   now.balance = s.balance;
-  const known = Object.keys(slipBefore).length, moved = k => known && slipBefore[k] !== now[k] ? 'changed' : '';
+  const known = Object.keys(slipBefore).length, moved = k => !known || slipBefore[k] === now[k] ? '' : k in slipBefore ? 'changed' : 'changed fresh';
   const html = `<section class="slip" aria-label="Your tax"><h2>${state.guide.steps.every(k => payload.data.guide.completed.includes(k)) ? 'Your tax' : 'Your tax so far'}</h2>
    ${s.income.length ? '' : '<p class="empty-line">Your income appears here as you type it.</p>'}
-   <dl>${[...s.income, ...s.rows].map(([k, label, v, cls]) => `<div class="${cls || ''} ${moved(k)}"><dt>${label}</dt><dd>${signed(v)}</dd></div>`).join('')}
-   <div class="total ${s.balance < 0 && !s.odd ? 'refund' : ''} ${moved('balance')}">${s.odd ? '<dt>Check the tax deducted</dt><dd>?</dd>' : `<dt>${s.label}</dt><dd>${inr(Math.abs(s.balance))}</dd>`}</div></dl>
+   <dl>${[...s.income, ...s.rows].map(([k, label, v, cls]) => `<div class="${cls || ''} ${moved(k)}"><dt>${label}</dt><dd data-roll="slip-${k}" data-to="${v}">${signed(v)}</dd></div>`).join('')}
+   <div class="total ${s.balance < 0 && !s.odd ? 'refund' : ''} ${moved('balance')}">${s.odd ? '<dt>Check the tax deducted</dt><dd>?</dd>' : `<dt>${s.label}</dt><dd data-roll="slip-balance" data-to="${Math.abs(s.balance)}">${inr(Math.abs(s.balance))}</dd>`}</div></dl>
    <p>${s.known ? `${payload.result.comparison_choice === 'old' ? 'Old' : 'New'} regime. It changes with each answer until you finish.` : 'Tax your employer or bank already took (TDS) comes off in a later step.'}</p></section>`;
   slipBefore = now;
   return html;
 }
-const runningTotal = (payload = state) => { const s = slipRows(payload); return s.odd ? '<small>Check the</small><strong>tax deducted</strong>' : `<small>${s.label}${s.known ? ' so far' : ''}</small><strong>${inr(Math.abs(s.balance))}</strong>${s.known && s.late ? `<small>${s.balance < 0 ? 'after' : 'with'} late fee</small>` : ''}`; };
+const runningTotal = (payload = state) => { const s = slipRows(payload); return s.odd ? '<small>Check the</small><strong>tax deducted</strong>' : `<small>${s.label}${s.known ? ' so far' : ''}</small><strong data-roll="running" data-to="${Math.abs(s.balance)}">${inr(Math.abs(s.balance))}</strong>${s.known && s.late ? `<small>${s.balance < 0 ? 'after' : 'with'} late fee</small>` : ''}`; };
 
 // Recalculate while typing. Nothing is kept until Continue: this only redraws the slip.
 let liveTimer, liveRun = 0;
@@ -203,6 +203,7 @@ function bindLive() {
         const side = document.querySelector('.slip-side'), bar = document.querySelector('.running');
         if (side) side.innerHTML = slipView(payload);
         if (bar) bar.innerHTML = runningTotal(payload);
+        answered(document.activeElement);
       } catch { /* A half-typed amount is not an error yet; Continue reports it. */ }
     }, 400);
   });
@@ -217,11 +218,11 @@ function welcomeView() {
     <div class="hero-actions">${has ? '<button class="btn primary" data-action="vault">Open my returns</button><button class="btn" data-guide="start">Start a new return</button>' : '<button class="btn primary" data-guide="start">Start a return</button><button class="btn" data-guide="start-doc">Read my Form 16 or AIS</button>'}</div>
     <p class="hero-aside">Already filed, or got a tax notice? <button class="text-button" data-guide="check">Check my return</button></p>
     <p class="hero-aside" data-place>Free, with no account. Your figures stay on this device.</p></div>
-    <div class="hero-slip"><form class="slip" id="quick"><label for="quick-salary">Try it: type your yearly salary</label>
+    <div class="hero-slip">${RINGS}<div class="punched"><form class="slip" id="quick"><label for="quick-salary">Try it: type your yearly salary</label>
      <div class="amount-input"><span aria-hidden="true">₹</span><input id="quick-salary" name="salary" type="text" inputmode="decimal" autocomplete="off" value="15,00,000" aria-describedby="quick-note"></div>
      <div id="quick-out" aria-live="polite"></div>
      <p id="quick-note">${esc(y.fy_label)}, new regime, salary only, before TDS.</p>
-     <button class="btn" type="submit">Continue with this salary</button></form></div></div></section>
+     <button class="btn" type="submit">Continue with this salary</button></form></div></div></div></section>
   <div class="welcome-body">
    ${d?.stage === 'belated' && d.days_left !== null ? `<p class="last-day"><span><strong>${d.days_left === 0 ? 'Today is' : `${d.days_left} day${d.days_left === 1 ? '' : 's'} left:`} ${d.days_left === 0 ? '' : fmtDate(d.belated_end) + ' is'} the last day to file a late return for ${esc(y.fy_label)}.</strong> After that, only an updated return with extra tax is possible.</span></p>` : ''}
    <h2>How it works</h2>
@@ -238,7 +239,7 @@ function welcomeView() {
 function quickOut(p) {
   const n = p.result.regimes.new, line = id => Number(n.trace.find(x => x.id === id)?.amount || 0), rebate = line('rebate');
   const rows = [['Taxable, after standard deduction', n.total_income], ['Tax at slab rates', line('normal_tax')], ...(rebate ? [['Rebate', -Math.abs(rebate)]] : []), ...(line('surcharge') ? [['Surcharge', line('surcharge')]] : []), ['Health and education cess', line('cess')]];
-  return `<dl>${rows.map(([l, a]) => `<div><dt>${l}</dt><dd>${signed(Number(a))}</dd></div>`).join('')}<div class="total"><dt>Tax for the year</dt><dd>${inr(n.annual_tax)}</dd></div></dl>`;
+  return `<dl>${rows.map(([l, a]) => `<div><dt>${l}</dt><dd data-roll="try-${l}" data-to="${Number(a)}">${signed(Number(a))}</dd></div>`).join('')}<div class="total"><dt>Tax for the year</dt><dd data-roll="try-total" data-to="${Number(n.annual_tax)}">${inr(n.annual_tax)}</dd></div></dl>`;
 }
 
 function bindWelcome() {
@@ -253,6 +254,7 @@ function bindWelcome() {
       const p = await json('/api/preview', { method: 'POST', body: JSON.stringify({ profile: { id: DRAFT, period: state.data.profile.period, residency: 'ROR', residency_confirmed: true, business_mode: 'none', foreign_assets: false, income_types: [] }, entries: [{ category: 'salary', amount: String(v), evidence: { confirmed: true } }] }) });
       if (mine !== run) return;
       out.innerHTML = quickOut(p);
+      rollFigures(out);
     } catch (e) { if (mine === run) out.innerHTML = `<p>${esc(e.message)}</p>`; }
   };
   box.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(work, 300); });
@@ -462,7 +464,7 @@ document.addEventListener('visibilitychange', () => {
 // While questions are still open, a count of to-dos only repeats that. It shows once the answers are in.
 const leftToDo = () => state.guide.steps.every(k => k === 'finish' || state.data.guide.completed.includes(k)) ? (state.result?.actions || []).length : 0;
 
-const footer = () => `<footer class="site-foot"><span><button class="text-button" data-guide="rules">Tax rules and updates</button>${FILED_FORM ? ` ${filedLink('Tell us you filed', 'text-button')}` : ''}${SUPPORT.upi ? ' <button class="text-button" data-guide="support">Support KhudTaxBharo</button>' : ''}</span><span class="made-by">Developed by <a href="https://github.com/Servzik" target="_blank" rel="noopener noreferrer">Servzik</a> <a href="https://github.com/Servzik/KhudTaxBharo" target="_blank" rel="noopener noreferrer">Source code</a> <a href="https://github.com/Servzik/KhudTaxBharo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0</a></span></footer>`;
+const footer = () => `<footer class="site-foot"><span><button class="text-button" data-guide="rules">Tax rules and updates</button>${FILED_FORM ? ` ${filedLink('Tell us you filed', 'text-button')}` : ''}${SUPPORT.upi ? ' <button class="text-button" data-guide="support">Support KhudTaxBharo</button>' : ''} ${motionButton()}</span><span class="made-by">Developed by <a href="https://github.com/Servzik" target="_blank" rel="noopener noreferrer">Servzik</a> <a href="https://github.com/Servzik/KhudTaxBharo" target="_blank" rel="noopener noreferrer">Source code</a> <a href="https://github.com/Servzik/KhudTaxBharo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0</a></span></footer>`;
 
 function topBar(sample) {
   const own = !sample && !isDraft();
@@ -496,4 +498,5 @@ render = function () {
   if (welcome) bindWelcome();
   showUpdateBanner();
   bindGuide();
+  enliven();
 };

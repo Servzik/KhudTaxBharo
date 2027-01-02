@@ -6,6 +6,7 @@
 - **Rules are data.** Rates, limits and dates live in `rules/`, one pack per year, with sources and effective dates. Old packs are kept, so an old return can always be recalculated.
 - **Approval is tied to content.** A pack counts as approved only while its files are byte-for-byte what was approved. Any edit returns it to unapproved.
 - **One look, drawn by code.** The app is the paper of its own stamp logo. `tools/make_brand.py` draws the logo, the stamp and the three `ui/paper-*.svg` files, and `ui/theme.css` says where each border may be used. Headings use the book typeface a device already has: a font file would slow the first visit for a small gain.
+- **Motion answers the person.** `ui/motion.js` moves something only when a person did something or a figure changed; the rings are the one exception. The true figure is always in the page, so a screen reader never hears the numbers in between. Everything can be stopped, and anything out of sight rests.
 - **Python calculates, the browser displays.** All money uses `Decimal`.
 - **Unknown is not zero.** A blank answer stays unanswered, and "I need to check" keeps a to-do open.
 - **Documents propose, people confirm.** Amounts read from a file are shown with their source before they are used. Amounts from a scan start unticked.
