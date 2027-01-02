@@ -2,7 +2,7 @@
 // Illustrations for each question step, and the documents each step needs.
 // Pure decoration (aria-hidden); every fact on the page is also in text.
 
-const C = { green: '#256b5b', deep: '#1d4f44', mint: '#cfe8dc', aqua: '#71dcc0', paper: '#ffffff', edge: '#bcd3c2', line: '#c9dacd',
+const C = { green: '#1c5c4d', deep: '#123f34', mint: '#cfe8dc', aqua: '#71dcc0', paper: '#ffffff', edge: '#bcd3c2', line: '#c9dacd',
   navy: '#14283e', navy2: '#1f3a57', gold: '#f2c46d', gold2: '#f6d488', goldEdge: '#c99a3a', goldInk: '#8a6418',
   sand: '#fbf3df', coral: '#f08a6b', sky: '#d7e8f6', blue: '#257de0', leaf: '#9cc7a8', pink: '#f6b8c6', pinkEdge: '#d97a92' };
 

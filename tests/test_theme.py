@@ -35,11 +35,21 @@ def test_text_and_field_borders_can_be_read():
     assert not weak
 
 
-def test_words_stay_readable_over_a_watermark():
-    faintest = max(float(x) for x in re.findall(r'\.wm[^{]*\{[^}]*opacity:(\.\d+)', CSS))
-    mix = lambda a, b: '#' + ''.join(f'{round(int(a[i:i + 2], 16) * faintest + int(b[i:i + 2], 16) * (1 - faintest)):02x}' for i in (1, 3, 5))
+def test_words_stay_readable_over_the_waves_in_the_paper():
+    strength = float(re.search(r'stroke-opacity="([\d.]+)"', (ROOT / 'ui' / 'paper-waves.svg').read_text(encoding='utf-8'))[1])
+    mix = lambda a, b: '#' + ''.join(f'{round(int(a[i:i + 2], 16) * strength + int(b[i:i + 2], 16) * (1 - strength)):02x}' for i in (1, 3, 5))
     under = mix(APP['brand'], APP['page'])
     assert contrast(APP['ink'], under) >= 7 and contrast(APP['soft'], under) >= 4.5
+
+
+def test_the_paper_is_the_one_the_brand_tool_draws_and_is_light_to_load(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / 'tools'))
+    import make_brand
+    for name in ('waves', 'frame', 'rings'):
+        text = (ROOT / 'ui' / f'paper-{name}.svg').read_text(encoding='utf-8')
+        assert text == getattr(make_brand, name)() + '\n', f'Run tools/make_brand.py: paper-{name}.svg is not what it draws.'
+        assert len(text) < 10_000 and f'url(paper-{name}.svg)' in CSS
+    assert make_brand.GREEN == APP['brand'] and make_brand.PAPER == APP['sheet']
 
 
 def test_no_text_is_smaller_than_13_pixels():

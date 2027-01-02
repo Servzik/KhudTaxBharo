@@ -37,16 +37,6 @@ function ic(name, cls = '') {
   return `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name] || ICONS.other}</svg>`;
 }
 
-// Watermarks: faint tax drawings behind the page (theme.css keeps them in the empty corners).
-const MARKS = {
-  sheet: `<svg class="wm wm-sheet" viewBox="0 0 160 210"><path d="M10 6h104l36 36v160a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6z"/><path d="M114 6v36h36"/><text x="22" y="46">ITR</text><path d="M22 70h110M22 88h110M22 106h80M22 136h50M92 136h40M22 154h50M92 154h40M22 172h50M92 172h40"/><rect x="22" y="186" width="12" height="12" rx="2"/><path d="M25 192l3 3 5-6"/></svg>`,
-  rupee: `<svg class="wm wm-rupee" viewBox="0 0 100 120"><text x="50" y="100" text-anchor="middle">₹</text></svg>`,
-  calc: `<svg class="wm wm-calc" viewBox="0 0 120 160"><rect x="6" y="6" width="108" height="148" rx="12"/><rect x="20" y="20" width="80" height="30" rx="5"/><text x="94" y="43" text-anchor="end">₹ 0</text><g>${[0, 1, 2].map(r => [0, 1, 2, 3].map(c => `<rect x="${20 + c * 21}" y="${64 + r * 27}" width="15" height="19" rx="4"/>`).join('')).join('')}</g></svg>`,
-  coins: `<svg class="wm wm-coins" viewBox="0 0 120 120"><ellipse cx="60" cy="96" rx="44" ry="13"/><path d="M16 96v-12M104 96v-12"/><ellipse cx="60" cy="84" rx="44" ry="13"/><path d="M16 84v-12M104 84v-12"/><ellipse cx="60" cy="72" rx="44" ry="13"/><path d="M16 72v-12M104 72v-12"/><ellipse cx="60" cy="60" rx="44" ry="13"/><text x="60" y="66" text-anchor="middle">₹</text></svg>`,
-  percent: `<svg class="wm wm-percent" viewBox="0 0 100 100"><path d="M78 18L22 82"/><circle cx="28" cy="28" r="12"/><circle cx="72" cy="72" r="12"/></svg>`,
-};
-const watermarks = plain => `<div class="marks ${plain ? 'plain' : ''}" aria-hidden="true">${Object.values(MARKS).join('')}</div>`;
-
 // ---------------------------------------------------------------- a return that is not saved yet
 // People can answer everything first. The draft lives only in this page until they choose a passphrase.
 const draftStarted = () => isDraft() && state.data.guide.started;
@@ -221,7 +211,7 @@ function bindLive() {
 // ---------------------------------------------------------------- welcome
 function welcomeView() {
   const d = state.result?.plan?.deadline, has = state.session.exists, y = yr();
-  return `<section class="hero"><div class="hero-in">${MARKS.sheet}${MARKS.rupee}<div>
+  return `<section class="hero"><div class="hero-in"><div>
     <h1>Do your own income-tax return</h1>
     <p class="hero-lead">Answer plain questions and see what you owe or get back. Then copy each figure to the Income Tax portal, in the order it asks.</p>
     <div class="hero-actions">${has ? '<button class="btn primary" data-action="vault">Open my returns</button><button class="btn" data-guide="start">Start a new return</button>' : '<button class="btn primary" data-guide="start">Start a return</button><button class="btn" data-guide="start-doc">Read my Form 16 or AIS</button>'}</div>
@@ -238,8 +228,8 @@ function welcomeView() {
    <ol class="way"><li><div class="way-art">${scene('sources')}</div><h3>Your details</h3><p>One kind of income at a time. Every amount tells you where to find it, app by app.</p></li>
     <li><div class="way-art">${scene('deductions')}</div><h3>Your estimate</h3><p>What you pay or get back, the working line by line, and which regime costs less.</p></li>
     <li><div class="way-art">${scene('finish')}</div><h3>File it</h3><p>Each value in the portal’s own order, with a copy button, up to e-verification.</p></li></ol>
-   <div class="facts"><section>${MARKS.calc}<h2>What it covers</h2><ul><li>Salary, pension, HRA and arrears</li><li>Freelance work and small business</li><li>Shares, funds, property and gold</li><li>US shares and foreign tax credit</li><li>Crypto, intraday and F&amp;O</li><li>Rent, home loans, interest and dividends</li></ul></section>
-    <section>${MARKS.coins}<h2>Where your figures go</h2><p data-place>Nowhere. KhudTaxBharo runs on this device and has no account or tracking. You choose if and when to save, and what you save is locked with your passphrase.</p><p>It is a free helper, not a tax adviser, and not connected to the Income Tax Department. Compare its figures with the portal before you file.</p></section></div>
+   <div class="facts"><section><h2>What it covers</h2><ul><li>Salary, pension, HRA and arrears</li><li>Freelance work and small business</li><li>Shares, funds, property and gold</li><li>US shares and foreign tax credit</li><li>Crypto, intraday and F&amp;O</li><li>Rent, home loans, interest and dividends</li></ul></section>
+    <section><h2>Where your figures go</h2><p data-place>Nowhere. KhudTaxBharo runs on this device and has no account or tracking. You choose if and when to save, and what you save is locked with your passphrase.</p><p>It is a free helper, not a tax adviser, and not connected to the Income Tax Department. Compare its figures with the portal before you file.</p></section></div>
    <div class="examples"><p><strong>Want to look around first?</strong> Open a finished example with made-up figures.</p>${exampleButtons()}</div>
   </div>${footer()}`;
 }
@@ -495,8 +485,7 @@ render = function () {
   const tabs = [['home', 'Home'], ['questions', 'Details'], ['result', 'Estimate'], ['file', 'File it']], todo = leftToDo();
   const strip = visit ? '<p><button class="text-button" data-guide="home">Back to the start</button></p>' : sample ? '<div class="sample-strip"><span><strong>This is an example with made-up figures.</strong> Nothing you change here is kept.</span>' + (state.returns.length ? '<button type="button" class="btn compact" data-guide="manage">Back to my returns</button>' : '<button type="button" class="btn compact" data-guide="start">Start a return</button>') + '</div>' : '';
   document.body.dataset.screen = screen;
-  document.body.dataset.rail = state.guide.steps.length > 6 ? 'long' : '';      // a long menu needs the corner the coins sit in
-  app.innerHTML = watermarks(welcome || visit) + topBar(sample) + (welcome ? `<main id="main" tabindex="-1">${welcomeView()}</main>` : `<div class="frame ${screen === 'questions' ? 'with-slip' : visit ? 'single' : ''}">${visit ? '' : rail()}
+  app.innerHTML = topBar(sample) + (welcome ? `<main id="main" tabindex="-1">${welcomeView()}</main>` : `<div class="frame ${screen === 'questions' ? 'with-slip' : visit ? 'single' : ''}">${visit ? '' : rail()}
    <main id="main" class="work" tabindex="-1">
     ${visit ? '' : `<nav class="tabs" aria-label="Your return">${tabs.map(([k, l]) => `<button data-guide="${k}" class="${screen === k ? 'active' : ''}" ${screen === k ? 'aria-current="page"' : ''}>${l}${k === 'result' && todo && screen !== 'result' ? ` <b class="count" aria-label="${todo} to do">${todo}</b>` : ''}</button>`).join('')}</nav>`}
     <div id="notices">${strip}${state.undo?.id === state.data.profile.id ? `<div class="undo-strip" role="status"><span><strong>${esc(state.undo.text)}</strong> Check them in each question.</span><button type="button" class="btn compact" data-guide="undo">Take them out again</button><button type="button" class="btn compact" data-guide="undo-keep">Keep them</button></div>` : ''}</div>${screen === 'questions' && question !== 'sources' ? '' : yearNote()}

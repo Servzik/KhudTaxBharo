@@ -1,4 +1,4 @@
-"""Draw the KhudTaxBharo logo, app icon, stamps and share picture.
+"""Draw the KhudTaxBharo logo, app icon, stamps, stamp paper and share picture.
 
     python tools/make_brand.py          (needs Edge or Chrome for the two pictures)
 
@@ -13,11 +13,12 @@ import subprocess
 import tempfile
 from itertools import count
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 PI = math.pi
 NIB, ANGLE, EDGE, SLANT, TOP, H = 28, 40, 6, .10, 168, 112
-GREEN, NAVY, GOLD, AMBER, PAPER, DEEP, TAX = '#256b5b', '#14283e', '#e6ac45', '#f2c46d', '#fcfefb', '#163f38', '#2b8a70'
+GREEN, NAVY, GOLD, AMBER, PAPER, DEEP, TAX = '#1c5c4d', '#14283e', '#e6ac45', '#f2c46d', '#fcfefb', '#163f38', '#2b8a70'
 IDS = count(1)
 
 
@@ -237,6 +238,42 @@ def logo(width=None, **k):
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x} {y} {w:.0f} {h}"{f' width="{width}"' if width else ""}>{body}</svg>'
 
 
+# ---- the stamp paper behind the whole app. Points are whole numbers in a drawing ten times the size, so the files stay small.
+def trace(pts):
+    pts = [(round(x*10), round(y*10)) for x, y in pts]
+    return f'M{pts[0][0]} {pts[0][1]}l' + ' '.join(f'{b[0]-a[0]} {b[1]-a[1]}' for a, b in zip(pts, pts[1:])).replace(' -', '-')
+
+
+def sheet(w, h, body):
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w*10} {h*10}">{body}</svg>'
+
+
+def waves(c=GREEN, opacity=.15, w=240, rows=6, gap=11):
+    """A tile of fine wavy lines, as printed on a cheque."""
+    d = ''.join(trace([(x, gap*j + gap/2 + 3.1*math.sin(x/w*4*PI + j*2*PI/rows)) for x in range(0, w+1, 6)]) for j in range(rows))
+    return sheet(w, gap*rows, f'<path fill="none" stroke="{c}" stroke-opacity="{opacity}" stroke-width="9" d="{d}"/>')
+
+
+def frame(c=GREEN, paper=PAPER, side=136, edge=34, wave=17):
+    """The woven border of the stamp, cut for border-image: four corners, and sides that repeat after whole waves."""
+    def strand(k, f):
+        pts = [(x, edge/2 + 6*math.sin(2*PI*(x/wave + f/3))) for x in (edge/2 + i*1.4167 for i in range(73))]
+        return trace([(side-y, x) if k == 1 else (x, side-y) if k == 2 else (y, x) if k == 3 else (x, y) for x, y in pts])
+    woven = ''.join(strand(k, f) for k in range(4) for f in range(3))
+    corner = ''.join(f'<path fill="{c}" d="M{x} {y}h320v320h-320z"/><circle cx="{x+160}" cy="{y+160}" r="60" fill="{paper}"/>' for x in (10, side*10-330) for y in (10, side*10-330))
+    return sheet(side, side, f'<g fill="none" stroke="{c}"><path stroke-width="30" d="M15 15h{side*10-30}v{side*10-30}h-{side*10-30}z"/><path stroke-width="16" d="M310 310h{side*10-620}v{side*10-620}h-{side*10-620}z"/><path stroke-width="12" d="{woven}"/></g>{corner}')
+
+
+def rings(c=GREEN, size=600):
+    """The engraved rings of a banknote: one wavy circle, turned a little each time."""
+    out, r = '', size/2
+    for i, (share, petals, amp, turns) in enumerate(((.80, 30, .14, 8), (.56, 22, .12, 6), (.36, 16, .14, 5))):
+        n = petals*16
+        d = trace([(r + r*share*(1+amp*math.cos(petals*t))*math.cos(t), r + r*share*(1+amp*math.cos(petals*t))*math.sin(t)) for t in (k*2*PI/n for k in range(n+1))])
+        out += f'<path id="r{i}" d="{d}z"/>' + ''.join(f'<use href="#r{i}" transform="rotate({360/petals/turns*k:.3f} {size*5} {size*5})"/>' for k in range(1, turns))
+    return sheet(size, size, f'<g fill="none" stroke="{c}" stroke-width="10">{out}</g>')
+
+
 def picture(html, size, clear=False):
     """A web page of this size -> a PIL image, drawn at twice the size and scaled down."""
     from PIL import Image
@@ -253,11 +290,12 @@ def picture(html, size, clear=False):
         return Image.open(io.BytesIO(shot.read_bytes())).resize(size, Image.LANCZOS)
 
 
-COVER = """<div style="position:relative;width:1280px;height:640px;color:#233d3b;background:radial-gradient(760px 420px at 4% -10%,#a9cbb6 0,transparent 68%),radial-gradient(700px 460px at 104% 108%,#b4d3bf 0,transparent 66%),linear-gradient(135deg,#f7faf6,#e4f0e7)">
-<div style="position:absolute;left:70px;top:70px">{logo}</div>
-<h1 style="position:absolute;left:76px;top:262px;font:750 74px/1.08 'Segoe UI Variable Display','Segoe UI',sans-serif;letter-spacing:-.035em;color:#163f38">Do your own<br>income-tax return</h1>
-<p style="position:absolute;left:78px;top:456px;font:400 32px/1.38 'Segoe UI Variable Text','Segoe UI',sans-serif;color:#3f554c">Free and private. No account.<br>Your figures stay on your device.</p>
-<div style="position:absolute;right:74px;top:34px;transform:rotate(3deg)">{stamp}</div></div>"""
+COVER = """<div style="position:relative;width:1280px;height:640px;overflow:hidden;color:#15302a;background:#e4eee8 url('{waves}')">
+<div style="position:absolute;inset:26px;overflow:hidden;border:34px solid;border-image:url('{frame}') 34 round;background:#fcfefb"><img src="{rings}" style="position:absolute;right:-118px;top:-76px;width:700px;opacity:.4"></div>
+<div style="position:absolute;left:104px;top:104px">{logo}</div>
+<h1 style="position:absolute;left:108px;top:266px;font:600 72px/1.1 'Sitka Heading','Iowan Old Style',Georgia,serif;letter-spacing:-.02em;color:#123f34">Do your own<br>income-tax return</h1>
+<p style="position:absolute;left:110px;top:450px;font:400 31px/1.4 'Segoe UI Variable Text','Segoe UI',sans-serif;color:#45605a">Free and private. No account.<br>Your figures stay on your device.</p>
+<div style="position:absolute;right:108px;top:78px;transform:rotate(3deg)">{stamp}</div></div>"""
 
 
 def main():
@@ -265,6 +303,9 @@ def main():
         (ROOT / path).write_text(text + '\n', encoding='utf-8', newline='\n'); print(path, (ROOT / path).stat().st_size // 1024, 'KB')
     write('ui/favicon.svg', small(59, n=7).replace(' width="59" height="59"', ''))
     write('ui/logo.svg', logo())
+    write('ui/paper-waves.svg', waves())
+    write('ui/paper-frame.svg', frame())
+    write('ui/paper-rings.svg', rings())
     filed = picture(f'<div style="padding:8px">{master(584, extra=postmark(), pen=False)}</div>', (600, 712), clear=True)
     filed.putalpha(filed.getchannel('A').point(lambda a: 0 if a < 40 else a))      # no shadow in the file: it would be a grey box in a chat. The app draws its own.
     filed = filed.quantize(160, method=2)
@@ -272,7 +313,8 @@ def main():
     table[3::4] = bytes(0 if a < 12 else 255 if a > 243 else a for a in table[3::4])
     filed.putpalette(bytes(table), 'RGBA')
     filed.save(ROOT / 'ui/filed-stamp.png', optimize=True)
-    cover = picture(COVER.format(logo=logo(520), stamp=master(476)), (1280, 640)).convert('RGB')
+    address = lambda drawing: 'data:image/svg+xml,' + quote(drawing)
+    cover = picture(COVER.format(logo=logo(470), stamp=master(400), waves=address(waves()), frame=address(frame()), rings=address(rings())), (1280, 640)).convert('RGB')
     cover.save(ROOT / 'docs/images/cover.jpg', quality=90, optimize=True, progressive=True)
     for f in ('ui/filed-stamp.png', 'docs/images/cover.jpg'): print(f, (ROOT / f).stat().st_size // 1024, 'KB')
 

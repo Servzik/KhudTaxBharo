@@ -187,7 +187,7 @@ def build_guides(out, version):
         url, safe = f'{SITE}guides/{source.stem}.html', lambda s: html.escape(s, quote=True)
         (out / 'guides' / source.name).write_text(f"""<!doctype html>
 <html lang="en-IN"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(title)}</title><meta name="description" content="{safe(about)}"><meta name="theme-color" content="#256b5b">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(title)}</title><meta name="description" content="{safe(about)}"><meta name="theme-color" content="#1c5c4d">
 <meta property="og:type" content="article"><meta property="og:title" content="{safe(title)}"><meta property="og:description" content="{safe(about)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{SITE}cover.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="{url}"><link rel="icon" href="../static/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../static/theme.css?v={version}"><link rel="stylesheet" href="../static/online.css?v={version}"></head>
 <body><main class="guide"><p class="guide-top"><a href="../"><img src="../static/favicon.svg" width="34" height="34" alt=""><img src="../static/logo.svg" width="150" height="29" alt="KhudTaxBharo"></a> Guides</p><h1>{html.escape(title)}</h1>

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+**A new look: stamp paper**
+- The whole app now looks like the paper its stamp logo is printed on: fine wavy lines, woven borders, engraved rings and a tax slip with punched edges.
+- Your refund or tax to pay is larger, and is the one thing on the page with the full border.
+- Lists and tables on the **Check my return** page are on plain sheets, so they are easier to read.
+- Small phones: nothing is wider than the screen, and the document list uses the full width.
+- Every question, button and figure is where it was.
+
 **The online version opens much faster**
 - The home page is there at once. You can read it and type while the tax engine downloads behind it, and anything you press early is done as soon as it can be.
 - The first visit downloads about 15 MB instead of 22. The document readers, the encryption and the PDF writer arrive in the background.
