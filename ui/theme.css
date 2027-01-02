@@ -8,8 +8,8 @@
    - Corners are square. Only things that are round in real life are round: punched holes, ticks, dates on a line.
    - Green is for actions and for what is done. Amber is only for something that needs the person. The other inks colour the
      paper, the border's threads and the step a person is on (--tone); they never carry a meaning of their own.
-   - Motion answers the person or shows what changed (see ui/motion.js). Only the rings and the step pictures move by themselves,
-     and they rest most of the time. Nothing moves behind words. A link in the footer stops it all.
+   - Motion answers the person or shows what changed (see ui/motion.js). Nothing keeps moving by itself: the rings rest until
+     the mouse is over them, and a step picture plays and stops. Nothing moves behind words. A device that asks for less motion gets none.
    - A card is one thing; do not put a card inside a card. Words never sit on the rings.
    - No text below 13px. Text meets 4.5:1 on its background; field borders meet 3:1.
    - A total has a single line above it and a double line below it, as in a CA's computation.
@@ -160,9 +160,12 @@ td .help-button{min-width:28px;text-align:center}
 .slip dt small{display:block;font-size:var(--s13)}
 .slip .total{align-items:baseline;margin-top:8px;border-top:1px solid var(--ink);border-bottom:4px double var(--ink);padding:9px 0}
 .slip .total dt{color:var(--ink);font-weight:650}
-.slip .total dd{font:600 var(--s22)/1.2 var(--display);letter-spacing:-.01em;font-variant-numeric:tabular-nums lining-nums}
+.slip .total dd{font:600 var(--s22)/1.2 var(--display);font-size:min(var(--s22),calc(330px / var(--len,8)));letter-spacing:-.01em;font-variant-numeric:tabular-nums lining-nums}
 .slip .total.refund dd{color:var(--leaf)}
 .slip p{margin:14px 0 0;color:var(--soft);font-size:var(--s13);line-height:1.5}
+.slip dl{transition:opacity .15s}
+.slip.waiting dl{opacity:.36}
+.slip.waiting>p:last-of-type{color:var(--ink);font-weight:600}
 .slip .empty-line{margin:0;padding:6px 0 10px}
 .slip .changed dt{color:var(--ink)}
 
@@ -177,10 +180,11 @@ td .help-button{min-width:28px;text-align:center}
 .hero-aside{margin:0 0 6px;color:var(--soft)}
 .hero-aside .text-button{font-size:inherit}
 .hero-slip,.punched{position:relative}
-/* Two layers of the same ring turn opposite ways, so their lines keep crossing in new places. */
-.rings{position:absolute;opacity:.62;pointer-events:none}
-.rings i{position:absolute;inset:0;background:url(paper-ring.svg) center/contain no-repeat;animation:turn 300s linear infinite}
-.rings i:nth-child(even){animation-direction:reverse}
+/* Like the ink on a banknote when you tilt it: pale at rest, and bright where the mouse is. Two layers of the same ring turn a
+   little, opposite ways, so their lines cross in new places. ui/motion.js sets --turn, --light and where the light falls. */
+.rings{position:absolute;pointer-events:none;--glow:radial-gradient(circle 250px at var(--x,50%) var(--y,50%),rgb(0 0 0/calc(.55 + .45*var(--light,0))),rgb(0 0 0/calc(.55 + .2*var(--light,0))) 55%,rgb(0 0 0/.55));-webkit-mask-image:var(--glow);mask-image:var(--glow)}
+.rings i{position:absolute;inset:0;background:url(paper-ring.svg) center/contain no-repeat;transform:rotate(var(--turn,0deg));will-change:transform}
+.rings i:nth-child(even){transform:rotate(calc(1.5deg - var(--turn,0deg)))}
 .rings i:nth-child(n+3){inset:22%}
 /* The rings reach no further than the space around the slip, so they never touch the words beside or above it. */
 .hero .rings{inset:-24px}
@@ -220,14 +224,17 @@ td .help-button{min-width:28px;text-align:center}
 .examples{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-top:26px;border-top:1px solid var(--line)}
 .examples p{flex:1 1 260px;margin:0;color:var(--soft)}
 .site-foot{max-width:1240px;margin:auto;padding:22px 24px 34px;color:var(--soft);font-size:var(--s13);border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between}
-.site-foot a,.site-foot .text-button{display:inline-block;padding:4px 0;font-size:inherit}
-.made-by a+a{margin-left:14px}
+.site-foot a,.site-foot .text-button{display:inline-flex;align-items:center;gap:6px;padding:4px 0;font-size:inherit}
+.site-foot .ic{width:17px;height:17px;color:var(--brand);transition:transform .2s ease-out}
+.site-foot :is(a,button):hover .ic{transform:translateY(-2px) scale(1.12)}
+.made-by{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px}
+.made-by span{margin-right:-10px}
 .work .site-foot{margin-top:36px;padding-inline:0}
 
 /* ---------- home ---------- */
 .next-up h2{margin:0 0 4px;color:var(--brand-press)}
 .next-up p{margin:0 0 16px;color:var(--soft)}
-.home-cols{display:grid;gap:20px}
+.home-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
 @media (min-width:760px){.home-cols{grid-template-columns:minmax(0,1fr) 300px;align-items:start}}
 .home-cols .slip-side{display:block}
 .block{margin:0 0 18px;padding:20px 22px;border:1px solid var(--brand-line);background:var(--sheet)}
@@ -399,14 +406,14 @@ form .question-actions{flex-wrap:wrap;position:sticky;bottom:0;z-index:6;margin:
 /* ---------- estimate ---------- */
 .result-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .result-head h1{margin:0}
-.result-hero{position:relative;margin:0 0 18px;padding:22px 24px;overflow:hidden;border:26px solid var(--brand-wash);border-image:url(paper-frame.svg) 34 round;background:var(--sheet)}
+.result-hero{container-type:inline-size;position:relative;margin:0 0 18px;padding:22px 24px;overflow:hidden;border:26px solid var(--brand-wash);border-image:url(paper-frame.svg) 34 round;background:var(--sheet)}
 .result-hero>*{position:relative;z-index:1}
 .result-hero>.rings{display:none;position:absolute;z-index:0;right:-150px;top:50%;width:470px;height:470px;margin-top:-235px}
-@media (min-width:860px) and (max-width:999px),(min-width:1100px){.result-hero>p{max-width:380px}.result-hero>.rings{display:block}}
+@media (min-width:860px) and (max-width:999px),(min-width:1100px){.result-hero>p{max-width:380px}.result-hero>.result-amount{font-size:min(clamp(2.7rem,2rem + 3vw,4.2rem),calc(720px / var(--len,8)))}.result-hero>.rings{display:block}}
 .result-who{margin:4px 0 0;color:var(--soft)}
 .result-was{display:inline-block;margin:0 0 8px;padding:3px 11px;border:1px solid var(--brand-line);background:var(--sheet);font-size:var(--s14);font-weight:600}
 .result-label{margin:0;font-weight:600}
-.result-amount{margin:2px 0 6px;color:var(--brand-press);font:600 clamp(2.7rem,2rem + 3vw,4.2rem)/1.08 var(--display);letter-spacing:-.025em;font-variant-numeric:tabular-nums lining-nums}
+.result-amount{margin:2px 0 6px;color:var(--brand-press);font:600 clamp(2.7rem,2rem + 3vw,4.2rem)/1.08 var(--display);font-size:min(clamp(2.7rem,2rem + 3vw,4.2rem),calc(185cqi / var(--len,8)));letter-spacing:-.025em;font-variant-numeric:tabular-nums lining-nums}
 .refund .result-amount{color:var(--leaf)}
 .result-note{margin:0 0 20px;color:var(--soft);font-size:var(--s14)}
 .sum{display:inline-flex;flex-wrap:wrap;gap:10px 14px;margin:0 0 20px;padding:13px 18px;border:1px solid var(--brand);background:var(--sheet)}
@@ -451,6 +458,8 @@ th:last-child,td:last-child{padding-right:0}
 .table-wrap{overflow-x:auto}
 td small{display:block;color:var(--soft)}
 .strong-row td{font-weight:650}
+/* a very large amount may break its label, never the page */
+.statement-table td:first-child{overflow-wrap:anywhere}
 .statement-table .st-head th{padding-top:22px;color:var(--ink);font-size:var(--s16);font-weight:650}
 .statement-table .st-band td{padding-block:4px;border:0;color:var(--soft)}
 .statement-table .st-band td:first-child{padding-left:16px}
@@ -463,14 +472,14 @@ td small{display:block;color:var(--soft)}
 .why-notes{margin:18px 0 0;padding:14px 18px 14px 36px;border-radius:var(--r);background:var(--brand-wash)}
 .why-notes li+li{margin-top:6px}
 .why-law{margin:10px 0 0;padding-left:20px}.why-law li{margin-bottom:6px}
-.regime-cards{display:grid;gap:12px;margin-bottom:16px}
-@media (min-width:560px){.regime-cards{grid-template-columns:1fr 1fr}}
-.regime-card{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline;padding:16px 18px;border:1px solid var(--line);border-radius:var(--r);background:var(--sunk)}
+.regime-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:16px}
+@media (min-width:560px){.regime-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.regime-card{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr) fit-content(64%);gap:2px 12px;align-items:baseline;padding:16px 18px;border:1px solid var(--line);border-radius:var(--r);background:var(--sunk)}
 .regime-card.win{border-color:var(--brand);background:var(--leaf-wash)}
-.regime-card strong{grid-column:1;font:600 var(--s28)/1.2 var(--display);letter-spacing:-.01em;font-variant-numeric:tabular-nums lining-nums}
+.regime-card strong{grid-column:1/-1;font:600 var(--s28)/1.2 var(--display);font-size:min(var(--s28),calc(185cqi / var(--len,8)));letter-spacing:-.01em;font-variant-numeric:tabular-nums lining-nums}
 .regime-card small{grid-column:1;color:var(--soft)}
 .regime-name{grid-column:1;font-weight:600}
-.regime-tag{grid-column:2}
+.regime-tag{grid-column:2;white-space:normal;overflow-wrap:anywhere}
 .regime-tag.win{grid-row:1}
 .regime-items{list-style:none;padding:0}
 .regime-items li{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line)}
@@ -487,7 +496,8 @@ td small{display:block;color:var(--soft)}
 .advance-next{display:grid;gap:2px;margin:14px 0;padding:14px 18px;border:1px solid var(--amber-line);border-radius:var(--r);background:var(--amber-wash);color:var(--amber-ink)}
 .advance-next b{font:600 var(--s28)/1.2 var(--display);font-variant-numeric:tabular-nums lining-nums}
 .advance-plan.compact{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:0}
-.advance-plan.compact>div{flex:1 1 260px}
+.advance-plan.compact>div{flex:1 1 260px;min-width:0}
+.advance-plan,.next-question,.quiet-details{overflow-wrap:anywhere}
 .eyebrow{margin:0;font-weight:600}
 .advance-notes{color:var(--soft);font-size:var(--s14);padding-left:20px}
 .simple-totals>div{display:flex;justify-content:space-between;gap:16px;padding:8px 0}
@@ -539,7 +549,7 @@ button.pf-cell:hover{background:var(--brand-wash)}
 .pf-copy:hover{background:var(--brand-wash)}
 .pf-copy.copied{border-color:var(--leaf);color:var(--leaf)}
 .ticked .pf-what strong,.ticked .pf-value>span{color:var(--soft);font-weight:400}
-@media (max-width:560px){.pf-row{grid-template-columns:22px minmax(0,1fr)}.pf-value{grid-column:2;justify-content:space-between;white-space:normal}}
+@media (max-width:560px){.pf-row{grid-template-columns:22px minmax(0,1fr)}.pf-value{grid-column:2;flex-wrap:wrap;justify-content:space-between;white-space:normal}}
 .draft-file{display:flex;align-items:center;justify-content:space-between;gap:14px 24px;flex-wrap:wrap;margin:0 0 20px;padding:18px 20px;border:1px solid var(--brand-line);border-radius:var(--r);background:var(--tint)}
 .draft-file>div{flex:1 1 300px}
 .draft-file h2{margin:0 0 4px;font-size:var(--s18)}
@@ -675,13 +685,16 @@ dialog::backdrop{background:#123f3499}
  .choice input,.check input,.source-choice input,.doc-table input[type=checkbox],.pf-tick,.fstep>input{width:24px;height:24px}
  .pf-row{grid-template-columns:26px minmax(0,1fr)!important}
  .where>summary{padding:11px 0}
- .site-foot .text-button,.site-foot a{min-height:44px;display:inline-flex;align-items:center}
+ .site-foot .text-button,.site-foot a{min-height:44px}
  .small,small,.pf-what small,.t-text small,.doc-text small,.source-choice small,.field small,.needs{font-size:var(--s14)}
 }
 @media (max-width:640px){
  :root{--s13:.875rem;--s14:.9375rem}
  .pf-table{grid-column:1/-1}
  .doc-list li{flex-wrap:wrap}
+ .idea>summary{flex-wrap:wrap;gap:8px 14px}
+ .idea-title{flex:1 1 70%}
+ .idea-saving{margin-left:calc(1em + 14px);white-space:normal}
  .doc-text{flex:1 1 calc(100% - 40px)}
  .doc-list li>:is(.btn,.doc-tag){margin-left:34px}
  .work>:is(.quiet-details,.check-next){padding-inline:18px}
@@ -722,10 +735,12 @@ dialog::backdrop{background:#123f3499}
  .fstep{padding:0 14px}
  .dialog-head{padding-left:18px}.dialog-body{padding:18px}
 }
+/* Save and My returns are both in the bar while a return is not saved */
+@media (max-width:400px){.brand .brand-name{width:94px}}
+@media (max-width:339px){.brand{gap:7px}.brand .brand-name{width:72px}.brand img{width:30px;height:30px}.brand .brand-name{height:auto}}
 @media (max-width:359px){form .question-actions{gap:6px}form .question-actions .btn{padding-inline:9px}}
 /* ---------- motion ---------- */
 /* Loops use transform and opacity only, and most of each turn is rest. ui/motion.js adds .arriving, .just, .rolling and .resting. */
-@keyframes turn{to{transform:rotate(1turn)}}
 .rolling{position:relative;color:transparent!important}
 .rolling::after{content:attr(data-show);position:absolute;right:0;bottom:0;color:var(--figure);white-space:nowrap}
 .result-amount .rolling::after{right:auto;left:0}
@@ -740,9 +755,9 @@ dialog::backdrop{background:#123f3499}
 .slip .fresh{animation:feed .45s ease-out}
 @keyframes feed{from{clip-path:inset(-6px -6px 100%)}to{clip-path:inset(-6px)}}
 @keyframes fill{from{transform:scaleX(0)}}
-/* the answer: the rings settle, and the seal comes down */
-.arriving .result-hero .rings{animation:settle 1.8s cubic-bezier(.1,.7,.2,1)}
-@keyframes settle{from{transform:rotate(-80deg) scale(.86);opacity:0}}
+/* the answer: the rings are printed, and the seal comes down */
+.arriving .result-hero .rings{animation:show 1.2s ease-out}
+@keyframes show{from{opacity:0}}
 .arriving .status-pill.ready{animation:seal .32s 1s ease-in both}
 .rail .tick.just,.fstep.just>input,.stamp-card.just img{animation:seal .34s ease-in}
 .stamp-card.just img{--tilt:-3deg;animation-duration:.5s;animation-delay:.8s;animation-fill-mode:both}
@@ -787,8 +802,7 @@ dialog::backdrop{background:#123f3499}
 .scene .go-wave{transform-origin:left;animation-name:go-wave;animation-duration:2.4s;animation-iteration-count:5}
 @keyframes go-wave{0%,100%{transform:none}30%{transform:skewY(-4deg)}70%{transform:skewY(6deg) scaleX(.93)}}
 .resting,.resting *{animation-play-state:paused!important}
-body.still :is(*,*::before,*::after){animation:none!important;transition:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}[data-motion]{display:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{
  .top,.rail,.tabs,.slip-side,.btn,.site-foot,.sample-strip,.toast,.text-button{display:none!important}
  body{background:#fff;color:#000}.rings,body::before,body::after{display:none!important}.frame{display:block}.work{max-width:none}

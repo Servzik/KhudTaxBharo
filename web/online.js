@@ -1,4 +1,15 @@
 'use strict';
+// boot.js watches for lost scripts. If it is the one that was lost, this script, the last to run, steps in.
+if (!window.KHUDTAXBHARO_ONLINE) {
+  let again = false;
+  try { again = !sessionStorage.getItem('taxorax-again'); if (again) sessionStorage.setItem('taxorax-again', 'yes'); } catch { /* private window */ }
+  if (again) location.reload();
+  else {
+    document.getElementById('boot-text').textContent = 'Part of KhudTaxBharo did not arrive. Check your internet connection, then reload this page.';
+    document.getElementById('boot-wait').hidden = false;
+  }
+  throw Error('boot.js did not arrive');
+}
 // What differs on screen in the online edition: where the vault lives, and how not to lose it.
 (() => {
   const KEY = 'taxorax-backup';
@@ -42,12 +53,12 @@
   manageReturns = function () {
     baseManage();
     const b = read();
-    document.querySelector('.dialog-body')?.insertAdjacentHTML('beforeend', `<section class="vault-where boxed"><h3>Where your returns are kept</h3><p>In this browser, on this device, encrypted with your passphrase. They are never uploaded. ${losing}</p><p><strong>Last backup:</strong> ${b.at ? fmtDate(b.at.slice(0, 10)) + (b.changed ? ', with changes since then' : ', up to date') : 'never'}.</p><p class="muted small">To move to another device or to the desktop version, download a backup here and restore it there. To restore a backup in this browser, first delete the returns kept here.</p>${state.session.unlocked ? '<button class="btn compact danger" type="button" data-action="wipe">Delete everything kept here</button>' : ''}</section>`);
+    document.querySelector('.dialog-body')?.insertAdjacentHTML('beforeend', `<section class="vault-where boxed"><h3>Where your returns are kept</h3><p>In this browser, on this device, encrypted with your passphrase. They are never uploaded. ${losing}</p><p><strong>Last backup:</strong> ${b.at ? fmtDate(b.at.slice(0, 10)) + (b.changed ? ', with changes since then' : ', up to date') : 'never'}.</p><p class="muted small">To move to another device, download a backup here and restore it there. To restore a backup in this browser, first delete the returns kept here.</p>${state.session.unlocked ? '<button class="btn compact danger" type="button" data-action="wipe">Delete everything kept here</button>' : ''}</section>`);
   };
 
   openRulesUpdate = async function () {
     const info = await json('/api/rules-update/' + state.data.profile.period);
-    baseModal('Tax rules', `<p>Rules for <strong>${esc(info.label)}</strong> · version ${esc(info.version)} · last reviewed ${esc(info.last_source_review || '')}.</p><p>The online version always uses the latest published rules, so there is nothing to update here.</p><p class="field-note">To apply a change yourself before it is published, use the <a href="https://github.com/Servzik/KhudTaxBharo/releases/latest" target="_blank" rel="noopener noreferrer">desktop version</a>.</p><button class="btn primary" data-action="close">Got it</button>`);
+    baseModal('Tax rules', `<p>Rules for <strong>${esc(info.label)}</strong> · version ${esc(info.version)} · last reviewed ${esc(info.last_source_review || '')}.</p><p>The online version always uses the latest published rules, so there is nothing to update here.</p><button class="btn primary" data-action="close">Got it</button>`);
   };
 
   const about = document.querySelector('.boot-intro');      // the part of the first page that search engines read, kept at the end of the home page
@@ -59,7 +70,6 @@
     document.querySelectorAll('[data-place]').forEach(box => {
       for (const node of box.childNodes) if (node.nodeType === Node.TEXT_NODE) node.nodeValue = here(node.nodeValue);
     });
-    document.querySelector('.made-by')?.insertAdjacentHTML('beforeend', ' <a href="https://github.com/Servzik/KhudTaxBharo/releases/latest" target="_blank" rel="noopener noreferrer">Desktop version</a>');
     if (was) window.KHUDTAXBHARO_ONLINE.after(was);
     if (state.session?.unlocked && read().changed && screen !== 'questions') {
       document.querySelector('#notices')?.insertAdjacentHTML('afterbegin', `<div class="backup-bar" role="status"><span><strong>Your return is saved only in this browser.</strong> ${losing}</span><button class="btn compact" type="button" data-action="backup">Download backup</button></div>`);

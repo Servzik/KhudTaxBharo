@@ -2,7 +2,7 @@
 .boot-note{margin-top:14px;color:var(--soft);font-size:var(--s14)}
 .vault-where.boxed h3{margin:0 0 6px}
 
-.boot-intro.quiet-details{margin-top:28px;padding:0 22px;border:1px solid var(--brand-line);background:var(--sheet)}.boot-intro.quiet-details[open]{padding-bottom:18px}.boot-intro h2{margin-top:18px}.boot-intro li{margin-bottom:8px}
+.boot-intro.quiet-details{width:min(1192px,100% - 48px);margin:28px auto 0;padding:0 22px;border:1px solid var(--brand-line);background:var(--sheet)}.boot-intro.quiet-details[open]{padding-bottom:18px}.boot-intro h2{margin-top:18px}.boot-intro li{margin-bottom:8px}
 /* A guide is a long read, so its words sit on a plain sheet and not on the waves. */
 .guide{max-width:780px;margin:36px auto;padding:30px 44px 40px;border:1px solid var(--brand);background:var(--sheet);box-shadow:var(--rule)}@media (max-width:790px){.guide{margin:0;padding:20px 18px 40px;border:0;box-shadow:none}}
 .guide h1{font-size:2rem;margin:10px 0 18px}.guide h2{margin-top:32px}.guide li{margin-bottom:8px}.guide-top{color:var(--soft);font-size:var(--s14)}.guide-top a{font-weight:700}
@@ -16,3 +16,4 @@
 @media (prefers-reduced-motion:reduce){.boot-bar i,.boot-line i{animation:none}}
 .boot-wait[hidden]{display:none}.boot-wait p{margin:4px 0 0}.boot-wait .boot-bar{margin-top:12px}.boot-wait .boot-note{margin-top:10px}
 #quick-out .not-yet{position:relative;color:transparent}#quick-out .not-yet::after{content:"…";position:absolute;right:0;color:var(--soft)}
+@media (max-width:640px){.boot-intro.quiet-details{width:calc(100% - 32px)}}

@@ -7,12 +7,19 @@
 - It is printed in five inks that melt into each other, like a banknote, and each step has its own.
 - Your refund or tax to pay is larger, and is the one thing on the page with the full border.
 - Every question, button and figure is where it was.
+- The links at the foot of the page have symbols. The one to the desktop version is gone from there; the downloads are still on GitHub.
 
 **It moves when you do**
 - Type an amount and a coin flies to your tax slip, where the figures roll to their new value.
+- The rings are still until your mouse is over them. Then their inks light up and turn gently with it, like a banknote tilted to the light. On a phone they answer as you scroll.
 - Each step has a small picture that acts out what the step is about, then rests.
 - Your refund counts up, and when you have e-verified, your stamp comes down in a shower of marigold petals.
-- **Stop the motion** at the foot of the page turns it all off. It is off by itself if your device asks for less motion.
+- If your device asks for less motion, nothing moves.
+
+**The tax always follows what you type**
+- Fixed: adding zeros to an amount that had commas, such as 12,00,000, left the old tax on the slip.
+- If an amount can't be used yet, the old figures fade and the slip says why.
+- Very large amounts fit their boxes, also on a phone. It works up to ₹99,99,999 crore. From ₹100 crore, it asks you to check the number of zeros.
 
 **Easier to read**
 - Lists and tables on the **Check my return** page are on plain sheets, so they are easier to read.
@@ -22,6 +29,7 @@
 - The home page is there at once. You can read it and type while the tax engine downloads behind it, and anything you press early is done as soon as it can be.
 - The first visit downloads about 15 MB instead of 22. The document readers, the encryption and the PDF writer arrive in the background.
 - If a part can't be downloaded, it says so, and you can try again without losing anything.
+- If a piece of the page is lost on a weak connection, it loads again by itself. Before, it looked ready but no button worked.
 
 ## 1.3.1
 
