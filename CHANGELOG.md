@@ -1,13 +1,18 @@
 # Changelog
 
-## Unreleased
+## 1.4.0
+
+**The tax always follows what you type**
+- Fixed: adding zeros to an amount that had commas, such as 12,00,000, left the old tax on the slip.
+- If an amount can't be used yet, the old figures fade and the slip says why.
+- Very large amounts fit their boxes, also on a phone. It works up to ₹99,99,999 crore. From ₹100 crore, it asks you to check the number of zeros.
 
 **A new look: stamp paper**
 - The whole app now looks like the paper its stamp logo is printed on: fine wavy lines, woven borders, engraved rings and a tax slip with punched edges.
 - It is printed in five inks that melt into each other, like a banknote, and each step has its own.
 - Your refund or tax to pay is larger, and is the one thing on the page with the full border.
 - Every question, button and figure is where it was.
-- The links at the foot of the page have symbols. The one to the desktop version is gone from there; the downloads are still on GitHub.
+- The links at the foot of the page have symbols.
 
 **It moves when you do**
 - Type an amount and a coin flies to your tax slip, where the figures roll to their new value.
@@ -15,11 +20,6 @@
 - Each step has a small picture that acts out what the step is about, then rests.
 - Your refund counts up, and when you have e-verified, your stamp comes down in a shower of marigold petals.
 - If your device asks for less motion, nothing moves.
-
-**The tax always follows what you type**
-- Fixed: adding zeros to an amount that had commas, such as 12,00,000, left the old tax on the slip.
-- If an amount can't be used yet, the old figures fade and the slip says why.
-- Very large amounts fit their boxes, also on a phone. It works up to ₹99,99,999 crore. From ₹100 crore, it asks you to check the number of zeros.
 
 **Easier to read**
 - Lists and tables on the **Check my return** page are on plain sheets, so they are easier to read.

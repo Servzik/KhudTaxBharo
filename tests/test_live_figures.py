@@ -147,3 +147,12 @@ def test_one_failed_sum_does_not_stop_the_next(tmp_path):
       let n = 0; const work = oneAtATime(async () => { n++; if (n === 1) throw Error('refused'); });
       (async () => { await work().catch(() => {}); await work(); done(n); })();
     """, tmp_path) == 2
+
+
+def test_an_answer_to_an_earlier_amount_is_not_shown():
+    """On a slow phone the box can change while the sum is being done. Both places that show a tax compare the box with what they asked."""
+    screens = (ROOT / 'ui' / 'screens.js').read_text(encoding='utf-8')
+    slip = screens[screens.index('function bindLive()'):screens.index('function welcomeView()')]
+    home = screens[screens.index('function bindWelcome()'):]
+    assert slip.index('JSON.stringify(questionBody(form)) !== asked') < slip.index('side.innerHTML = slipView(payload)')
+    assert home.index('uiAmount(box.value) !== v') < home.index('out.innerHTML = quickOut(p)')
