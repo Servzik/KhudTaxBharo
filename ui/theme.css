@@ -8,8 +8,8 @@
    - Corners are square. Only things that are round in real life are round: punched holes, ticks, dates on a line.
    - Green is for actions and for what is done. Amber is only for something that needs the person. The other inks colour the
      paper, the border's threads and the step a person is on (--tone); they never carry a meaning of their own.
-   - Motion answers the person or shows what changed (see ui/motion.js). Only the rings and the step pictures move by themselves,
-     and they rest most of the time. Nothing moves behind words. A device that asks for less motion gets none.
+   - Motion answers the person or shows what changed (see ui/motion.js). Nothing keeps moving by itself: the rings rest until
+     the mouse is over them, and a step picture plays and stops. Nothing moves behind words. A device that asks for less motion gets none.
    - A card is one thing; do not put a card inside a card. Words never sit on the rings.
    - No text below 13px. Text meets 4.5:1 on its background; field borders meet 3:1.
    - A total has a single line above it and a double line below it, as in a CA's computation.
@@ -180,10 +180,11 @@ td .help-button{min-width:28px;text-align:center}
 .hero-aside{margin:0 0 6px;color:var(--soft)}
 .hero-aside .text-button{font-size:inherit}
 .hero-slip,.punched{position:relative}
-/* Two layers of the same ring turn opposite ways, so their lines keep crossing in new places. */
-.rings{position:absolute;opacity:.62;pointer-events:none}
-.rings i{position:absolute;inset:0;background:url(paper-ring.svg) center/contain no-repeat;animation:turn 300s linear infinite}
-.rings i:nth-child(even){animation-direction:reverse}
+/* Like the ink on a banknote when you tilt it: pale at rest, and bright where the mouse is. Two layers of the same ring turn a
+   little, opposite ways, so their lines cross in new places. ui/motion.js sets --turn, --light and where the light falls. */
+.rings{position:absolute;pointer-events:none;--glow:radial-gradient(circle 250px at var(--x,50%) var(--y,50%),rgb(0 0 0/calc(.55 + .45*var(--light,0))),rgb(0 0 0/calc(.55 + .2*var(--light,0))) 55%,rgb(0 0 0/.55));-webkit-mask-image:var(--glow);mask-image:var(--glow)}
+.rings i{position:absolute;inset:0;background:url(paper-ring.svg) center/contain no-repeat;transform:rotate(var(--turn,0deg));will-change:transform}
+.rings i:nth-child(even){transform:rotate(calc(1.5deg - var(--turn,0deg)))}
 .rings i:nth-child(n+3){inset:22%}
 /* The rings reach no further than the space around the slip, so they never touch the words beside or above it. */
 .hero .rings{inset:-24px}
@@ -737,7 +738,6 @@ dialog::backdrop{background:#123f3499}
 @media (max-width:359px){form .question-actions{gap:6px}form .question-actions .btn{padding-inline:9px}}
 /* ---------- motion ---------- */
 /* Loops use transform and opacity only, and most of each turn is rest. ui/motion.js adds .arriving, .just, .rolling and .resting. */
-@keyframes turn{to{transform:rotate(1turn)}}
 .rolling{position:relative;color:transparent!important}
 .rolling::after{content:attr(data-show);position:absolute;right:0;bottom:0;color:var(--figure);white-space:nowrap}
 .result-amount .rolling::after{right:auto;left:0}
@@ -752,9 +752,9 @@ dialog::backdrop{background:#123f3499}
 .slip .fresh{animation:feed .45s ease-out}
 @keyframes feed{from{clip-path:inset(-6px -6px 100%)}to{clip-path:inset(-6px)}}
 @keyframes fill{from{transform:scaleX(0)}}
-/* the answer: the rings settle, and the seal comes down */
-.arriving .result-hero .rings{animation:settle 1.8s cubic-bezier(.1,.7,.2,1)}
-@keyframes settle{from{transform:rotate(-80deg) scale(.86);opacity:0}}
+/* the answer: the rings are printed, and the seal comes down */
+.arriving .result-hero .rings{animation:show 1.2s ease-out}
+@keyframes show{from{opacity:0}}
 .arriving .status-pill.ready{animation:seal .32s 1s ease-in both}
 .rail .tick.just,.fstep.just>input,.stamp-card.just img{animation:seal .34s ease-in}
 .stamp-card.just img{--tilt:-3deg;animation-duration:.5s;animation-delay:.8s;animation-fill-mode:both}

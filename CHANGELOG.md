@@ -10,6 +10,7 @@
 
 **It moves when you do**
 - Type an amount and a coin flies to your tax slip, where the figures roll to their new value.
+- The rings are still until your mouse is over them. Then their inks light up and turn gently with it, like a banknote tilted to the light. On a phone they answer as you scroll.
 - Each step has a small picture that acts out what the step is about, then rests.
 - Your refund counts up, and when you have e-verified, your stamp comes down in a shower of marigold petals.
 - If your device asks for less motion, nothing moves.

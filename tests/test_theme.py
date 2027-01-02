@@ -73,6 +73,13 @@ def test_a_device_that_asks_for_less_motion_gets_none():
         assert re.search(rf'function {name}\([^)]*\) {{\n  if \([^\n]*still\(\)', motion), name
 
 
+def test_nothing_moves_for_ever():
+    """Things that keep moving by themselves make some people dizzy. The rings rest until the mouse is over them."""
+    assert 'infinite' not in CSS
+    motion = (ROOT / 'ui' / 'motion.js').read_text(encoding='utf-8')
+    assert re.search(r"function towards\([^)]*\) {\n  if \(still\(\)", motion)
+
+
 def test_every_step_picture_rests_as_it_was_drawn():
     used = set(re.findall(r'class="(go-\w+)"', (ROOT / 'ui' / 'scenes.js').read_text(encoding='utf-8')))
     assert used
