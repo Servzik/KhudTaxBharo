@@ -37,16 +37,6 @@ function ic(name, cls = '') {
   return `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name] || ICONS.other}</svg>`;
 }
 
-// Watermarks: faint tax drawings behind the page (theme.css keeps them in the empty corners).
-const MARKS = {
-  sheet: `<svg class="wm wm-sheet" viewBox="0 0 160 210"><path d="M10 6h104l36 36v160a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6z"/><path d="M114 6v36h36"/><text x="22" y="46">ITR</text><path d="M22 70h110M22 88h110M22 106h80M22 136h50M92 136h40M22 154h50M92 154h40M22 172h50M92 172h40"/><rect x="22" y="186" width="12" height="12" rx="2"/><path d="M25 192l3 3 5-6"/></svg>`,
-  rupee: `<svg class="wm wm-rupee" viewBox="0 0 100 120"><text x="50" y="100" text-anchor="middle">₹</text></svg>`,
-  calc: `<svg class="wm wm-calc" viewBox="0 0 120 160"><rect x="6" y="6" width="108" height="148" rx="12"/><rect x="20" y="20" width="80" height="30" rx="5"/><text x="94" y="43" text-anchor="end">₹ 0</text><g>${[0, 1, 2].map(r => [0, 1, 2, 3].map(c => `<rect x="${20 + c * 21}" y="${64 + r * 27}" width="15" height="19" rx="4"/>`).join('')).join('')}</g></svg>`,
-  coins: `<svg class="wm wm-coins" viewBox="0 0 120 120"><ellipse cx="60" cy="96" rx="44" ry="13"/><path d="M16 96v-12M104 96v-12"/><ellipse cx="60" cy="84" rx="44" ry="13"/><path d="M16 84v-12M104 84v-12"/><ellipse cx="60" cy="72" rx="44" ry="13"/><path d="M16 72v-12M104 72v-12"/><ellipse cx="60" cy="60" rx="44" ry="13"/><text x="60" y="66" text-anchor="middle">₹</text></svg>`,
-  percent: `<svg class="wm wm-percent" viewBox="0 0 100 100"><path d="M78 18L22 82"/><circle cx="28" cy="28" r="12"/><circle cx="72" cy="72" r="12"/></svg>`,
-};
-const watermarks = plain => `<div class="marks ${plain ? 'plain' : ''}" aria-hidden="true">${Object.values(MARKS).join('')}</div>`;
-
 // ---------------------------------------------------------------- a return that is not saved yet
 // People can answer everything first. The draft lives only in this page until they choose a passphrase.
 const draftStarted = () => isDraft() && state.data.guide.started;
@@ -186,16 +176,16 @@ let slipBefore = {};
 function slipView(payload = state) {
   const s = slipRows(payload), now = Object.fromEntries([...s.income, ...s.rows].map(x => [x[0], x[2]]));
   now.balance = s.balance;
-  const known = Object.keys(slipBefore).length, moved = k => known && slipBefore[k] !== now[k] ? 'changed' : '';
+  const known = Object.keys(slipBefore).length, moved = k => !known || slipBefore[k] === now[k] ? '' : k in slipBefore ? 'changed' : 'changed fresh';
   const html = `<section class="slip" aria-label="Your tax"><h2>${state.guide.steps.every(k => payload.data.guide.completed.includes(k)) ? 'Your tax' : 'Your tax so far'}</h2>
    ${s.income.length ? '' : '<p class="empty-line">Your income appears here as you type it.</p>'}
-   <dl>${[...s.income, ...s.rows].map(([k, label, v, cls]) => `<div class="${cls || ''} ${moved(k)}"><dt>${label}</dt><dd>${signed(v)}</dd></div>`).join('')}
-   <div class="total ${s.balance < 0 && !s.odd ? 'refund' : ''} ${moved('balance')}">${s.odd ? '<dt>Check the tax deducted</dt><dd>?</dd>' : `<dt>${s.label}</dt><dd>${inr(Math.abs(s.balance))}</dd>`}</div></dl>
+   <dl>${[...s.income, ...s.rows].map(([k, label, v, cls]) => `<div class="${cls || ''} ${moved(k)}"><dt>${label}</dt><dd data-roll="slip-${k}" data-to="${v}">${signed(v)}</dd></div>`).join('')}
+   <div class="total ${s.balance < 0 && !s.odd ? 'refund' : ''} ${moved('balance')}">${s.odd ? '<dt>Check the tax deducted</dt><dd>?</dd>' : `<dt>${s.label}</dt><dd data-roll="slip-balance" data-to="${Math.abs(s.balance)}">${inr(Math.abs(s.balance))}</dd>`}</div></dl>
    <p>${s.known ? `${payload.result.comparison_choice === 'old' ? 'Old' : 'New'} regime. It changes with each answer until you finish.` : 'Tax your employer or bank already took (TDS) comes off in a later step.'}</p></section>`;
   slipBefore = now;
   return html;
 }
-const runningTotal = (payload = state) => { const s = slipRows(payload); return s.odd ? '<small>Check the</small><strong>tax deducted</strong>' : `<small>${s.label}${s.known ? ' so far' : ''}</small><strong>${inr(Math.abs(s.balance))}</strong>${s.known && s.late ? `<small>${s.balance < 0 ? 'after' : 'with'} late fee</small>` : ''}`; };
+const runningTotal = (payload = state) => { const s = slipRows(payload); return s.odd ? '<small>Check the</small><strong>tax deducted</strong>' : `<small>${s.label}${s.known ? ' so far' : ''}</small><strong data-roll="running" data-to="${Math.abs(s.balance)}">${inr(Math.abs(s.balance))}</strong>${s.known && s.late ? `<small>${s.balance < 0 ? 'after' : 'with'} late fee</small>` : ''}`; };
 
 // Recalculate while typing. Nothing is kept until Continue: this only redraws the slip.
 let liveTimer, liveRun = 0;
@@ -213,6 +203,7 @@ function bindLive() {
         const side = document.querySelector('.slip-side'), bar = document.querySelector('.running');
         if (side) side.innerHTML = slipView(payload);
         if (bar) bar.innerHTML = runningTotal(payload);
+        answered(document.activeElement);
       } catch { /* A half-typed amount is not an error yet; Continue reports it. */ }
     }, 400);
   });
@@ -221,25 +212,25 @@ function bindLive() {
 // ---------------------------------------------------------------- welcome
 function welcomeView() {
   const d = state.result?.plan?.deadline, has = state.session.exists, y = yr();
-  return `<section class="hero"><div class="hero-in">${MARKS.sheet}${MARKS.rupee}<div>
+  return `<section class="hero"><div class="hero-in"><div>
     <h1>Do your own income-tax return</h1>
     <p class="hero-lead">Answer plain questions and see what you owe or get back. Then copy each figure to the Income Tax portal, in the order it asks.</p>
     <div class="hero-actions">${has ? '<button class="btn primary" data-action="vault">Open my returns</button><button class="btn" data-guide="start">Start a new return</button>' : '<button class="btn primary" data-guide="start">Start a return</button><button class="btn" data-guide="start-doc">Read my Form 16 or AIS</button>'}</div>
     <p class="hero-aside">Already filed, or got a tax notice? <button class="text-button" data-guide="check">Check my return</button></p>
     <p class="hero-aside" data-place>Free, with no account. Your figures stay on this device.</p></div>
-    <div class="hero-slip"><form class="slip" id="quick"><label for="quick-salary">Try it: type your yearly salary</label>
+    <div class="hero-slip">${RINGS}<div class="punched"><form class="slip" id="quick"><label for="quick-salary">Try it: type your yearly salary</label>
      <div class="amount-input"><span aria-hidden="true">₹</span><input id="quick-salary" name="salary" type="text" inputmode="decimal" autocomplete="off" value="15,00,000" aria-describedby="quick-note"></div>
      <div id="quick-out" aria-live="polite"></div>
      <p id="quick-note">${esc(y.fy_label)}, new regime, salary only, before TDS.</p>
-     <button class="btn" type="submit">Continue with this salary</button></form></div></div></section>
+     <button class="btn" type="submit">Continue with this salary</button></form></div></div></div></section>
   <div class="welcome-body">
    ${d?.stage === 'belated' && d.days_left !== null ? `<p class="last-day"><span><strong>${d.days_left === 0 ? 'Today is' : `${d.days_left} day${d.days_left === 1 ? '' : 's'} left:`} ${d.days_left === 0 ? '' : fmtDate(d.belated_end) + ' is'} the last day to file a late return for ${esc(y.fy_label)}.</strong> After that, only an updated return with extra tax is possible.</span></p>` : ''}
    <h2>How it works</h2>
    <ol class="way"><li><div class="way-art">${scene('sources')}</div><h3>Your details</h3><p>One kind of income at a time. Every amount tells you where to find it, app by app.</p></li>
     <li><div class="way-art">${scene('deductions')}</div><h3>Your estimate</h3><p>What you pay or get back, the working line by line, and which regime costs less.</p></li>
     <li><div class="way-art">${scene('finish')}</div><h3>File it</h3><p>Each value in the portal’s own order, with a copy button, up to e-verification.</p></li></ol>
-   <div class="facts"><section>${MARKS.calc}<h2>What it covers</h2><ul><li>Salary, pension, HRA and arrears</li><li>Freelance work and small business</li><li>Shares, funds, property and gold</li><li>US shares and foreign tax credit</li><li>Crypto, intraday and F&amp;O</li><li>Rent, home loans, interest and dividends</li></ul></section>
-    <section>${MARKS.coins}<h2>Where your figures go</h2><p data-place>Nowhere. KhudTaxBharo runs on this device and has no account or tracking. You choose if and when to save, and what you save is locked with your passphrase.</p><p>It is a free helper, not a tax adviser, and not connected to the Income Tax Department. Compare its figures with the portal before you file.</p></section></div>
+   <div class="facts"><section><h2>What it covers</h2><ul><li>Salary, pension, HRA and arrears</li><li>Freelance work and small business</li><li>Shares, funds, property and gold</li><li>US shares and foreign tax credit</li><li>Crypto, intraday and F&amp;O</li><li>Rent, home loans, interest and dividends</li></ul></section>
+    <section><h2>Where your figures go</h2><p data-place>Nowhere. KhudTaxBharo runs on this device and has no account or tracking. You choose if and when to save, and what you save is locked with your passphrase.</p><p>It is a free helper, not a tax adviser, and not connected to the Income Tax Department. Compare its figures with the portal before you file.</p></section></div>
    <div class="examples"><p><strong>Want to look around first?</strong> Open a finished example with made-up figures.</p>${exampleButtons()}</div>
   </div>${footer()}`;
 }
@@ -248,7 +239,7 @@ function welcomeView() {
 function quickOut(p) {
   const n = p.result.regimes.new, line = id => Number(n.trace.find(x => x.id === id)?.amount || 0), rebate = line('rebate');
   const rows = [['Taxable, after standard deduction', n.total_income], ['Tax at slab rates', line('normal_tax')], ...(rebate ? [['Rebate', -Math.abs(rebate)]] : []), ...(line('surcharge') ? [['Surcharge', line('surcharge')]] : []), ['Health and education cess', line('cess')]];
-  return `<dl>${rows.map(([l, a]) => `<div><dt>${l}</dt><dd>${signed(Number(a))}</dd></div>`).join('')}<div class="total"><dt>Tax for the year</dt><dd>${inr(n.annual_tax)}</dd></div></dl>`;
+  return `<dl>${rows.map(([l, a]) => `<div><dt>${l}</dt><dd data-roll="try-${l}" data-to="${Number(a)}">${signed(Number(a))}</dd></div>`).join('')}<div class="total"><dt>Tax for the year</dt><dd data-roll="try-total" data-to="${Number(n.annual_tax)}">${inr(n.annual_tax)}</dd></div></dl>`;
 }
 
 function bindWelcome() {
@@ -263,6 +254,7 @@ function bindWelcome() {
       const p = await json('/api/preview', { method: 'POST', body: JSON.stringify({ profile: { id: DRAFT, period: state.data.profile.period, residency: 'ROR', residency_confirmed: true, business_mode: 'none', foreign_assets: false, income_types: [] }, entries: [{ category: 'salary', amount: String(v), evidence: { confirmed: true } }] }) });
       if (mine !== run) return;
       out.innerHTML = quickOut(p);
+      rollFigures(out);
     } catch (e) { if (mine === run) out.innerHTML = `<p>${esc(e.message)}</p>`; }
   };
   box.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(work, 300); });
@@ -472,7 +464,7 @@ document.addEventListener('visibilitychange', () => {
 // While questions are still open, a count of to-dos only repeats that. It shows once the answers are in.
 const leftToDo = () => state.guide.steps.every(k => k === 'finish' || state.data.guide.completed.includes(k)) ? (state.result?.actions || []).length : 0;
 
-const footer = () => `<footer class="site-foot"><span><button class="text-button" data-guide="rules">Tax rules and updates</button>${FILED_FORM ? ` ${filedLink('Tell us you filed', 'text-button')}` : ''}${SUPPORT.upi ? ' <button class="text-button" data-guide="support">Support KhudTaxBharo</button>' : ''}</span><span class="made-by">Developed by <a href="https://github.com/Servzik" target="_blank" rel="noopener noreferrer">Servzik</a> <a href="https://github.com/Servzik/KhudTaxBharo" target="_blank" rel="noopener noreferrer">Source code</a> <a href="https://github.com/Servzik/KhudTaxBharo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0</a></span></footer>`;
+const footer = () => `<footer class="site-foot"><span><button class="text-button" data-guide="rules">Tax rules and updates</button>${FILED_FORM ? ` ${filedLink('Tell us you filed', 'text-button')}` : ''}${SUPPORT.upi ? ' <button class="text-button" data-guide="support">Support KhudTaxBharo</button>' : ''} ${motionButton()}</span><span class="made-by">Developed by <a href="https://github.com/Servzik" target="_blank" rel="noopener noreferrer">Servzik</a> <a href="https://github.com/Servzik/KhudTaxBharo" target="_blank" rel="noopener noreferrer">Source code</a> <a href="https://github.com/Servzik/KhudTaxBharo/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0</a></span></footer>`;
 
 function topBar(sample) {
   const own = !sample && !isDraft();
@@ -495,8 +487,7 @@ render = function () {
   const tabs = [['home', 'Home'], ['questions', 'Details'], ['result', 'Estimate'], ['file', 'File it']], todo = leftToDo();
   const strip = visit ? '<p><button class="text-button" data-guide="home">Back to the start</button></p>' : sample ? '<div class="sample-strip"><span><strong>This is an example with made-up figures.</strong> Nothing you change here is kept.</span>' + (state.returns.length ? '<button type="button" class="btn compact" data-guide="manage">Back to my returns</button>' : '<button type="button" class="btn compact" data-guide="start">Start a return</button>') + '</div>' : '';
   document.body.dataset.screen = screen;
-  document.body.dataset.rail = state.guide.steps.length > 6 ? 'long' : '';      // a long menu needs the corner the coins sit in
-  app.innerHTML = watermarks(welcome || visit) + topBar(sample) + (welcome ? `<main id="main" tabindex="-1">${welcomeView()}</main>` : `<div class="frame ${screen === 'questions' ? 'with-slip' : visit ? 'single' : ''}">${visit ? '' : rail()}
+  app.innerHTML = topBar(sample) + (welcome ? `<main id="main" tabindex="-1">${welcomeView()}</main>` : `<div class="frame ${screen === 'questions' ? 'with-slip' : visit ? 'single' : ''}">${visit ? '' : rail()}
    <main id="main" class="work" tabindex="-1">
     ${visit ? '' : `<nav class="tabs" aria-label="Your return">${tabs.map(([k, l]) => `<button data-guide="${k}" class="${screen === k ? 'active' : ''}" ${screen === k ? 'aria-current="page"' : ''}>${l}${k === 'result' && todo && screen !== 'result' ? ` <b class="count" aria-label="${todo} to do">${todo}</b>` : ''}</button>`).join('')}</nav>`}
     <div id="notices">${strip}${state.undo?.id === state.data.profile.id ? `<div class="undo-strip" role="status"><span><strong>${esc(state.undo.text)}</strong> Check them in each question.</span><button type="button" class="btn compact" data-guide="undo">Take them out again</button><button type="button" class="btn compact" data-guide="undo-keep">Keep them</button></div>` : ''}</div>${screen === 'questions' && question !== 'sources' ? '' : yearNote()}
@@ -507,4 +498,5 @@ render = function () {
   if (welcome) bindWelcome();
   showUpdateBanner();
   bindGuide();
+  enliven();
 };

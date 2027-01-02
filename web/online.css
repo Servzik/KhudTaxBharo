@@ -1,14 +1,16 @@
-.boot-bar{height:6px;margin:18px 0 0;border-radius:3px;background:var(--line);overflow:hidden}.boot-bar i{display:block;height:100%;width:4%;background:var(--brand);transition:width .4s}
+.boot-bar{height:6px;margin:18px 0 0;background:#c3d6cb;overflow:hidden}.boot-bar i{display:block;height:100%;width:4%;background:var(--brand);transition:width .4s}
 .boot-note{margin-top:14px;color:var(--soft);font-size:var(--s14)}
 .vault-where.boxed h3{margin:0 0 6px}
 
-.boot-intro{margin-top:28px}.boot-intro h2{margin-top:18px}.boot-intro li{margin-bottom:8px}
-.guide{max-width:720px;margin:0 auto;padding:36px 24px 64px}.guide h1{font-size:2rem;margin:10px 0 18px}.guide h2{margin-top:32px}.guide li{margin-bottom:8px}.guide-top{color:var(--soft);font-size:var(--s14)}.guide-top a{font-weight:700}
-.guide .answer{padding:18px 20px;border:1px solid var(--brand-line);border-radius:12px;background:var(--sheet);font-size:var(--s18)}.guide-end{margin:40px 0 28px;padding:4px 22px 8px;border-radius:12px;background:var(--brand-wash)}
+.boot-intro.quiet-details{margin-top:28px;padding:0 22px;border:1px solid var(--brand-line);background:var(--sheet)}.boot-intro.quiet-details[open]{padding-bottom:18px}.boot-intro h2{margin-top:18px}.boot-intro li{margin-bottom:8px}
+/* A guide is a long read, so its words sit on a plain sheet and not on the waves. */
+.guide{max-width:780px;margin:36px auto;padding:30px 44px 40px;border:1px solid var(--brand);background:var(--sheet);box-shadow:var(--rule)}@media (max-width:790px){.guide{margin:0;padding:20px 18px 40px;border:0;box-shadow:none}}
+.guide h1{font-size:2rem;margin:10px 0 18px}.guide h2{margin-top:32px}.guide li{margin-bottom:8px}.guide-top{color:var(--soft);font-size:var(--s14)}.guide-top a{font-weight:700}
+.guide .answer{padding:18px 20px;border:1px solid var(--brand-line);background:var(--tint);font-size:var(--s18)}.guide-end{margin:40px 0 28px;padding:4px 22px 8px;background:var(--brand-wash)}
 .guide-top,.guide-top a{display:flex;align-items:center;gap:10px}
 /* The home page is on screen before the tax engine is: a thin line shows how far it is, and a card appears if something needs it. */
 .boot-line{position:fixed;inset:0 0 auto;z-index:60;height:3px}.boot-line i{display:block;height:100%;width:4%;background:var(--brand);transition:width .4s}
-.boot-wait{position:fixed;left:50%;bottom:28px;z-index:61;width:min(420px,calc(100vw - 32px));padding:18px 22px;transform:translateX(-50%);border:1px solid var(--brand-line);border-radius:16px;background:var(--sheet);box-shadow:0 20px 50px -18px #14283e66}
+.boot-wait{position:fixed;left:50%;bottom:28px;z-index:61;width:min(420px,calc(100vw - 32px));padding:18px 22px;transform:translateX(-50%);border:1px solid var(--brand);background:var(--sheet);box-shadow:var(--rule),0 20px 50px -14px #15302a80}
 /* The steps are few and far apart, so the bar also moves to show that it is still working. */
 .boot-bar i,.boot-line i{min-width:12%;animation:boot-busy 1.4s ease-in-out infinite alternate}@keyframes boot-busy{from{opacity:.45}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.boot-bar i,.boot-line i{animation:none}}

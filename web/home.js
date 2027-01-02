@@ -17,6 +17,6 @@ Object.assign(context, { given: { session, home, tax } });
 process.stdout.write(vm.runInContext(`(() => {
   state.session = given.session; state.returns = []; adopt(given.home); state.result.plan.deadline = null;      // a count of days would be wrong by tomorrow
   const named = html => html.replace(/>([^<]+)</g, (_, text) => '>' + lawText(text) + '<');      // the form and section names of the year, as on the live page
-  const draw = exists => { state.session.exists = exists; return named(watermarks(true) + topBar(true) + '<main id="main" tabindex="-1">' + welcomeView() + '</main>'); };
+  const draw = exists => { state.session.exists = exists; return named(topBar(true) + '<main id="main" tabindex="-1">' + welcomeView() + '</main>'); };
   return JSON.stringify({ first: draw(false), returning: draw(true), tax: quickOut(given.tax) });
 })()`, context));

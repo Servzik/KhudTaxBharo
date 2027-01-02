@@ -25,7 +25,9 @@ def contrast(a, b):
 
 TEXT = [(ink, on) for on in ('page', 'sheet', 'sunk', 'brand-wash') for ink in ('ink', 'soft', 'brand')] + [
     ('on-brand', 'brand'), ('on-brand', 'brand-press'), ('amber-ink', 'amber-wash'),
-    ('leaf', 'leaf-wash'), ('leaf', 'sheet'), ('leaf', 'page'), ('chilli', 'chilli-wash'), ('chilli', 'sheet')]
+    ('leaf', 'leaf-wash'), ('leaf', 'sheet'), ('leaf', 'page'), ('chilli', 'chilli-wash'), ('chilli', 'sheet')] + [
+    (ink, on) for on in ('iris-1', 'iris-2', 'iris-3', 'iris-4', 'iris-5', 'peacock-wash', 'indigo-wash', 'rani-wash') for ink in ('ink', 'soft', 'brand')] + [
+    ('on-brand', tone) for tone in ('peacock', 'indigo', 'rani')]      # the number on each card's seal
 
 
 def test_text_and_field_borders_can_be_read():
@@ -35,11 +37,23 @@ def test_text_and_field_borders_can_be_read():
     assert not weak
 
 
-def test_words_stay_readable_over_a_watermark():
-    faintest = max(float(x) for x in re.findall(r'\.wm[^{]*\{[^}]*opacity:(\.\d+)', CSS))
-    mix = lambda a, b: '#' + ''.join(f'{round(int(a[i:i + 2], 16) * faintest + int(b[i:i + 2], 16) * (1 - faintest)):02x}' for i in (1, 3, 5))
-    under = mix(APP['brand'], APP['page'])
-    assert contrast(APP['ink'], under) >= 7 and contrast(APP['soft'], under) >= 4.5
+def test_words_stay_readable_over_the_waves_in_the_paper():
+    strength = float(re.search(r'stroke-opacity="([\d.]+)"', (ROOT / 'ui' / 'paper-waves.svg').read_text(encoding='utf-8'))[1])
+    mix = lambda a, b: '#' + ''.join(f'{round(int(a[i:i + 2], 16) * strength + int(b[i:i + 2], 16) * (1 - strength)):02x}' for i in (1, 3, 5))
+    printed = [(tone, f'{tone}-wash') for tone in ('peacock', 'indigo', 'rani')] + [(tone, f'iris-{k}') for k, tone in enumerate(('brand', 'peacock', 'indigo', 'rani', 'marigold'), 1)]
+    for tone, paper in printed:
+        under = mix(APP[tone], APP[paper])
+        assert contrast(APP['ink'], under) >= 7 and contrast(APP['soft'], under) >= 4.5, paper
+
+
+def test_the_paper_is_the_one_the_brand_tool_draws_and_is_light_to_load(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / 'tools'))
+    import make_brand
+    for name in ('waves', 'frame', 'ring'):
+        text = (ROOT / 'ui' / f'paper-{name}.svg').read_text(encoding='utf-8')
+        assert text == getattr(make_brand, name)() + '\n', f'Run tools/make_brand.py: paper-{name}.svg is not what it draws.'
+        assert len(text) < 10_000 and f'url(paper-{name}.svg)' in CSS
+    assert make_brand.INKS == tuple(APP[x] for x in ('brand', 'peacock', 'indigo', 'rani', 'marigold')) and make_brand.PAPER == APP['sheet']
 
 
 def test_no_text_is_smaller_than_13_pixels():
@@ -49,6 +63,25 @@ def test_no_text_is_smaller_than_13_pixels():
 
 def test_the_design_is_light_on_every_device():
     assert 'prefers-color-scheme' not in CSS and 'color-scheme:light;' in CSS
+
+
+def test_all_motion_can_be_stopped():
+    everything = '{animation:none!important;transition:none!important}'
+    assert '@media (prefers-reduced-motion:reduce){*,*::before,*::after' + everything in CSS      # the device asks for it
+    assert 'body.still :is(*,*::before,*::after)' + everything in CSS                            # the link in the footer
+    motion = (ROOT / 'ui' / 'motion.js').read_text(encoding='utf-8')
+    for name in ('flyCoin', 'petals', 'playAgain'):
+        assert re.search(rf'function {name}\([^)]*\) {{\n  if \([^\n]*still\(\)', motion), name
+
+
+def test_every_step_picture_rests_as_it_was_drawn():
+    used = set(re.findall(r'class="(go-\w+)"', (ROOT / 'ui' / 'scenes.js').read_text(encoding='utf-8')))
+    assert used
+    for name in used:
+        frames = re.search(rf'@keyframes {name}{{(.+)}}\n', CSS)[1]
+        end = re.search(r'100%{([^}]*)}', frames)      # with no last frame, it ends as drawn
+        assert not end or set(end[1].split(';')) <= {'transform:none', 'transform:rotateY(1turn)', 'opacity:1', 'stroke-dashoffset:0'}, (name, end[1])
+        assert 'infinite' not in re.search(rf'\.scene \.{name}{{([^}}]*)}}', CSS)[1], name
 
 
 def test_the_page_uses_one_stylesheet_and_no_emoji_icons():

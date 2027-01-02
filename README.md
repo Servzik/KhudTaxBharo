@@ -12,8 +12,8 @@ Plain questions in, portal-ready numbers out. Nothing leaves your device.
 Or download it: [Windows](https://github.com/Servzik/KhudTaxBharo/releases/latest/download/KhudTaxBharo-Windows.zip) · [Mac](https://github.com/Servzik/KhudTaxBharo/releases/latest/download/KhudTaxBharo-Mac.zip) · [Linux](https://github.com/Servzik/KhudTaxBharo/releases/latest/download/KhudTaxBharo-Linux.tar.gz)
 
 [![Tests](https://github.com/Servzik/KhudTaxBharo/actions/workflows/tests.yml/badge.svg)](https://github.com/Servzik/KhudTaxBharo/actions/workflows/tests.yml)
-[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-256b5b.svg)](LICENSE)
-![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-256b5b.svg)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-1c5c4d.svg)](LICENSE)
+![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-1c5c4d.svg)
 
 [Why KhudTaxBharo](#why-khudtaxbharo) · [How it works](#how-it-works) · [Get started](#get-started) · [What it covers](#what-it-covers) · [Privacy](#privacy) · [Accuracy](#how-the-numbers-are-checked) · [Developers](#for-developers)
 

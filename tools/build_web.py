@@ -187,7 +187,7 @@ def build_guides(out, version):
         url, safe = f'{SITE}guides/{source.stem}.html', lambda s: html.escape(s, quote=True)
         (out / 'guides' / source.name).write_text(f"""<!doctype html>
 <html lang="en-IN"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(title)}</title><meta name="description" content="{safe(about)}"><meta name="theme-color" content="#256b5b">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(title)}</title><meta name="description" content="{safe(about)}"><meta name="theme-color" content="#1c5c4d">
 <meta property="og:type" content="article"><meta property="og:title" content="{safe(title)}"><meta property="og:description" content="{safe(about)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{SITE}cover.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="{url}"><link rel="icon" href="../static/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../static/theme.css?v={version}"><link rel="stylesheet" href="../static/online.css?v={version}"></head>
 <body><main class="guide"><p class="guide-top"><a href="../"><img src="../static/favicon.svg" width="34" height="34" alt=""><img src="../static/logo.svg" width="150" height="29" alt="KhudTaxBharo"></a> Guides</p><h1>{html.escape(title)}</h1>
@@ -222,7 +222,7 @@ def home_page(static):
         home = client.get('/api/returns/demo-simple').json()
         tax = client.post('/api/preview', json={'profile': {'id': 'draft', 'period': session['suggested'], 'residency': 'ROR', 'residency_confirmed': True, 'business_mode': 'none', 'foreign_assets': False, 'income_types': []},
                                                 'entries': [{'category': 'salary', 'amount': '1500000', 'evidence': {'confirmed': True}}]}).json()
-    given = {'folder': str(static), 'scripts': ['app.js', 'guided.js', 'scenes.js', 'support.js', 'explain.js', 'screens.js'], 'session': session, 'home': home, 'tax': tax}
+    given = {'folder': str(static), 'scripts': ['app.js', 'guided.js', 'scenes.js', 'support.js', 'explain.js', 'motion.js', 'screens.js'], 'session': session, 'home': home, 'tax': tax}
     done = subprocess.run([node, str(WEB / 'home.js')], input=json.dumps(given), capture_output=True, text=True, encoding='utf-8', timeout=60)
     if done.returncode:
         raise SystemExit('The home page could not be drawn:\n' + done.stderr[-1500:])
@@ -262,7 +262,7 @@ def build(out=OUT, with_runtime=True):
     page = (ROOT / 'ui' / 'index.html').read_text(encoding='utf-8')
     for name in ('theme.css',):
         page = replace(page, f'href="/static/{name}"', f'href="static/{name}?v={version}"')
-    for name in ('app.js', 'guided.js', 'scenes.js', 'support.js', 'explain.js', 'screens.js'):
+    for name in ('app.js', 'guided.js', 'scenes.js', 'support.js', 'explain.js', 'motion.js', 'screens.js'):
         page = replace(page, f'src="/static/{name}"', f'src="static/{name}?v={version}"')
     page = replace(page, 'href="/static/favicon.svg"', 'href="static/favicon.svg"')
     page = replace(page, '<meta charset="UTF-8">', f'<meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="{CSP}"><meta name="referrer" content="no-referrer">')
